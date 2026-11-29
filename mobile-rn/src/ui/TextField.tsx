@@ -15,6 +15,7 @@ export function TextField({
   autoComplete,
   placeholder,
   editable = true,
+  secureTextEntry = false,
   error,
 }: {
   label: string;
@@ -23,9 +24,10 @@ export function TextField({
   prefix?: string;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
-  autoComplete?: 'off' | 'email' | 'name' | 'username';
+  autoComplete?: 'off' | 'email' | 'name' | 'username' | 'current-password';
   placeholder?: string;
   editable?: boolean;
+  secureTextEntry?: boolean;
   error?: string | boolean;
 }) {
   const { colors } = useTheme();
@@ -40,6 +42,7 @@ export function TextField({
       autoCapitalize={autoCapitalize}
       autoComplete={autoComplete}
       autoCorrect={false}
+      secureTextEntry={secureTextEntry}
       disabled={!editable}
       error={error}
       leftIcon={

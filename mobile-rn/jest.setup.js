@@ -92,6 +92,10 @@ jest.mock('react-native-reanimated', () => {
     },
     FadeIn: makeLayout(),
     FadeOut: makeLayout(),
+    FadeInDown: makeLayout(),
+    FadeInUp: makeLayout(),
+    FadeOutUp: makeLayout(),
+    ZoomIn: makeLayout(),
   };
 });
 

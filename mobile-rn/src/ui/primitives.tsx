@@ -1,17 +1,29 @@
 import React, { useEffect } from 'react';
 import { Divider } from 'react-native-astryx/Divider';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, cancelAnimation, Easing } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { Alert, AlertAction, AlertContent, AlertDescription, AlertIcon } from '@/components/alert';
 import { Button as BeuiButton, StatefulButton } from '@/components/button';
 import { Card as BeuiCard } from '@/components/card';
-import { Loader } from '@/components/loader';
+import { LoadingIndicator } from '@/design-system/loading';
 import { useEnter } from '@/motion';
 import { useTheme } from '@/theme/ThemeProvider';
 import { FONT, HAIRLINE, SHAPE, SPACE, TYPE } from '@/design-system/tokens';
 import { AppText } from './Text';
 import { Icon, type IconName } from '@/icons/Icon';
 import { haptic } from './haptics';
+
+const SPRING_LAYOUT = LinearTransition.springify();
 
 export function Card({
   children,
@@ -28,7 +40,7 @@ export function Card({
 }) {
   const enter = useEnter(index ?? 0);
   return (
-    <Animated.View style={enter}>
+    <Animated.View layout={SPRING_LAYOUT} style={enter}>
       <BeuiCard variant={raised ? 'muted' : 'outlined'} size="compact" style={[{ padding }, style]}>
         {children}
       </BeuiCard>
@@ -81,6 +93,9 @@ export function Button({
         size="lg"
         state="loading"
         loadingText={label}
+        loadingIcon={({ size, color }) => (
+          <LoadingIndicator size={Math.max(18, size)} color={String(color)} containerColor="transparent" />
+        )}
         disabled={disabled}
         accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
@@ -130,7 +145,7 @@ export function ActionRow({
   const enter = useEnter(index ?? 0);
   const tone = danger ? colors.danger : colors.content;
   return (
-    <Animated.View style={enter}>
+    <Animated.View layout={SPRING_LAYOUT} style={enter}>
       <BeuiCard
         variant="outlined"
         size="compact"
@@ -190,14 +205,16 @@ export function Avatar({ name, url, size = 48 }: { name: string; url?: string; s
   );
 }
 
-/** A beUI Card with beUI's animated Loader while data loads. */
-export function LoadingCard({ height = 120 }: { height?: number; lines?: number }) {
+/** A beUI Card with the M3E 7-shape morphing loader while data loads. */
+export function LoadingCard({ height = 120, label = 'Loading' }: { height?: number; lines?: number; label?: string }) {
   return (
-    <Card>
-      <View style={[styles.loaderWrap, { minHeight: height }]}>
-        <Loader variant="spinner" size={28} label="Loading" />
-      </View>
-    </Card>
+    <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)}>
+      <Card>
+        <View style={[styles.loaderWrap, { minHeight: height }]}>
+          <LoadingIndicator contained size={34} accessibilityLabel={label} />
+        </View>
+      </Card>
+    </Animated.View>
   );
 }
 
@@ -205,7 +222,7 @@ export function EmptyState({ icon, title, message }: { icon: IconName; title: st
   const { colors } = useTheme();
   const enter = useEnter(0, { distance: 10 });
   return (
-    <Animated.View style={enter}>
+    <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(180)} style={enter}>
       <BeuiCard variant="outlined" size="compact" style={styles.emptyContent}>
         <Icon name={icon} size={28} color={colors.muted} />
         <AppText variant="titleMedium" align="center">
@@ -221,15 +238,17 @@ export function EmptyState({ icon, title, message }: { icon: IconName; title: st
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <Alert variant="destructive">
-      <AlertIcon />
-      <AlertContent>
-        <AlertDescription>{message}</AlertDescription>
-        <AlertAction>
-          <Button label="Try again" icon="refresh" variant="secondary" onPress={onRetry} />
-        </AlertAction>
-      </AlertContent>
-    </Alert>
+    <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)}>
+      <Alert variant="destructive">
+        <AlertIcon />
+        <AlertContent>
+          <AlertDescription>{message}</AlertDescription>
+          <AlertAction>
+            <Button label="Try again" icon="refresh" variant="secondary" onPress={onRetry} />
+          </AlertAction>
+        </AlertContent>
+      </Alert>
+    </Animated.View>
   );
 }
 
