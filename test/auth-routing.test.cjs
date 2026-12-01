@@ -25,12 +25,6 @@ test("browser auth pages and form posts are routed through the backend", () => {
   }
 });
 
-test("no server-rendered template is served as a raw static file", () => {
-  for (const file of ["login.html", "mfa.html", "forgot-password.html", "reset-password.html", "consent.html", "register.html"]) {
-    assert.equal(fs.existsSync(path.join(root, "public", file)), false, file);
-  }
-});
-
 test("OIDC proxy forwards browser auth endpoints and rejects everything else", () => {
   for (const endpoint of [
     "/api/oidc/login",

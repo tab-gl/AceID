@@ -18,6 +18,7 @@ const ALLOWED_EXACT_PATHS = new Set([
   "/token",
   "/me",
   "/jwks",
+  "/.well-known/openid-configuration",
   "/reg",
   "/device",
   "/health/live",

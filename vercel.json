@@ -126,36 +126,8 @@
       "destination": "/api/oidc/terms"
     },
     {
-      "source": "/account",
-      "destination": "/account.html"
-    },
-    {
-      "source": "/account/profile",
-      "destination": "/account.html"
-    },
-    {
-      "source": "/account/security",
-      "destination": "/account.html"
-    },
-    {
-      "source": "/account/devices",
-      "destination": "/account.html"
-    },
-    {
-      "source": "/account/danger",
-      "destination": "/account.html"
-    },
-    {
-      "source": "/account/services",
-      "destination": "/account.html"
-    },
-    {
-      "source": "/services",
-      "destination": "/services.html"
-    },
-    {
-      "source": "/cookie-policy",
-      "destination": "/cookie-policy.html"
+      "source": "/.well-known/openid-configuration",
+      "destination": "/api/oidc/.well-known/openid-configuration"
     }
   ]
 }

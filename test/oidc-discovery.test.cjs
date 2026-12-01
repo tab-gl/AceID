@@ -7,27 +7,6 @@ const path = require("node:path");
 const proxy = require("../api/oidc/[...path].js");
 
 const root = path.join(__dirname, "..");
-const metadataPath = path.join(root, "public/.well-known/openid-configuration");
-
-test("static discovery document identifies the issuer and required OIDC endpoints", () => {
-  const metadata = JSON.parse(fs.readFileSync(metadataPath, "utf8"));
-  const issuer = "https://identity.ace-base.cc";
-
-  assert.equal(metadata.issuer, issuer);
-  for (const key of [
-    "authorization_endpoint",
-    "token_endpoint",
-    "userinfo_endpoint",
-    "jwks_uri",
-    "end_session_endpoint",
-  ]) {
-    assert.equal(new URL(metadata[key]).origin, issuer, key);
-  }
-  assert.ok(metadata.response_types_supported.includes("code"));
-  assert.ok(metadata.code_challenge_methods_supported.includes("S256"));
-  assert.ok(metadata.scopes_supported.includes("openid"));
-});
-
 test("Vercel sends OIDC endpoints through the backend proxy", () => {
   const config = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
   const routes = new Map(config.rewrites.map((item) => [item.source, item.destination]));
@@ -42,6 +21,7 @@ test("Vercel sends OIDC endpoints through the backend proxy", () => {
     ["/session/:path*", "/api/oidc/session/:path*"],
     ["/interaction/:path*", "/api/oidc/interaction/:path*"],
     ["/token/:path*", "/api/oidc/token/:path*"],
+    ["/.well-known/openid-configuration", "/api/oidc/.well-known/openid-configuration"],
   ]) {
     assert.equal(routes.get(source), destination, source);
   }
