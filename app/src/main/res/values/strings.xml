@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ace ID</string>
-    <string name="eyebrow_account">Account</string>
-    <string name="headline">One ID for everything you make.</string>
-    <string name="card_title">Signed in</string>
-    <string name="card_body">Paper, ink and hard edges. Matches the web app.</string>
-    <string name="action_continue">Continue</string>
+    <string name="brand">Ace ID</string>
+    <string name="eyebrow_signin">Welcome back</string>
+    <string name="headline_signin">Sign in.</string>
+    <string name="subtitle_signin">Use your Ace ID to continue.</string>
+    <string name="label_email">Email or username</string>
+    <string name="label_password">Password</string>
+    <string name="hint_email">you@example.com</string>
+    <string name="action_signin">Sign in</string>
+    <string name="action_forgot">Forgot password?</string>
+    <string name="action_show_password">Show password</string>
+    <string name="terms">By continuing you agree to the Terms and Privacy Policy.</string>
+    <string name="error_email_required">Enter your email or username.</string>
+    <string name="error_password_short">Password must be at least 8 characters.</string>
 </resources>

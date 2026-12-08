@@ -1,58 +1,163 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
     android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="vertical"
         android:padding="@dimen/ace_space_4">
 
-        <TextView
-            style="@style/AceEyebrow"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/eyebrow_account"/>
+            android:layout_marginBottom="32dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            style="@style/AceDisplay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/ace_space_2"
-            android:text="@string/headline"/>
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="@color/ace_fg"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_ace_shield"
+                android:tint="@color/ace_bg"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:text="@string/brand"
+                android:textColor="@color/ace_fg"
+                android:textSize="15sp"
+                android:textStyle="bold"/>
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/ace_space_4"
             android:background="@drawable/bg_ace_card"
             android:orientation="vertical"
-            android:paddingLeft="20dp"
-            android:paddingTop="16dp"
-            android:paddingRight="24dp"
-            android:paddingBottom="20dp">
+            android:paddingLeft="24dp"
+            android:paddingTop="28dp"
+            android:paddingRight="28dp"
+            android:paddingBottom="32dp">
 
             <TextView
                 style="@style/AceEyebrow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/card_title"/>
+                android:text="@string/eyebrow_signin"/>
 
             <TextView
+                style="@style/AceDisplay"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/ace_space_1"
-                android:text="@string/card_body"
-                android:textColor="@color/ace_fg"
-                android:textSize="16sp"/>
+                android:layout_marginTop="8dp"
+                android:text="@string/headline_signin"/>
+
+            <TextView
+                style="@style/AceSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="24dp"
+                android:text="@string/subtitle_signin"/>
+
+            <TextView
+                style="@style/AceLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/label_email"/>
+
+            <EditText
+                android:id="@+id/email"
+                style="@style/AceInput"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="18dp"
+                android:autofillHints="emailAddress"
+                android:hint="@string/hint_email"
+                android:imeOptions="actionNext"
+                android:inputType="textEmailAddress"/>
+
+            <TextView
+                style="@style/AceLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/label_password"/>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="24dp">
+
+                <EditText
+                    android:id="@+id/password"
+                    style="@style/AceInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:autofillHints="password"
+                    android:imeOptions="actionDone"
+                    android:inputType="textPassword"
+                    android:paddingRight="52dp"/>
+
+                <ImageButton
+                    android:id="@+id/revealPassword"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_gravity="end"
+                    android:alpha="0.6"
+                    android:background="@null"
+                    android:contentDescription="@string/action_show_password"
+                    android:padding="15dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_ace_eye"
+                    android:tint="@color/ace_fg"/>
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_ace_notice_error"
+                android:padding="12dp"
+                android:textColor="@color/ace_danger"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                android:accessibilityLiveRegion="polite"/>
+
+            <Button
+                android:id="@+id/signIn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/action_signin"/>
+
+            <TextView
+                android:id="@+id/forgot"
+                style="@style/AceLink"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/action_forgot"/>
         </LinearLayout>
 
-        <Button
-            android:layout_width="wrap_content"
+        <TextView
+            style="@style/AceSubtitle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/ace_space_4"
-            android:text="@string/action_continue"/>
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="@string/terms"
+            android:textSize="12sp"/>
     </LinearLayout>
-</FrameLayout>
+</ScrollView>
