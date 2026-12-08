@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ace ID light tokens (web: public/css/tokens.css) -->
+    <color name="ace_bg">#F5F5F2</color>
+    <color name="ace_fg">#111111</color>
+    <color name="ace_muted">#52524D</color>
+    <color name="ace_line">#1F1F1C</color>
+    <color name="ace_line_soft">#C8C8C2</color>
+    <color name="ace_surface">#FFFFFF</color>
+    <color name="ace_soft">#EAEAE4</color>
+    <color name="ace_danger">#B42318</color>
+    <color name="ace_danger_bg">#FFF2F0</color>
+    <color name="ace_success">#176B3A</color>
+    <color name="ace_success_bg">#EEF8F1</color>
+    <color name="ic_launcher_background">#111111</color>
+</resources>

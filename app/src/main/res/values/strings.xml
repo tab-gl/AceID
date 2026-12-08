@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ace ID</string>
+    <string name="eyebrow_account">Account</string>
+    <string name="headline">One ID for everything you make.</string>
+    <string name="card_title">Signed in</string>
+    <string name="card_body">Paper, ink and hard edges. Matches the web app.</string>
+    <string name="action_continue">Continue</string>
+</resources>
