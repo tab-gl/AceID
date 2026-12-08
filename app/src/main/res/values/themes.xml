@@ -41,4 +41,24 @@
         <item name="android:textSize">40sp</item>
         <item name="android:textColor">@color/ace_fg</item>
     </style>
+
+    <style name="Widget.Ace.Button.Secondary">
+        <item name="android:background">@drawable/bg_ace_input</item>
+        <item name="android:textColor">@color/ace_fg</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+    </style>
+
+    <style name="AceDialog" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>

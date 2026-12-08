@@ -12,31 +12,7 @@
         android:orientation="vertical"
         android:padding="@dimen/ace_space_4">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="32dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:background="@color/ace_fg"
-                android:importantForAccessibility="no"
-                android:padding="5dp"
-                android:src="@drawable/ic_ace_shield"
-                android:tint="@color/ace_bg"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="10dp"
-                android:text="@string/brand"
-                android:textColor="@color/ace_fg"
-                android:textSize="15sp"
-                android:textStyle="bold"/>
-        </LinearLayout>
+        <include layout="@layout/include_brand"/>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -59,6 +35,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:tag="display"
                 android:text="@string/headline_signin"/>
 
             <TextView
@@ -82,10 +59,10 @@
                 android:layout_height="50dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="18dp"
-                android:autofillHints="emailAddress"
                 android:hint="@string/hint_email"
-                android:imeOptions="actionNext"
-                android:inputType="textEmailAddress"/>
+                android:inputType="textEmailAddress"
+                android:autofillHints="emailAddress"
+                android:imeOptions="actionNext"/>
 
             <TextView
                 style="@style/AceLabel"
@@ -107,6 +84,7 @@
                     android:autofillHints="password"
                     android:imeOptions="actionDone"
                     android:inputType="textPassword"
+                    android:maxLength="30"
                     android:paddingRight="52dp"/>
 
                 <ImageButton
@@ -128,9 +106,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_ace_notice_error"
                 android:padding="12dp"
-                android:textColor="@color/ace_danger"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone"
@@ -143,14 +119,73 @@
                 android:text="@string/action_signin"/>
 
             <TextView
+                style="@style/AceSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/or_continue_with"
+                android:textSize="12sp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="4dp"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/github"
+                    style="@style/Widget.Ace.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginLeft="0dp"
+                    android:layout_weight="1"
+                    android:paddingLeft="0dp"
+                    android:paddingRight="0dp"
+                    android:text="GitHub"
+                    android:textSize="13sp"/>
+                <Button
+                    android:id="@+id/microsoft"
+                    style="@style/Widget.Ace.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginLeft="8dp"
+                    android:layout_weight="1"
+                    android:paddingLeft="0dp"
+                    android:paddingRight="0dp"
+                    android:text="Microsoft"
+                    android:textSize="13sp"/>
+                <Button
+                    android:id="@+id/discord"
+                    style="@style/Widget.Ace.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginLeft="8dp"
+                    android:layout_weight="1"
+                    android:paddingLeft="0dp"
+                    android:paddingRight="0dp"
+                    android:text="Discord"
+                    android:textSize="13sp"/>
+            </LinearLayout>
+
+            <TextView
                 android:id="@+id/forgot"
                 style="@style/AceLink"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
+                android:minHeight="32dp"
                 android:text="@string/action_forgot"/>
-        </LinearLayout>
 
+            <TextView
+                android:id="@+id/create"
+                style="@style/AceLink"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:minHeight="32dp"
+                android:text="@string/action_create_account"/>
+
+        </LinearLayout>
         <TextView
             style="@style/AceSubtitle"
             android:layout_width="match_parent"

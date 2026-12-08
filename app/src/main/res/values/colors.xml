@@ -12,5 +12,6 @@
     <color name="ace_danger_bg">#FFF2F0</color>
     <color name="ace_success">#176B3A</color>
     <color name="ace_success_bg">#EEF8F1</color>
-    <color name="ic_launcher_background">#111111</color>
+    <color name="ic_launcher_background">#F5F5F2</color>
+    <color name="ace_scrim">#8C111111</color>
 </resources>

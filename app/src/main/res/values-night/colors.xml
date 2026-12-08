@@ -12,4 +12,5 @@
     <color name="ace_danger_bg">#2C1715</color>
     <color name="ace_success">#4FD180</color>
     <color name="ace_success_bg">#14281C</color>
+    <color name="ace_scrim">#B3000000</color>
 </resources>
