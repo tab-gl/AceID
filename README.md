@@ -2,13 +2,14 @@
 
 Native Android application for Ace ID, built around the existing Ace ID identity platform.
 
-## Design system
+## Guides
 
-The verified design-system extraction is documented in [docs/design-system.md](docs/design-system.md). It is based on the existing Ace ID web frontend and the shared Ace ID SDK authentication sheet.
+- **[Design system](docs/design-system.md):** verified visual tokens, typography, iconography, and Android design mapping.
+- **[Backend integration](docs/backend-integration.md):** OIDC sign-in, native Bearer-token authentication, supported API endpoints, error handling, and security boundaries.
 
 ## Source of truth
 
-- Existing web frontend: [aceyash-dev/ace-id](https://github.com/aceyash-dev/ace-id) (private)
+- Existing web frontend and backend: [aceyash-dev/ace-id](https://github.com/aceyash-dev/ace-id) (private)
 - Shared SDK, including Android authentication SDK: [tab-gl/aid-sdk](https://github.com/tab-gl/aid-sdk)
 - This Android application: [tab-gl/AceID](https://github.com/tab-gl/AceID)
 
