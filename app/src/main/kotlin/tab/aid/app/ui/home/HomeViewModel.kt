@@ -6,6 +6,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tab.aid.core.Account
@@ -64,7 +65,10 @@ class HomeViewModel(
                     serviceErrorDetail = null,
                 )
             }
-            val account = sessions.sessionStatus
+            // sessionStatus is a cold Flow, not a StateFlow, so there is no `.value` to
+            // read: the current emission is taken explicitly. It used to be named
+            // `account`, which also shadowed the `account` in UiState below.
+            val session = sessions.sessionStatus.first()
             val accountDeferred = async { runCatching { accounts.me() } }
             val appsDeferred = async { runCatching { accounts.connectedApps() } }
             val statusDeferred = async { runCatching { accounts.serviceStatus() } }
@@ -104,7 +108,7 @@ class HomeViewModel(
                 serviceErrorDetail = detail
             }
 
-            val fallbackAccount = (account.value as? SessionStatus.SignedIn)?.account
+            val fallbackAccount = (session as? SessionStatus.SignedIn)?.account
             _state.value = UiState(
                 loading = false,
                 account = accountResult.getOrNull() ?: fallbackAccount,

@@ -371,9 +371,7 @@ class AppViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T = create() as T
             }
-    }
 
-    companion object {
         /**
          * How long a handoff may stay outstanding before returning to the app retires it.
          *

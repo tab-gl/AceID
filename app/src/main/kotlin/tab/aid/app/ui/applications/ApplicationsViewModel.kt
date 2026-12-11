@@ -7,10 +7,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import tab.aid.app.ui.failureState
 import tab.aid.core.AccountRepository
+import tab.aid.core.AceFailure
 import tab.aid.core.ConnectedApp
 import tab.aid.core.FailureKind
-import tab.aid.core.AceFailure
 
 /**
  * Connected applications state (`GET /api/me/connected-apps`).

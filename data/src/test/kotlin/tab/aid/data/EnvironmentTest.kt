@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import tab.aid.core.SessionRepository
+import tab.aid.core.AceIdConfig
 
 /**
  * Environment wiring: the redirect URI must follow the SDK's URI rules and the
@@ -54,7 +54,7 @@ class EnvironmentTest {
 
     @Test
     fun redirectShapesThatMustBeRejected() {
-        // The guard is SessionRepository.isUsableRedirect. This test previously tried to
+        // The guard is AceIdConfig.isUsableRedirect. This test previously tried to
         // exercise it by copying a `redirectUri` into Environment, which no longer works:
         // the field is derived from applicationId now, so the test could not compile.
         // The rules belong to the domain guard, so they are asserted against it.
@@ -67,7 +67,7 @@ class EnvironmentTest {
             "tab.aid.app:/oauth/callback#fragment",
         )
         rejected.forEach { uri ->
-            assertFalse("$uri should be rejected", SessionRepository.isUsableRedirect(uri))
+            assertFalse("$uri should be rejected", AceIdConfig.isUsableRedirect(uri))
         }
     }
 
@@ -78,7 +78,7 @@ class EnvironmentTest {
             "tab.aid.app.debug:/oauth/callback",
         )
         accepted.forEach { uri ->
-            assertTrue("$uri should be accepted", SessionRepository.isUsableRedirect(uri))
+            assertTrue("$uri should be accepted", AceIdConfig.isUsableRedirect(uri))
         }
     }
 

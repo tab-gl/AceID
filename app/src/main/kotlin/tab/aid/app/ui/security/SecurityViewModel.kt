@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -63,7 +64,8 @@ class SecurityViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, errorKind = null, errorDetail = null) }
-            val status = sessions.sessionStatus.value
+            // sessionStatus is a cold Flow: first() reads the current emission.
+            val status = sessions.sessionStatus.first()
             // The two reads are independent; running them together halves the time the
             // screen spends in its loading state on a cold network.
             val meDeferred = async { runCatching { accounts.me() } }
@@ -96,7 +98,8 @@ class SecurityViewModel(
         if (_state.value.refreshing) return
         viewModelScope.launch {
             _state.update { it.copy(refreshing = true, errorKind = null, errorDetail = null) }
-            val status = sessions.sessionStatus.value
+            // sessionStatus is a cold Flow: first() reads the current emission.
+            val status = sessions.sessionStatus.first()
             val meDeferred = async { runCatching { accounts.me(fresh = true) } }
             val healthDeferred = async { runCatching { accounts.serviceStatus() } }
             val devicesDeferred = async { runCatching { accounts.devices() } }

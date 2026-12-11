@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tab.aid.core.Account
@@ -57,7 +58,8 @@ class IdentityViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(loading = it.account == null, errorKind = null, errorDetail = null) }
-            val fromSession = (sessions.sessionStatus.value as? SessionStatus.SignedIn)?.account
+            // sessionStatus is a cold Flow: first() reads the current emission.
+            val fromSession = (sessions.sessionStatus.first() as? SessionStatus.SignedIn)?.account
                 ?.takeIf { it.subject.isNotBlank() }
             if (fromSession != null) {
                 // The happy path: the session already holds this projection, so mounting

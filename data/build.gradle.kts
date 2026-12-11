@@ -43,7 +43,10 @@ dependencies {
 
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
-    implementation(libs.okhttp)
+    // `api`, not `implementation`: ApiFactory.okHttpClient() has OkHttpClient in its public
+    // signature and :app builds the client itself. With `implementation` the type is absent
+    // from :app's compile classpath and the failure is "Cannot access class 'OkHttpClient'".
+    api(libs.okhttp)
     // Debug-build request metadata only; bodies are never logged (see ApiFactory).
     implementation(libs.okhttp.logging)
 

@@ -19,12 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tab.aid.app.R
+import tab.aid.app.ui.failureMessage
 import tab.aid.core.ConnectedApp
 import tab.aid.design.AceCard
 import tab.aid.design.AceCopyableValue
@@ -38,14 +39,14 @@ import tab.aid.design.AceNoticeTone
 import tab.aid.design.AceOfflineBanner
 import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSectionLabel
+import tab.aid.design.AceSpinner
+import tab.aid.design.AceSquareShape
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextButton
 import tab.aid.design.AceTextField
-import tab.aid.design.AceSpinner
-import tab.aid.design.AceSquareShape
-import tab.aid.design.AceTypeScale
 import tab.aid.design.AceTheme
+import tab.aid.design.AceTypeScale
 
 /**
  * Applications connected to this Ace ID (`GET /api/me/connected-apps`).
@@ -148,7 +149,7 @@ fun ApplicationsScreen(
                 AceEmptyState(
                     title = stringResource(R.string.apps_no_match_title, state.query),
                     body = stringResource(R.string.apps_no_match_body),
-                    symbol = AceSymbols.Search,
+                    symbol = AceSymbols.Link,
                 )
             }
 
@@ -156,7 +157,7 @@ fun ApplicationsScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(AceTheme.spacing.step),
             ) {
-                items(items = state.visible, key = { it.id }) { application ->
+                items(items = state.visible, key = { it.grantId }) { application ->
                     ApplicationRow(application)
                 }
                 item { Spacer(Modifier.height(AceTheme.spacing.display)) }
@@ -196,9 +197,12 @@ private fun ApplicationRow(application: ConnectedApp) {
                 )
                 // The client URI is the application's own address, when it has one. It is
                 // shown because it is what tells two similarly named clients apart.
-                if (!application.clientUri.isNullOrBlank()) {
+                // A local copy: a public property from another module cannot be smart
+                // cast, so the null check would not narrow it.
+                val clientUri = application.clientUri
+                if (!clientUri.isNullOrBlank()) {
                     Text(
-                        text = application.clientUri,
+                        text = clientUri,
                         style = AceTypeScale.Small,
                         color = palette.muted,
                         maxLines = 1,

@@ -21,9 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tab.aid.app.R
+import tab.aid.app.ui.failureMessage
 import tab.aid.core.AccountDevice
 import tab.aid.core.ServiceHealth
 import tab.aid.core.SessionStatus
@@ -38,11 +40,11 @@ import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSecondaryButton
 import tab.aid.design.AceSectionLabel
 import tab.aid.design.AceSpinner
+import tab.aid.design.AceSquareShape
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
-import tab.aid.design.AceSquareShape
-import tab.aid.design.AceTypeScale
 import tab.aid.design.AceTheme
+import tab.aid.design.AceTypeScale
 
 /**
  * Security.

@@ -15,16 +15,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tab.aid.app.R
+import tab.aid.app.ui.failureMessage
 import tab.aid.core.Account
 import tab.aid.core.ConnectedApp
 import tab.aid.core.FailureKind
@@ -43,13 +44,13 @@ import tab.aid.design.AceNoticeTone
 import tab.aid.design.AceOfflineBanner
 import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSectionLabel
+import tab.aid.design.AceSpinner
+import tab.aid.design.AceSquareShape
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextButton
-import tab.aid.design.AceSpinner
-import tab.aid.design.AceSquareShape
-import tab.aid.design.AceTypeScale
 import tab.aid.design.AceTheme
+import tab.aid.design.AceTypeScale
 
 /**
  * Overview.
@@ -176,9 +177,11 @@ private fun AccountCard(account: Account, onOpen: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (account.email != null && account.email != account.primaryLabel) {
+                // A local copy: a public property from another module cannot be smart cast.
+                val email = account.email
+                if (email != null && email != account.primaryLabel) {
                     Text(
-                        text = account.email,
+                        text = email,
                         style = AceTypeScale.Small,
                         color = palette.muted,
                         maxLines = 1,
@@ -269,7 +272,11 @@ private fun ServiceCard(
 /**
  * "Checked just now" / "Checked 4 min ago", from the probe's own timestamp. When there
  * has never been a probe the row says so rather than inventing a time.
+ *
+ * @Composable because the minute/hour labels are resolved here, where the count is known;
+ * a counted noun needs a plural resource, and that needs the composition.
  */
+@Composable
 private fun lastCheckedLabel(
     status: ServiceStatus?,
     refreshing: Boolean,
@@ -278,8 +285,11 @@ private fun lastCheckedLabel(
     notCheckedLabel: String,
     checkedLabel: String,
     justNowLabel: String,
-    minutesLabel: (Long) -> String,
-    hoursLabel: (Long) -> String,
+    // Composable lambdas, not plain ones: a counted label needs a plural resource, and a
+    // plural resource can only be read in a @Composable context. The count is not known
+    // until this function runs, so the caller cannot pre-resolve it.
+    minutesLabel: @Composable (Long) -> String,
+    hoursLabel: @Composable (Long) -> String,
 ): String {
     if (refreshing) return checkingLabel
     val checkedAt = status?.checkedAtEpochMillis ?: return notCheckedLabel

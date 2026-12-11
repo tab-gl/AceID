@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tab.aid.app.R
+import tab.aid.app.ui.failureMessage
 import tab.aid.core.Account
 import tab.aid.design.AceAvatar
 import tab.aid.design.AceCard
@@ -36,8 +37,8 @@ import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSectionLabel
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
-import tab.aid.design.AceTypeScale
 import tab.aid.design.AceTheme
+import tab.aid.design.AceTypeScale
 
 /**
  * Profile.
@@ -115,18 +116,21 @@ private fun ProfileHeader(account: Account, emailVerified: Boolean?) {
                     style = AceTypeScale.Section.copy(fontSize = 22.sp, lineHeight = 26.sp),
                     color = palette.ink,
                 )
-                if (account.username != null) {
+                // Locals: public properties from another module cannot be smart cast.
+                val username = account.username
+                if (username != null) {
                     Text(
-                        text = stringResource(R.string.identity_handle, account.username),
+                        text = stringResource(R.string.identity_handle, username),
                         style = AceTypeScale.Small,
                         color = palette.muted,
                     )
                 }
-                if (account.email != null) {
+                val email = account.email
+                if (email != null) {
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = account.email,
+                            text = email,
                             style = AceTypeScale.Small,
                             color = palette.muted,
                         )

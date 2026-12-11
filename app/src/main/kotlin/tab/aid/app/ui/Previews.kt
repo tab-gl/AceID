@@ -110,14 +110,6 @@ private val previewDevices = listOf(
     ),
 )
 
-/** Fixed relative ages, so the preview is deterministic instead of drifting with the clock. */
-private fun previewLastSeen(raw: String?): String? = when (raw) {
-    null -> null
-    "2026-12-07T09:58:00Z" -> "Active now"
-    "2026-11-30T18:04:00Z" -> "Last seen 7 days ago"
-    else -> null
-}
-
 private val previewHealth = ServiceStatus(
     health = ServiceHealth.Operational,
     live = true,
@@ -243,7 +235,8 @@ private fun SecurityPreview() {
                 devices = previewDevices,
             ),
             issuer = previewConfig.issuer,
-            lastSeenLabel = { previewLastSeen(it) },
+            // lastSeenLabel is resolved inside SecurityScreen now; passing one here was
+            // left over from when it was a parameter, and the preview stopped compiling.
             onRefresh = {},
             onOpenIdentityWeb = {},
             onReauthenticate = {},
