@@ -1,11 +1,17 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
-    // Without this, `:app`'s lint run reports "Lint will treat :domain as an external
-    // dependency and not analyze it" and skips the module: the domain layer - config,
-    // token lifetimes, profile projection, failure types - is exactly the code the release
-    // build minifies, so it is the last place to leave unanalyzed.
-    id("com.android.lint")
 }
+
+// Lint, applied in the body rather than in the plugins block.
+//
+// Without it, `:app`'s lint run prints "Lint will treat :domain as an external dependency
+// and not analyze it" and skips this module - the layer that holds AceIdConfig, the token
+// lifetimes, ProfileProjector and the failure types, which is exactly what R8 minifies in
+// release. It cannot go in the plugins block: com.android.lint ships inside AGP and has no
+// plugin marker of its own, so a versioned request fails with "already on the classpath
+// with an unknown version" and an unversioned one with "must include a version number".
+// Applying it from the body uses AGP, which the root script already puts on the classpath.
+apply(plugin = "com.android.lint")
 
 kotlin {
     jvmToolchain(17)
