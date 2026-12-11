@@ -1,0 +1,355 @@
+# Changelog
+
+All notable changes to Ace ID for Android. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Fixed
+
+- **Sign-out could be followed by the account it was meant to drop.** `ClaimCache.invalidate()`
+  dispatched its clear onto a background scope, so a read immediately afterwards — the next
+  screen, or the next sign-in — could still be served the account that had just been dropped.
+  It now clears synchronously. A fetch already in flight when the cache is invalidated no
+  longer republishes its answer: it is returned to whoever asked and discarded, because it
+  belongs to a session that has ended. Sign-in and the OAuth callback use a new `replace()`,
+  which cancels any fetch for the previous account and stores the new one under the same
+  lock, so an account switch cannot interleave with a fetch for the old account.
+- **The overview read a field its model no longer has.** Moving the section from
+  `AceApplication` to `ConnectedApp` left `app.description` in the row, which would not
+  compile; the row now shows the client URI, or the granted scopes, or says that none were
+  granted. `tools/check-kotlin.py` gained a check for this class of breakage: a receiver
+  bound to a domain model may only name members that model declares.
+- **The account API was calling routes the native contract does not define.** The app
+  asked for `/me`, `/me/logs` and `/apps`, which belong to the legacy `/api/account`
+  namespace the server rewrites for old clients only. `docs/backend-integration.md` — the
+  guide written against the backend for native Bearer clients — defines `/api/me`,
+  `/api/me/logs`, `/api/me/devices` and `/api/me/connected-apps`, and says new Android
+  code must not depend on the legacy paths. Every call moved to the documented namespace.
+- **"Applications" showed registrations, not grants.** `/apps` listed applications, with
+  no relation to the signed-in account. `/api/me/connected-apps` returns
+  `{ "connectedApps": [...] }`: the grants this account has allowed, each with `grantId`,
+  `clientId`, `clientName`, `clientUri`, `scopes` and `expiresAt`. The screen now shows
+  scopes and expiry — what was actually granted — and copies the client id and grant id
+  separately, because they identify different things.
+- **Activity never sent a page number.** The contract documents keyset paging with
+  defaults of page `0` and limit `25`, a page depth capped at `500`, and *both* a `page`
+  and a `cursor` in the request. The client sent only `limit` and `cursor`, and my own
+  documentation described cursor-only paging — so the depth cap could never be honoured,
+  because the server was never told which page it was serving. `page` now travels with the
+  cursor, resets on refresh, and is clamped to the documented depth (page 499 is the last page
+  under a cap of 500) before the request is made.
+- **Activity paged by offset on a cursor endpoint.** `nextCursor` is opaque and is now
+  sent back byte for byte alongside the page number; a missing cursor ends the log. Previously the app reconstructed
+  an offset from page length, which skipped or repeated rows whenever the server served a
+  different number of rows than requested. The requested page size is clamped to the
+  guide's maximum of 100, so a clamped page cannot be mistaken for the end of the log.
+- **Every request now states `Accept: application/json` and `Cache-Control: no-store`**
+  in one interceptor, matching the guide's header contract and keeping account data out
+  of any intermediary's cache.
+- **Account deletion is linked, not offered.** `DELETE /api/me` requires a first-party
+  browser session cookie that a native Bearer client never holds, so the settings row
+  opens the browser flow and says why. Previously the row implied the app could do it.
+
+### Fixed
+
+- **The release build kept its serialization rules in the wrong module.**
+  `data/consumer-rules.pro` was an empty placeholder while every kotlinx.serialization and
+  Retrofit rule protecting `tab.aid.data.api.*` lived in `app/proguard-rules.pro`. That
+  works only as long as the app module is the one being minified; R8 in any other
+  consumer of `:data` would strip the generated serializers. The rules moved to the module
+  that owns the classes, and `tools/check-release-config.py` now fails if that file becomes
+  comments-only again, if the app stops enabling minification, or if the HTTP client
+  begins logging bodies.
+
+- **Every screen's error card showed an English sentence.** After the event flow was fixed,
+  five `UiState` classes still stored `error = failure.message` and screens rendered that
+  string. They now store a `FailureKind` plus the producer's detail where the kind carries
+  one, and the screens call `failureMessage(kind, detail)`. This is the same bug as the
+  snackbar one one layer down: a string decided where there are no resources. It also
+  removes a duplicated sentence — the identity screen had its own copy of "Your session
+  ended" that the shared copy already said.
+- **The extraction was not finished, and the checks said it was.** Three English
+  navigation labels, "Settings" as a content description, three provider brand names, "Search"
+  as a field label, and the device "last seen" line — which built "Last seen 30 minutes ago"
+  by concatenating a number onto an English unit, with no plural form for 1 minute or 1 day.
+  Ages are now computed as minutes and worded by `pluralStringResource`; everything else came
+  from `strings.xml`. A new `sentence literals` check is the backstop that found them.
+- **Two calls the refactor broke, and no gate noticed.** The test suite still constructed
+  `UiState(error = …)` and a preview still named the old field. The design-module named-argument
+  check only ever saw `Ace*` composables, so a `UiState` rename was invisible to every static
+  gate; it is a plain Kotlin compile error and would have failed the first real build. There is
+  now a `state construction` check covering constructions, qualified constructions and `.copy()`
+  in main and test sources.
+- **The page counter never advanced.** The first attempt at the paging fix sent `page`, but
+  `loadMore()` stored `nextPage = 1` after every successful page instead of one past the page
+  it had just requested — so the second request asked for page 1 again, and every request
+  after it. The two-page test in the suite could not tell the difference, which is why the
+  bug survived a passing gate; the test now loads three pages, and the static check pins the
+  arithmetic. `hasMore` also ignored the depth cap, so the list footer offered pages the app
+  had decided not to request.
+- **One language.** The app now ships English, Spanish, Hindi, German, French and Japanese:
+  221 strings and 6 plurals each, generated from reviewable tables so the checks and the
+  files cannot drift. `check-translations.py` enforces completeness, placeholder type and
+  position, the plural forms each language actually needs, and apostrophe escaping. The
+  translations themselves are a careful first draft, not a native review — the document says
+  so rather than implying otherwise.
+- **Configuration was checked at the wrong time, and not thoroughly.** `isConfigured` looked
+  only at the client id and issuer, so a blank redirect or scope set passed and failed later
+  inside the SDK, after a tap. It now checks every field the request needs and the shape of
+  the redirect (private-use, no authority, not https). More importantly a *release* build now
+  refuses to assemble without a working identity configuration — at runtime the graceful
+  degradation is right, but shipping an app that cannot sign anyone in is not.
+- **A rejected sign-in told nobody, and said the wrong thing when it did.** The session
+  gateway published a `Flow<String>` of notices that no one collected, so a callback the SDK
+  refused produced no visible outcome; the strings it carried were English sentences raised
+  in a module with no resources, which is the same defect the copy pass removed elsewhere. It
+  is deleted, the paths report session state instead, and a rejected callback now emits its
+  own event and has its own wording — "something went wrong" is the wrong sentence
+  immediately after someone finishes a sign-in. A `dead flows` check prevents a recurrence.
+- **The redirect guard was tested against a copy of itself.** `RedirectGuardTest` restated
+  the URI rule rather than calling it, so `MainActivity` could have drifted while the test
+  stayed green. The rule is now `OAuthRedirect.matches`, called by both, and it newly refuses
+  an authority form (`tab.aid.app://host/…`) and any path suffix — matches the old prefix
+  logic would have made.
+- **The error mapper invented four English sentences of its own.** The 400/409/422
+  fallbacks and the 425 message were app copy living in `:domain`; the app never displays
+  them (the profile-update paths that produce them are not implemented), so they would only
+  have surfaced as an untranslatable string if those paths were ever added. They now fall
+  back to the recognisable placeholder the UI replaces with its own wording, and 425 maps to
+  `Timeout` because the client already retries that status — reaching the mapper means the
+  wait is over.
+- **Errors were English no matter the device language.** `AceFailure` carried a
+  user-facing sentence, and `AppViewModel` emitted those sentences (plus seven of its own)
+  straight into a snackbar. Nothing in the screen-level extraction pass could see them:
+  they never pass through a `Text(...)`. `AceFailure` now exposes a `FailureKind`, the view
+  model emits typed events (`Done`, `Failed(kind)`, `SignInAbandoned`, `Message`), and
+  `app/ui/FailureCopy.kt` turns those into `stringResource` values at the one place that has
+  resources. A configuration failure and a sanitised server message keep their own text,
+  because those are instructions rather than generic errors. `tools/check-kotlin.py` gained
+  an `event copy` check so a view model cannot start emitting sentences again.
+
+### Added
+
+- **`tools/check-environment.sh`** prints what this checkout can and cannot prove: the
+  toolchain it finds, the SDK artifact, and whether each of Gradle's dependency hosts is
+  reachable. The static lane's limits were previously a sentence in a document; now they
+  are a command anyone can run.
+
+### Changed
+
+- **User-facing copy is moving into `res/values/strings.xml`.** The biometric app lock
+  every screen is now extracted (`biometric_*`, `sign_in_*`, `home_*`, `activity_*`,
+  `settings_*`, `apps_*`, `security_*`, `identity_*`, `failure_*`, `event_*`), and
+  `tools/check-kotlin.py` now fails when a screen
+  that has been extracted adds a new inline literal — otherwise the next English string
+  added to a translated screen is the only line on it that does not follow the device
+  language. Screens not yet extracted are listed by name in `NOT_YET_EXTRACTED`, so the
+  every screen's copy lives in resources. Resource references are checked both
+  ways as well, so a renamed string cannot leave a dangling reference for CI to find.
+- **Overview said "Applications registered to your Ace ID will appear here."** That was
+  true of the old `/apps` list and is false now that the section shows grants, so the
+  empty state says what will actually appear: applications you allow to sign in, with
+  the access you granted.
+
+### Added
+
+- **Security now shows the account's devices** — `GET /api/me/devices`, rendered as a
+  Devices card: label, platform, a relative "last seen", and the server's own
+  current/trusted/revoked flags. The guide names the envelope but not the entry fields,
+  so each line is drawn only when the server sent it, and the card never infers a fact
+  about a device. A failed read says the list is unavailable rather than "no devices",
+  because those are different claims. Revocation is not offered: it is a step-up
+  operation the app cannot complete, so the card says where it lives instead.
+
+### Configured
+
+- **OAuth client id `aid-app`** (redirect `tab.aid.app:/oauth/callback`), so a fresh
+  checkout no longer starts in the configuration-error state. This is the client id the
+  build **uses**; whether the deployed issuer has it registered with that redirect is a
+  server fact the APK cannot check, and `tools/check-environment.sh` reports it as
+  unproven rather than folding it into the same claim.
+
+## [1.0.0] — 2026-12-07
+
+### Fixed before release
+
+- **Activity could always look empty.** The log endpoint had no published schema, and the
+  client only understood a bare JSON array. A paginated envelope
+  (`{"logs": …, "next_offset": …}`) would have deserialised into an empty screen with no
+  error. Both shapes are now accepted, and page termination reads `next_offset`, then
+  `has_more`, then a page-size heuristic instead of assuming a fixed page length.
+- **The haptics preference did nothing.** Nothing in the UI read it. It now gates a real
+  `LocalHaptics`, which ticks on copy and confirms on sign-in.
+- **Abandoning the browser left the sign-in button waiting forever.** Pressing Back out of
+  the Custom Tab without finishing left `signingIn` true and the primary button on
+  "Waiting for Ace ID…", ignoring taps for the life of the process. Returning to the
+  foreground now retires a handoff that has been outstanding longer than two minutes, says
+  the sign-in wasn't completed and re-enables the button. The SDK cannot report
+  abandonment: it keeps the transaction for ten minutes, clears it only on a completed
+  callback, and `cancelLogin()` does not resume the suspended `login()` — so a deadline on
+  the app's side is the only state it can honestly reach.
+- **A message emitted mid-recreation was lost.** Sign-in failures and "finish signing in from
+  your browser" are emitted right as the Activity is torn down and rebuilt for the OAuth
+  return. The message flow had no replay, so the user's callback failed silently. The flow
+  now replays the newest message once, the collector clears it after the user has seen it.
+- **Identity duplicated its own error message.** The sign-in screen and the snackbar host
+  both collected the same message flow, so a rejected sign-in appeared twice. One
+  collector now routes each message to the surface the user is looking at.
+- **Response bodies were unbounded.** The SDK refuses a body over 512 KiB
+  (`DEFAULT_MAX_RESPONSE_BYTES`); the app's own client had no limit, so a broken or hostile
+  proxy could make it buffer an arbitrarily large response. It now applies the same bound,
+  and gets the SDK's retry status set for free — 408, 425, 429, 5xx except 501/505.
+- **Sequential requests where they were independent.** The security recheck ran `/me`
+  before three health probes; home refresh reloaded account, applications and health one
+  after another. All of these run concurrently now.
+- **An offline device retried a dead connection twice.** A dropped connection is not
+  transient in the sense the retry budget assumes: the next two attempts fail the same
+  way, so the honest "You're offline" screen arrived seconds late. 5xx and 429 are still
+  retried; 4xx and connection failures are not.
+- **"No applications yet" could be shown for a list that was never read.** Offline with
+  nothing cached produced the empty state, which is a claim about the account rather than
+  about the network. Both Applications and Activity now only report empty when the
+  service answered.
+- **A cache could outlive the identity it described.** Sign-in happens in the browser,
+  which has its own session, so it can return as a different account; the cached claims
+  and `/me` belonged to the previous one for up to two minutes. A sign-in whose subject
+  differs now invalidates the cache, and session restore seeds with "only if absent"
+  because the stored projection can lag a refresh that already landed.
+- **Every tab switch re-fetched the account.** Home, Identity, Security and Applications
+  each called UserInfo and `/me` on entry. A coalescing `ClaimCache` (120 s TTL, forced
+  by explicit refresh, dropped on sign-out) makes revisits free and launch no longer
+  spends a redundant UserInfo round trip.
+
+- Font binaries carried Fontsource's "Figtree Light …" name artefacts, so a device could
+  resolve the wrong face for a weight. Name tables rewritten in place and now checked by
+  `tools/check-fonts.py` in CI.
+- Two design-system imports and three app imports had been dropped by an automated
+  sweep; restored, and now covered by a whole-tree unresolved-reference check.
+- Security linked `/id/security`, which the product does not serve; it links `/me`.
+
+First functional Android counterpart to Ace ID. Not a UI demo and not a WebView
+wrapper: it authenticates against the existing Ace ID identity service and reads
+the account surfaces that service actually exposes.
+
+### Added
+
+- **Names resolve the way they do on every other platform.** The JS SDK composes a display
+  name from `given_name` / `middle_name` / `family_name` when the provider sends no `name`
+  (`src/core/claims.ts`), and accepts `nickname` as a username. The projector now does the
+  same, so an account that shows "Yash Sharma" on the web no longer shows its email address
+  in the app.
+
+- **Overview re-reads itself when you return to it.** An edit made in the browser, or a
+  sign-in on another device, went unnoticed until a pull-to-refresh. Returning to the tab
+  now starts a quiet check: no spinner, no content replaced until the answer arrives, and
+  a failure changes nothing.
+
+**Reconnaissance and contracts**
+- Read the public Ace ID sources in full: the Android/JS SDK (`tab-gl/aid-sdk`),
+  the product documentation (`tab-gl/ace-docs`), the developer console
+  (`tab-gl/AIDC`) and the first-party CLI (`tab-gl/aid-cli`).
+- Documented the verified authentication model, every endpoint the app calls, and
+  the endpoints deliberately left out because no public contract exists
+  (`docs/architecture.md`, `docs/backend-integration.md`).
+- The private web frontend source (`aceyash-dev/ace-id`) returns 403 to the
+  configured GitHub identity, so the **rendered product** at
+  `identity.ace-base.cc` was read instead and its inline CSS taken as the design
+  contract. `/.well-known/openid-configuration` was fetched; interactive flows need
+  a real browser and are covered by instrumented tests.
+
+**Application**
+- Kotlin + Jetpack Compose app with Material 3 retinted to the Ace ID palette.
+- OIDC Authorization Code + PKCE sign-in through the official Ace ID Android SDK
+  (`tab.aid.sdk` 0.2.5): Custom Tab handoff, redirect handling in a single
+  `FragmentActivity`, four distinct session states, silent refresh, best-effort
+  RFC 7009 revocation on sign-out.
+- Re-authenticate from Security: asks the SDK for a `login` prompt and replaces the
+  session when the browser returns, so a fresh factor assertion is possible without
+  leaving the shell. A failed attempt leaves the existing session usable.
+- Applications now show and copy each app's `client_id` (falling back to the record id)
+  plus its origin, type and status — the fields AIDC surfaces and the account API
+  already returns, which the app was reading and then throwing away.
+- Copyable identifiers on the profile claim rows, and an `enabled`/`destructive`
+  action tile so "waiting for Ace ID" cannot be tapped twice.
+- The sign-in surface renders the product's three social providers as its own
+  `.social-button` controls (AceProviderButton) opening `/login`; passkey, code, magic
+  link and QR stay described rather than faked.
+- Activity screen reading `GET /api/me/logs`, the product's activity log. The route's
+  response schema is unpublished, so the mapper is permissive (optional fields,
+  alternative field names, RFC 3339 or epoch timestamps, synthesised ids) and the
+  screen says the service strips sensitive metadata rather than implying it is the
+  complete audit record.
+- Overview, Profile, Security, Applications and Settings surfaces, driven by
+  `GET /me`, `GET /apps` and the public health routes.
+- Local search over applications matching the CLI's searchable fields.
+- Optional biometric app lock (via the SDK's `AidBiometricUnlock`), per-device
+  theme override, haptics preference.
+- Edge-to-edge layout, floating navigation capsule with selected-pill growth,
+  back handling, IME padding, screen-reader descriptions, 48dp targets.
+- Loading skeletons, offline banner over retained content, retryable error states,
+  empty states, and snackbar notices.
+
+**Design system (`:designsystem`)**
+- `AcePalette` transcribed from the Ace Base tokens (`tokens.css`) with the
+  documented light/dark values, including the text-safe orange pair.
+- `SteppedCornerShape` — the product's staircase pixel corner — as the default
+  shape for every surface, with square buttons as in the authentication sheet.
+- Figtree (400–800) and Instrument Serif (400, upright + italic) bundled under
+  their OFL 1.1 licences, converted from the Fontsource WOFF2 releases.
+- The Ace ID icon pack (42 glyphs) imported as tintable vector drawables, the same
+  set Ace ID uses; no Material Icons anywhere.
+- Reusable components: framed surfaces, cards with the offset hard shadow,
+  primary/secondary buttons, text field, switch row, segmented control, status
+  chip, kicker, notice, empty/error states, floating nav bar, avatar, skeleton.
+- Geometry-drawn Ace ID fingerprint brand mark and adaptive launcher icon.
+
+**Architecture**
+- `:domain` (pure Kotlin), `:data` (Retrofit + SDK gateway + DataStore),
+  `:designsystem`, `:app`, with dependencies pointing one way.
+- Central error mapping (`AceErrorMapper`) so transport, HTTP and SDK failures
+  converge on a closed set of user-facing failures; 5xx bodies are never surfaced.
+- Read retry budget with backoff and `Retry-After`; token exchange and refresh are
+  never retried.
+- Manual composition root (`AppContainer`) with constructor injection.
+
+**Security**
+- Tokens live only in the SDK's Keystore-encrypted store; the app holds none.
+- `FLAG_SECURE` on the identity and security surfaces.
+- HTTPS-only network security config, no cleartext, no secrets in the APK.
+- Backup and device-transfer excluded for all app data.
+- Authorization codes consumed once (intent data nulled) so a recreated Activity
+  cannot replay a callback; deep links are checked against the exact scheme/path.
+
+**Testing and CI**
+- Domain, data (MockWebServer contract), ViewModel, design-system and
+  Robolectric Compose UI tests; one on-device instrumentation test.
+- Opt-in live-issuer integration test for discovery and health.
+- GitHub Actions: tests, lint, debug and release builds on every PR, plus a
+  scheduled live-issuer job.
+
+### Decisions worth recording
+- **The SDK is the authentication implementation, not a dependency of
+  convenience.** Re-implementing PKCE, JWT verification and refresh coordination
+  would duplicate the product's own security code and drift from it.
+- **No fake identity features.** Passkeys, authenticator setup, device management
+  and connected-app grants have no public API; the app links to the identity
+  service and says so, rather than shipping switches that do nothing.
+- **SDK distribution is pinned and verified** (`tools/fetch-ace-id-sdk.sh`)
+  because Maven Central publication is staged but user-managed.
+- **No certificate pinning**, documented with the rotation trade-off.
+- **Profile editing is absent** — the app reads identity; it does not duplicate
+  the service's write flows.
+**Quality gates**
+- `tools/verify-build.sh` — JVM-free pre-flight checks (SDK artifact, icon/font
+  coverage, redundant imports, bundled font licences, secret scan, release
+  network config); CI runs it before Gradle.
+- Design-system cleanup: unused drafts removed, one flat package, no redundant
+  self-imports, every exported component exercised by a screen or a test.
+- Version catalogue reconciled with every Gradle script; unused libraries and
+  unused dependencies removed; the SDK is exposed as an `api` dependency of
+  `:data` because `MainActivity` consumes its biometric helper.
+- A session the server rejects mid-session now returns to sign-in locally instead
+  of leaving the user on an error they cannot act on.
+

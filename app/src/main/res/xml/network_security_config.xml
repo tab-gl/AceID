@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Production traffic is HTTPS only. Cleartext is disabled globally and no domain
+  exception is shipped: the Ace ID issuer is https://identity.ace-base.cc.
+
+  For local development against an emulator host, add a *debug-only* config at
+  app/src/debug/res/xml/network_security_config.xml with a
+  <domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain></domain-config>
+  block. Never add one to the release source set.
+
+  No <pin-set> is declared on purpose: pinning the identity service's certificate
+  without owning its rotation schedule causes outages on renewal. Certificate
+  validation uses the platform trust store, which is the documented behaviour of
+  the Ace ID SDK as well.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

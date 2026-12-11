@@ -1,0 +1,188 @@
+package tab.aid.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tab.aid.app.di.AppContainer
+import tab.aid.app.ui.AppViewModel.AppEvent
+import tab.aid.core.AppPreferences
+import tab.aid.core.SessionStatus
+import tab.aid.core.ThemeChoice
+import tab.aid.design.AceIdTheme
+import tab.aid.design.AceSquareShape
+import tab.aid.design.AceTheme
+import tab.aid.design.AceTypeScale
+
+/**
+ * Root composable: theme selection, the session gate, and the signed-in shell.
+ *
+ * The gate is intentionally binary and explicit — launch splash, sign-in, or the
+ * app — because the Ace ID SDK's four session states need different surfaces and
+ * silently treating "expired" as "signed out" hides a recoverable situation.
+ */
+@Composable
+fun AceIdApp(
+    container: AppContainer,
+    appViewModel: AppViewModel,
+    appState: AppViewModel.UiState,
+) {
+    val preferences by container.preferencesRepository.preferences.collectAsStateWithLifecycle(
+        initialValue = AppPreferences(),
+    )
+    val dark = when (preferences.theme) {
+        ThemeChoice.Dark -> true
+        ThemeChoice.Light -> false
+        ThemeChoice.System -> androidx.compose.foundation.isSystemInDarkTheme()
+    }
+
+    AceIdTheme(darkTheme = dark) {
+        // The haptics preference is honoured through one provider, so a screen cannot
+        // vibrate with the switch off and no screen has to remember to ask.
+        ProvideHaptics(enabled = preferences.hapticsEnabled) {
+            val haptics = LocalHaptics.current
+            // A completed sign-in is the one moment worth a confirmation beat. It is
+            // driven by the session state rather than the button, so it also fires when
+            // the session arrives from a restored redirect.
+            var wasSignedIn by remember { mutableStateOf(false) }
+            LaunchedEffect(appState.status) {
+                val signedIn = appState.status is SessionStatus.SignedIn
+                if (signedIn && !wasSignedIn) haptics.confirm()
+                wasSignedIn = signedIn
+            }
+            val snackbarHostState = remember { SnackbarHostState() }
+            // One collector, routed by surface. Before this, the sign-in screen also
+            // collected the same flow, so a rejected sign-in appeared twice: once inline
+            // and once as a snackbar. Messages now land where the user is looking.
+            val signedIn = appState.status is SessionStatus.SignedIn && !appState.misconfigured
+            var signInMessage by remember { mutableStateOf<String?>(null) }
+            // The identity the shell's screens are allowed to show. Empty while signed out,
+            // so the key changes on both sign-out and a switch to someone else.
+            val signedInSubject = (appState.status as? SessionStatus.SignedIn)?.account?.subject.orEmpty()
+            // The collector outlives individual states, so it must read the current one
+            // rather than the value captured when it started. Keying the effect on
+            // signedIn instead would cancel the collection mid-message and lose it.
+            val signedInNow by rememberUpdatedState(signedIn)
+            // Resolved here, where the resources are: the view model emits kinds, not
+            // sentences, so the wording follows the device language.
+            val failureCopy = FailureCopy.fromResources()
+            val eventCopy = EventCopy.fromResources()
+            LaunchedEffect(failureCopy, eventCopy) {
+                appViewModel.messages.collect { event ->
+                    val message = when (event) {
+                        is AppEvent.Done -> eventCopy.done(event)
+                        AppEvent.SignInAbandoned -> eventCopy.signInAbandoned
+                        // The sign-in did not complete, but the user is now signed out and
+                        // looking at the sign-in screen, so this belongs where they are.
+                        AppEvent.RedirectRejected -> eventCopy.redirectRejected
+                        // Configuration and Unknown carry their producer's own text; the
+                        // rest are worded here, where the resources are.
+                        is AppEvent.Failed -> failureCopy.messageFor(event.kind)
+                            ?: event.detail
+                            ?: failureCopy.unknown
+                        is AppEvent.Message -> event.text
+                    }
+                    if (signedInNow) {
+                        snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
+                        appViewModel.clearMessage()
+                    } else {
+                        signInMessage = message
+                    }
+                }
+            }
+
+            Box(Modifier.fillMaxSize()) {
+                when {
+                    appState.launching -> LaunchScreen()
+
+                    appState.status is SessionStatus.SignedIn && !appState.misconfigured ->
+                        BiometricGate(container = container) {
+                            // Keyed to the signed-in subject. ViewModels inside the shell
+                            // belong to the NavHost's ViewModelStore, which outlives a
+                            // sign-out that never leaves this composition (a rejected token,
+                            // say). Without this key, signing in as a different person could
+                            // reuse the previous account's HomeViewModel — its entries and
+                            // its cached name — until the next refresh. Changing the key
+                            // clears that store, so a switch starts every screen empty.
+                            key(signedInSubject) {
+                                SignedInShell(
+                                    container = container,
+                                    appViewModel = appViewModel,
+                                    appState = appState,
+                                )
+                            }
+                        }
+
+                    else -> SignInRoute(
+                        appViewModel = appViewModel,
+                        appState = appState,
+                        message = signInMessage,
+                        onMessageChange = { signInMessage = it },
+                    )
+                }
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 96.dp),
+                    snackbar = { data ->
+                        Snackbar(
+                            containerColor = AceTheme.palette.ink,
+                            contentColor = AceTheme.palette.background,
+                            shape = AceSquareShape,
+                        ) {
+                            Text(text = data.visuals.message, style = AceTypeScale.Small)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignInRoute(
+    appViewModel: AppViewModel,
+    appState: AppViewModel.UiState,
+    message: String?,
+    onMessageChange: (String?) -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    val haptics = LocalHaptics.current
+    // The message was replayed into this screen and is now state the user can dismiss,
+    // so the flow's replay slot is released rather than held for the next visit.
+    LaunchedEffect(message) {
+        if (message != null) appViewModel.clearMessage()
+    }
+    tab.aid.app.ui.signin.SignInScreen(
+        signingIn = appState.signingIn,
+        misconfigured = appState.misconfigured,
+        issuer = appViewModel.config.issuer,
+        message = message,
+        onSignIn = { hint ->
+            onMessageChange(null)
+            haptics.tick()
+            appViewModel.signIn(hint)
+        },
+        onDismissMessage = { onMessageChange(null) },
+        onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+    )
+}

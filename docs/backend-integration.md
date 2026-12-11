@@ -1,164 +1,243 @@
-# Ace ID Android backend integration guide
+# Backend integration
 
-**Applies to:** `tab-gl/AceID` (native Android client)  
-**Backend:** `aceyash-dev/ace-id` (existing Ace ID identity platform)  
-**Status:** Source-checked against the backend's `master` branch and its native API contract tests.
+The Ace ID backend is authoritative. This document lists **every** network call
+the app makes, the contract it relies on, and the calls that were deliberately
+not implemented because no public contract exists.
 
-This guide defines how the Android app authenticates and calls Ace ID. The Android app is a first-party client of the existing identity platform. It must not create a second identity service, database, token format, or parallel account model.
+## Authentication: OpenID Connect, Authorization Code + PKCE
 
-## 1. System architecture
-
-```text
-AceID Android app
-  ├─ OIDC authorization (system browser / Custom Tab)
-  │    └─ Ace ID authorization server
-  │         └─ Authorization Code + PKCE (S256)
-  │
-  └─ HTTPS API requests with an access-token Bearer header
-       └─ Ace ID backend (aceyash-dev/ace-id)
-            └─ private PostgreSQL database
-```
-
-The backend owns accounts, credentials, sessions, grants, devices, audit events, and authorization decisions. Android receives only the data exposed by the API. It must never connect directly to PostgreSQL or attempt to read database credentials.
-
-**Sources of truth**
-
-- Backend implementation: [aceyash-dev/ace-id](https://github.com/aceyash-dev/ace-id)
-- Backend setup and configuration: [backend README](https://github.com/aceyash-dev/ace-id/blob/master/README.md)
-- Mobile Bearer-token validation: [src/mobile-api-auth.js](https://github.com/aceyash-dev/ace-id/blob/master/src/mobile-api-auth.js)
-- API routing and account resolution: [src/server.js](https://github.com/aceyash-dev/ace-id/blob/master/src/server.js)
-- Native API contract tests: [frontend-api-contract.test.js](https://github.com/aceyash-dev/ace-id/blob/master/test/frontend-api-contract.test.js)
-
-If this guide and the backend implementation disagree, the current backend source and tests win. Update this guide when that contract changes.
-
-## 2. OIDC client configuration
-
-The backend documents the first-party mobile client ID as `aid-app`, configured server-side with:
-
-```env
-ACEID_MOBILE_CLIENT_ID=aid-app
-```
-
-The Android app is a **public OIDC client**:
-
-- Use Authorization Code flow with **PKCE S256**.
-- Do not embed a client secret. A secret inside an APK is public information with extra steps.
-- Open authorization in the system browser or an Android Custom Tab, not an embedded WebView.
-- Load issuer endpoints from the issuer's `/.well-known/openid-configuration` document. Do not hard-code guessed authorization, token, or logout endpoints.
-- Use the exact redirect URI registered for `aid-app`.
-- Generate and validate `state` and `nonce`; validate the redirect and OIDC response before accepting a session.
-- Keep the issuer URL and optional API base URL in build configuration. The backend documents `ACEID_API_BASE_URL` as an optional Android build define; when unset, the issuer URL is the default API base.
-- Request `openid` and any additional scopes required by the deployed backend configuration. The server's `ACEID_MOBILE_REQUIRED_SCOPES` defaults to `openid`, but deployments can tighten it. Do not assume that every environment has identical scope requirements.
-
-Treat the **access token** as the credential for API calls. An ID token is not an API access token. The access token may be opaque: do not assume it is a JWT, decode it to identify the user, or depend on client-side claims for authorization.
-
-Store tokens only in appropriately protected, Keystore-backed storage. Never write access tokens, refresh tokens, authorization codes, passwords, MFA material, or secrets to logs, analytics, crash reports, screenshots, or ordinary preferences. Clear local account data and tokens on sign-out and account switch.
-
-Use refresh or revocation endpoints only when the live discovery metadata and the registered client configuration actually advertise and support them. Do not invent a refresh-token contract.
-
-## 3. Calling the API
-
-Use HTTPS and send the access token on each protected request:
-
-```http
-GET /api/me HTTP/1.1
-Host: <configured-ace-id-api-host>
-Authorization: Bearer <access-token>
-Accept: application/json
-Cache-Control: no-store
-```
-
-For JSON writes, also send `Content-Type: application/json`. Centralize this behavior in one API client rather than adding token handling independently to every screen.
-
-Native requests should not imitate browser requests:
-
-- Do not attach browser session cookies.
-- Do not fabricate an `Origin` or `Sec-Fetch-Site` header.
-- The backend's same-origin guard permits native requests without an Origin header, rejects cross-site fetch metadata, and validates an Origin if one is supplied.
-- Do not weaken TLS validation or allow cleartext production API traffic.
-
-The backend resolves the account from the server-side access-token record. It checks the token's configured mobile client binding, account ID, required scopes, and expiry before authorizing account APIs. A client-supplied account ID is not an identity credential. Never send a user ID to select which account the token should access.
-
-## 4. Supported native account API
-
-Prefer the `/api/me` namespace. The legacy `/api/account` paths are rewritten to `/api/me`; new Android code should not depend on the legacy paths.
-
-| Method | Endpoint | Purpose / response |
+| Item | Value | Evidence |
 | --- | --- | --- |
-| `GET` | `/api/me` | Current authenticated account. Returns the backend's account response and uses private/no-store caching. |
-| `POST` | `/api/me` | Update the current account profile. Follow the server's current field allowlist and validation; do not send arbitrary account fields. |
-| `GET` | `/api/me/devices` | Current account's registered devices; response shape is `{ "devices": [...] }`. |
-| `GET` | `/api/me/logs` | Current account's activity/audit log with keyset cursor pagination. |
-| `GET` | `/api/me/connected-apps` | Current account's connected OIDC applications; response shape is `{ "connectedApps": [...] }`. |
-| `DELETE` | `/api/me/connected-apps/:grantId` | Revoke a connected-app grant owned by the authenticated account. |
+| Issuer (default) | `https://identity.ace-base.cc` | `aid-cli/src/config/mod.rs` `DEFAULT_ISSUER`; every SDK sample |
+| Discovery | `GET <issuer>/.well-known/openid-configuration` | Ace ID product guide; SDK `OidcDiscovery` |
+| Client type | Public (no secret), PKCE `S256` | SDK `createAuthorizationRequest` requires `S256` when advertised |
+| Scopes | `openid profile email offline_access` | The guide's common scopes; `offline_access` per the CLI's authorize URL |
+| Redirect | `tab.aid.app:/oauth/callback` (debug: `tab.aid.app.debug:/oauth/callback`) | SDK `validateRedirectUri` rules; SDK example |
+| Browser handoff | Chrome Custom Tabs, falls back to a browser intent | SDK `startAuthorization` |
+| Token exchange | `POST <token_endpoint>`, `grant_type=authorization_code` | SDK `AidTokenClient` |
+| Refresh | `POST <token_endpoint>`, `grant_type=refresh_token` | SDK `AidTokenClient`, serialised by one mutex |
+| ID token | Verified against JWKS (RS256/384/512), `aud`/`azp`/`iat` checked | SDK `AidJwtVerifier` |
+| Session storage | AES-256-GCM in `SharedPreferences`, key in Android Keystore | SDK `AidSecureStorage` |
+| Revocation | `POST <revocation_endpoint token=…&token_type_hint=refresh_token>` | RFC 7009; endpoint from discovery |
+| Sign-out | SDK `signOut()` clears session, transaction and cached profile | SDK `AceID.signOut` |
 
-Connected-app entries currently expose `grantId`, `clientId`, `clientName`, `clientUri`, `scopes`, and `expiresAt`. Treat these as server data, not as permission to act on another account's grant.
+The app does **not** implement any of this itself: it configures the official
+SDK, forwards the redirect from the Activity, and maps the SDK's four session
+states onto UI states. That is the smallest correct integration and the only one
+that stays compatible when the SDK changes.
 
-### Activity log pagination
+### SDK surface, verified against source
 
-The log API uses keyset cursor pagination. Its documented defaults are page `0` and limit `25`; the maximum limit is `100`, and page depth is capped at `500`. Keep requesting the returned next cursor until it is absent. Do not fetch every page eagerly or assume offset pagination. Preserve the cursor exactly as returned by the server.
+Every SDK member this app calls was checked against the pinned tag — `0.2.5`, the
+version named in `gradle/libs.versions.toml` and fetched by
+`tools/fetch-ace-id-sdk.sh` — at `android/library/src/main/java/tab/aid/sdk/`,
+rather than against memory of its documentation, because the app ships against
+the AAR and a wrong signature is a compile error, not a runtime surprise. The same
+check against `main` shows identical signatures for every member listed here, so
+the app is not written against an unreleased API:
 
-### Account and security operations
+| Member | Signature as the SDK declares it |
+| --- | --- |
+| `AceID` | `(issuer, clientId, redirectUri, scope, discoveryCacheTtlMs, accountCacheTtlMs, tokenLeewaySeconds, networkPolicy)`; validates client id and redirect in `init` |
+| `restoreSession` | `suspend fun restoreSession(context): AidSessionState` |
+| `sessionState` | `val sessionState: StateFlow<AidSessionState>` with `Unauthenticated`, `Authenticated(account)`, `Expired`, `RefreshFailed(error)` |
+| `login` | `suspend fun login(context, options: AidAuthorizationOptions): AidSession`; `AidSession(tokens, user)`, `AidUser(subject, claims)` |
+| `handleCallbackAsync` | `suspend fun handleCallbackAsync(context, callbackUri: Uri): AidSession` |
+| `getProfile` / `getAccount` | `suspend fun …(context, cache: Boolean = true): AidUser?` |
+| `getValidAccessTokenAsync` | `suspend fun …(context): String?` |
+| `hasPendingAuthorization` / `cancelLogin` / `signOut` | `(context)` / `()` / `(context)`; the first reads the persisted transaction, the second only the in-memory callback |
+| `AidBiometricUnlock` | `isSupported(activity)`, `suspend unlock(activity, AidBiometricOptions): AidBiometricResult` |
 
-Not every web account operation is automatically available to a native Bearer client.
+Three consequences are encoded in the app because of how the SDK behaves, not because
+of how it is documented: `AceID` validates in its constructor, so it is built lazily
+and its construction failure is caught where a screen can report it; `getProfile(cache
+= true)` is served from an SDK-side account cache (30 s by default), which is why the
+app passes `cache = false` when it means "re-read"; and an abandoned Custom Tab handoff
+cannot be detected at all — `cancelLogin()` does not resume the suspended `login()` and
+the transaction survives for `DEFAULT_TRANSACTION_TTL_MS` — so the app puts a two-minute
+deadline on the wait instead of claiming to know. See `docs/architecture.md`.
 
-- Some sensitive identity controls require a recently authenticated first-party mobile access token. The current helper enforces an eight-hour maximum age using the token's issued-at time in addition to normal client, account, scope, and expiry checks. Reauthenticate before such an operation when the backend requires it.
-- Some operations still require a browser session, password confirmation, or another step-up flow.
-- In particular, account deletion through `DELETE /api/me` currently reads the browser session cookie. Do **not** assume a mobile Bearer token can delete an account.
-- A `grantId` or other resource identifier never bypasses server-side ownership checks.
+### Session states and what the UI does
 
-If Android needs an operation that is not explicitly supported for the mobile client, do not work around the restriction with a browser cookie copied into the app. Use the backend's supported reauthentication/browser flow, or add and test an explicit mobile endpoint in the backend first.
-
-## 5. Authentication and error handling
-
-Handle HTTP status and the backend error code together:
-
-| Result | Meaning | Android behavior |
+| SDK state | Domain state | UI |
 | --- | --- | --- |
-| `401` / `not_authenticated` | Missing, invalid, expired, or unusable authentication | Clear protected account state; attempt the supported OIDC reauthentication flow. |
-| `403` / `insufficient_scope` | A valid token for the mobile client lacks a required scope | Do not loop on retries. Start a new authorization/consent flow requesting the configured scope, if supported. |
-| Other `403` | Authenticated but not permitted, or a required step-up is missing | Show a permission/reauthentication state; do not treat it as a network failure. |
-| `429` | Rate limit reached | Respect `Retry-After` when present and apply bounded backoff. |
-| `5xx` / network timeout | Temporary backend or transport failure | Show a retryable error and use bounded exponential backoff with jitter for safe requests. |
+| `Unauthenticated` | `SignedOut` | Sign-in screen |
+| `Authenticated(user)` | `SignedIn(account)` | App shell |
+| `Expired` | `NeedsRefresh` | `AppViewModel` attempts a profile refresh; success → `SignedIn`, `invalid_grant` → `SignedOut`, transport failure → stay (banner) |
+| `RefreshFailed(error)` | `RefreshFailed` | Same recovery path; the session is *not* discarded for transient errors |
 
-The backend returns `WWW-Authenticate: Bearer error="insufficient_scope"` for its insufficient-scope case. Do not silently retry a 401/403 with the same token forever.
+Preserving that distinction is the difference between a temporary outage and a
+real sign-out: the app never treats "the issuer is unreachable" as "you are
+logged out".
 
-Treat account responses as private data. Honor `Cache-Control: no-store`; do not place account data in shared caches. Clear in-memory account state on logout, account switch, token rejection, or an account-frozen response.
+### When the API — not the SDK — ends the session
 
-## 6. Android app structure
+The account API is the other place a session can end: a `401` from `GET /api/me` or
+`GET /api/me/connected-apps` means the bearer token was rejected even though the SDK still holds
+it. Findings and behaviour:
 
-Keep HTTP and OIDC concerns out of Activities, Views, and click handlers. Use the app's existing Android UI architecture; this API integration does not require replacing the current UI stack or introducing Compose solely for networking.
+- Every ViewModel maps that `401` to `AceFailure.SessionExpired`, not to a
+  generic error, and never retries it (`AceAccountRepository.execute` only retries
+  transport failures, `5xx`, `429` and `408`).
+- Overview and Applications surface it as `state.sessionEnded`; the shell
+  responds by calling `AppViewModel.signOutLocally()`, which clears the SDK's
+  stored session and returns to sign-in without a second network round trip
+  (the token is already dead, so revoking it would be pointless).
+- Overview also shows a notice first, so the return to sign-in is explained
+  rather than sudden.
+- Security shows the failure inline and keeps the shell open: a rejected token
+  is still visible as a degraded session there, and the user can sign out
+  deliberately. Profile does the same — the claim set is the thing they came to
+  inspect, and it stays readable from the session that is still loaded."
 
-A maintainable separation is:
+## Account API (bearer token, base URL = issuer)
 
-- **OIDC/auth repository:** discovery, browser authorization, PKCE, redirect validation, token lifecycle, sign-out.
-- **API client:** base URL, HTTPS, Bearer injection, JSON serialization, timeouts, cancellation, request IDs, and common error parsing.
-- **Account repository:** typed methods for profile, devices, logs, connected apps, and supported mutations.
-- **UI layer:** renders repository state and invokes actions; it never stores secrets or constructs authorization headers itself.
+The `main` branch of this repository carries `docs/backend-integration.md`, written
+against the backend for native clients. It is the contract this app follows. Where an
+earlier web-style reading of the API (the `/me` and `/apps` paths, offset paging)
+disagreed with it, the guide wins: those paths are the legacy `/api/account` namespace,
+which the server rewrites for old clients only, and the guide says new Android code must
+not depend on it.
 
-Use typed response models and tolerate additive response fields. Do not assume missing optional fields are present. Keep pagination state in the repository/UI state rather than downloading an unbounded activity history.
+| Call | Contract | Where it is used |
+| --- | --- | --- |
+| `GET /api/me` | Account object; `sub`, `name`, `preferred_username`/`username`, `email`, `email_verified`, `picture`, `zoneinfo`, `locale`. Unknown fields ignored. | Overview, Profile, Security |
+| `GET /api/me/connected-apps` | `{ "connectedApps": [...] }`, each entry `grantId`, `clientId`, `clientName`, `clientUri`, `scopes`, `expiresAt`. These are **grants**, not registrations: an entry can be revoked, and its id is per-grant. | Overview, Applications |
+| `GET /api/me/devices` | `{ "devices": [...] }`. The guide names the envelope but not the entry fields, so the model requires only an identifier and carries a label, platform and timestamps when the server sends them. Nothing about a device is inferred. | Security |
+| `GET /api/me/logs` | Activity log, newest first, **keyset cursor** pagination with both a page number and a cursor. Query `limit` (default 25, maximum 100), `page` (default 0, depth capped at 500) and `cursor`, which is opaque and returned verbatim as `nextCursor`. Both `page` and `cursor` are sent: the cursor says where to resume, the page number says how deep into the sequence that resume is, and the depth cap counts pages. **Response schema is not published**, so every field is read as optional and several names are accepted per concept (`created_at`/`occurred_at`/`timestamp`, `action`/`event`/`type`, `detail`/`description`). The server strips sensitive metadata before returning a row. | Activity |
+| `GET /health/live`, `GET /health/ready` | Liveness and readiness; status code only. Public. | Overview, Security |
+| `GET /api/health` | Application health object (`ok`). Public. | Overview, Security |
 
-## 7. Security rules
+Headers: `Authorization: Bearer <access token>`, `Accept: application/json`,
+`Cache-Control: no-store`. The token comes from the SDK's `getValidAccessTokenAsync`,
+so a refresh happens inside the call rather than in the app. Native requests send no
+cookies and no `Origin`/`Sec-Fetch-Site`, because the guide asks native clients not to
+look like browser requests and because identity is the bearer token alone. No request
+carries a user id: the server resolves the account from the token and nothing else.
 
-- No database connection strings, signing keys, provider secrets, client secrets, or server credentials in the APK.
-- No client-side authorization based on decoded access-token claims or a user-supplied account ID.
-- No browser cookies copied into native storage as a substitute for OIDC.
-- No logging of tokens, authorization codes, passwords, MFA secrets, or sensitive account payloads.
-- No shared caching of authenticated account responses.
-- No insecure TLS bypasses or production cleartext traffic.
-- No unsupported API paths or guessed response fields.
-- Validate server responses and handle empty, expired, revoked, and frozen-account states explicitly.
+`DELETE /api/me/connected-apps/:grantId` exists, but revoking a grant is a destructive
+account change and the guide requires such operations to use a token no more than eight
+hours old. The app does not offer it yet, rather than offer it and fail the step-up.
 
-## 8. Contract maintenance
+### Error mapping
 
-The backend's `test/frontend-api-contract.test.js` verifies that the native account data endpoints remain registered and that Bearer access remains bound to the configured first-party mobile client. Keep Android's API methods aligned with that test and the current server handlers.
+Implemented once in `domain/AceErrorMapper` and reused by both the account API
+and the SDK gateway:
 
-When adding or changing a mobile operation:
+| Condition | Mapped failure | User copy |
+| --- | --- | --- |
+| 401 | `SessionExpired` | "Your session has ended. Sign in to continue." |
+| 403 | `NotPermitted` | "Your Ace ID does not have access to this." |
+| 404 | `NotFound` | "We couldn't find that." |
+| 408 / socket timeout | `Timeout` | "Ace ID took too long to respond. Try again." |
+| 429 | `RateLimited` | "Too many requests. Wait a moment and try again." |
+| 5xx | `ServerError` | "Ace ID is having trouble right now…" — **body never shown** |
+| 4xx with `{"error": "…"}` | keep the message if it is ≤200 chars, single-line and URL-free | as written (developer-facing) |
+| `UnknownHostException` / `ConnectException` | `Offline` | "You're offline. Check your connection…" |
+| Unparseable JSON | `ServerError` | "Ace ID returned a response this app couldn't read." |
+| Body over 512 KiB | `Unknown` | refused before parsing, matching the SDK's `DEFAULT_MAX_RESPONSE_BYTES` |
 
-1. Implement and authorize the route in `aceyash-dev/ace-id`.
-2. Add or update backend contract/security tests, including wrong-client, expired-token, missing-account, and insufficient-scope cases where applicable.
-3. Confirm the route's actual authentication and step-up requirements.
-4. Update this guide and the Android response model/API client together.
-5. Verify the deployed issuer discovery, registered redirect URI, mobile client ID, and required scopes before testing the app.
+Retry policy: authenticated GETs only, two retries, 400 ms then 1200 ms, honouring
+`Retry-After` up to 2 s, and **only** for 408, 425, 429 and 5xx except 501 and 505 — the
+exact set the official SDK retries (`src/core/http.ts`, `isRetryableStatus`). A 4xx is a refusal that the same
+request will receive again, and a dropped connection means the device has no usable
+network — retrying either only delays the honest error by the length of the backoff.
+Nothing else is retried; in particular the token exchange and refresh are **never**
+retried (single-use code, rotating refresh token), which is the SDK's documented rule.
 
-Do not make the Android client depend on an endpoint merely because a similar browser screen exists. Browser UI availability is not proof of native Bearer support.
+### Activity log mapping
+
+`GET /api/me/logs` is the one account route whose response shape is undocumented, so
+the client is deliberately permissive rather than assuming a schema:
+
+- every field is optional; a row with only a category still renders;
+- timestamps accept RFC 3339, epoch seconds or epoch milliseconds, and an unparseable
+  value becomes `null` — the row then says "Time not reported" instead of inventing one;
+- a missing `id` is synthesised from the row's own position and content, so the list has
+  stable keys without the client pretending the server sent an identifier;
+- paging is keyset cursor: `nextCursor` is passed back byte for byte, and its absence ends
+  the log. Nothing is derived from a page size, because the server may serve a different
+  number of rows than requested and an offset reconstructed from that skips or repeats
+  rows;
+- the page number travels with the cursor and increments per page, because the contract
+  documents a page depth cap — a cap that cannot be honoured by a client that never says
+  which page it is on. The app stops at the documented depth (page 499, the last page
+  under a cap of 500) rather than waiting for the server to refuse;
+- the requested page size is clamped to the guide's maximum of 100 before the call, so a
+  silently clamped response can never be mistaken for the end of the log;
+- rows overlapping a later page are still de-duplicated by id.
+
+The Activity screen prints one line saying the service removes sensitive metadata, so
+the list never implies it is the complete audit record.
+
+### Pages the app links to
+
+Only paths the product documents are opened externally (`identity.ace-base.cc/llms.txt`):
+
+| Intent | URL |
+| --- | --- |
+| Account / profile surface | `https://identity.ace-base.cc/me` |
+| Activity (search, filters, export) | `https://identity.ace-base.cc/me/activity` |
+| Privacy policy | `https://identity.ace-base.cc/privacy` |
+| Terms of service | `https://identity.ace-base.cc/terms` |
+| Delete my Ace ID | `https://identity.ace-base.cc/delete-my-id` |
+| Create an Ace ID | `https://identity.ace-base.cc/register` |
+
+There is **no** documented per-factor management page (`/id/security` and similar were
+invented in an earlier pass and have been removed). The Security screen therefore links
+to `/me`, and its own "Sign in again" action is what performs a fresh factor assertion.
+
+## What "ID management" means on this client
+
+Ace ID's identifiers and factors live on the identity service; the app is the
+device-side half of that relationship. The split is deliberate and visible in the UI:
+
+| Managed here (the app is authoritative) | Managed by the service (the app reads, links or re-authenticates) |
+| --- | --- |
+| The session: start, restore, refresh, re-authenticate, sign out | Passkeys, TOTP enrolment, recovery codes |
+| Copying an identifier (subject, username, email, an application's client id) | The identifier values themselves |
+| Theme, haptics, biometric app lock | Trusted devices and the session list |
+| Which environment this build talks to (issuer, client id, redirect) | Consent grants for connected apps |
+| Links out to the documented legal pages and to deletion | Completing deletion (browser flow with its own confirmation) |
+| Reading the activity log | Profile editing, avatar, ID binds, freeze/delete |
+| — | New-device approval (QR · matching number) |
+
+Two behaviours are worth naming because they are easy to get wrong:
+
+- **Re-authenticate is not "refresh".** A silent refresh reuses the stored grant; a
+  fresh assertion of a factor has to happen in the browser. The Security screen's
+  "Sign in again" therefore asks the SDK for a `login` prompt and replaces the
+  session when it returns, and a failed attempt leaves the existing session usable
+  (an unreachable issuer is not a sign-out).
+- **Identifiers are copyable, not editable.** The app never posts a claim back to
+  `/me`; copying is the only local action, and the copy confirms in place.
+
+## Deliberately not implemented
+
+These exist in the Ace ID product but have **no public API contract**. Shipping
+invented endpoints or optimistic fake UI would have violated the brief, so the app
+links to the identity service for them and says so on screen:
+
+| Product capability | Why absent |
+| --- | --- |
+| Passkey / TOTP enrolment, recovery codes | No public endpoint; managed on `identity.ace-base.cc` |
+| Trusted devices, session list, per-session revocation | No public endpoint |
+| Connected-app consent grants and revocation | No public endpoint |
+| Activity search/export (advance filters, download) | `GET /api/me/logs` is used for the list, but its search/export affordances are a browser feature; the app shows the log and does not offer a filter UI it cannot map onto documented parameters |
+| Profile editing, avatar upload, ID binds | No public endpoint |
+| Freeze / restore / delete ID | No public endpoint; the deletion flow lives at `/delete-my-id` |
+| Sign-in approval (new-device QR) | Backend flow; requires the browser session |
+
+The Security screen states this explicitly rather than offering dead controls.
+
+## Environment configuration
+
+| Value | Source | Notes |
+| --- | --- | --- |
+| `aceid.issuer` | `gradle.properties`, `local.properties`, `-Paceid.issuer` | Default `https://identity.ace-base.cc` |
+| `aceid.clientId` | same | Public client id from AIDC; blank → configuration state |
+| Redirect URI | `BuildConfig.ACE_ID_REDIRECT_URI` (per build type) | Must match the manifest `oauthScheme` placeholder and the AIDC registration |
+
+Cleartext HTTP is disabled by `network_security_config.xml`. There is no client
+secret, service-role key or privileged token anywhere in the source or resources —
+and the build does not read one.

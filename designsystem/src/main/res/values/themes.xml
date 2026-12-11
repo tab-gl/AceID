@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library default: ink on paper, matching the light palette. -->
+    <style name="Theme.AceDesignSystem" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="currentColor">#111111</item>
+    </style>
+</resources>

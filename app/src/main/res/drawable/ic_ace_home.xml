@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Ace ID icon pack glyph (web: public/js/ace-icons.js), 130% zoom viewBox 2.77 2.77 18.46 18.46 -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="18.46" android:viewportHeight="18.46">
-    <group android:translateX="-2.77" android:translateY="-2.77">
-        <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M10.7 2.3 L10.3 3.6 L9.3 3.8 L8.0 5.6 L7.0 6.0 L6.4 7.0 L5.8 7.2 L5.6 8.0 L4.4 8.4 L4.6 8.8 L4.0 9.9 L2.9 9.9 L2.9 21.5 L10.5 21.5 L10.9 16.6 L13.1 16.8 L13.1 21.5 L20.8 21.5 L20.8 9.9 L19.8 9.7 L19.2 8.2 L18.2 8.2 L17.4 6.6 L15.4 5.4 L15.2 4.4 L14.5 4.4 L14.3 3.6 L13.3 3.6 L13.1 2.3Z M11.5 4.4 L12.3 4.4 L12.5 5.2 L13.1 5.4 L13.1 6.0 L13.7 6.2 L14.3 7.2 L15.2 7.4 L15.2 8.2 L16.0 8.4 L16.6 9.5 L17.2 9.7 L17.2 10.5 L17.8 11.1 L18.8 11.3 L18.6 19.4 L15.2 19.2 L14.9 14.5 L8.8 14.5 L8.6 19.2 L5.0 19.2 L5.0 11.3 L5.8 10.9 L6.0 10.3 L6.8 10.1 L6.8 9.5 L8.4 8.2 L8.8 7.2 L9.5 7.2 L10.5 5.6 L11.3 5.2Z"/>
-    </group>
-</vector>

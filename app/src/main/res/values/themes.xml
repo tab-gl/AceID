@@ -1,64 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/ace_fg</item>
-        <item name="android:colorAccent">@color/ace_fg</item>
+    <!--
+      The launch theme only: Compose owns every pixel after the first frame, so this
+      exists to avoid a colour flash between the launcher and the first composition.
+      The window background is the product's own paper token, ace_bg.
+    -->
+    <style name="Theme.AceId" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ace_bg</item>
-        <item name="android:statusBarColor">@color/ace_bg</item>
-        <item name="android:navigationBarColor">@color/ace_bg</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:textColorPrimary">@color/ace_fg</item>
-        <item name="android:textColorSecondary">@color/ace_muted</item>
-        <item name="android:buttonStyle">@style/Widget.Ace.Button</item>
-    </style>
-
-    <style name="Widget.Ace.Button" parent="android:Widget.Material.Button">
-        <item name="android:background">@drawable/bg_ace_button</item>
-        <item name="android:stateListAnimator">@null</item>
-        <item name="android:textColor">@color/ace_bg</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:minHeight">@dimen/ace_button_min_height</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:paddingLeft">20dp</item>
-        <item name="android:paddingTop">0dp</item>
-        <item name="android:paddingRight">24dp</item>
-        <item name="android:paddingBottom">4dp</item>
-    </style>
-
-    <style name="AceEyebrow">
-        <item name="android:textSize">11sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.12</item>
-        <item name="android:textColor">@color/ace_muted</item>
-    </style>
-
-    <style name="AceDisplay">
-        <item name="android:fontFamily">serif</item>
-        <item name="android:textSize">40sp</item>
-        <item name="android:textColor">@color/ace_fg</item>
-    </style>
-
-    <style name="Widget.Ace.Button.Secondary">
-        <item name="android:background">@drawable/bg_ace_input</item>
-        <item name="android:textColor">@color/ace_fg</item>
-        <item name="android:minHeight">46dp</item>
-        <item name="android:paddingLeft">16dp</item>
-        <item name="android:paddingRight">16dp</item>
-        <item name="android:paddingTop">0dp</item>
-        <item name="android:paddingBottom">0dp</item>
-    </style>
-
-    <style name="AceDialog" parent="android:Theme.Translucent.NoTitleBar">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowAnimationStyle">@null</item>
-        <item name="android:windowIsFloating">false</item>
-        <item name="android:backgroundDimEnabled">false</item>
-        <item name="android:windowTranslucentStatus">true</item>
-        <item name="android:windowTranslucentNavigation">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 </resources>

@@ -1,16 +1,101 @@
 # Ace ID for Android
 
-Native Android application for Ace ID, built around the existing Ace ID identity platform.
+The native Android application for **Ace ID**, The Ace Base identity service. It
+signs people in with the existing Ace ID backend over OpenID Connect
+(Authorization Code + PKCE) using the official Ace ID Android SDK, and shows the
+account surfaces the backend actually exposes.
 
-## Guides
+Kotlin · Jetpack Compose · Material 3 (retinted to Ace ID) · Navigation Compose ·
+Coroutines/Flow · Retrofit + Kotlin Serialization · DataStore · Android Keystore
+(via the SDK).
 
-- **[Design system](docs/design-system.md):** verified visual tokens, typography, iconography, and Android design mapping.
-- **[Backend integration](docs/backend-integration.md):** OIDC sign-in, native Bearer-token authentication, supported API endpoints, error handling, and security boundaries.
+---
 
-## Source of truth
+## What it does
 
-- Existing web frontend and backend: [aceyash-dev/ace-id](https://github.com/aceyash-dev/ace-id) (private)
-- Shared SDK, including Android authentication SDK: [tab-gl/aid-sdk](https://github.com/tab-gl/aid-sdk)
-- This Android application: [tab-gl/AceID](https://github.com/tab-gl/AceID)
+| Surface | Source of truth | Behaviour |
+| --- | --- | --- |
+| Sign-in / sign-out | Ace ID SDK (`tab.aid.sdk`), OIDC Authorization Code + PKCE | Custom Tab handoff, encrypted session in the Keystore, silent refresh, best-effort RFC 7009 revocation on sign-out. The page's three social providers open the identity login they belong to |
+| Overview | `GET /api/me`, `GET /api/me/connected-apps`, `/health/live`, `/health/ready`, `/api/health` | Account, service health and connected applications in one editorial dashboard |
+| Profile | OIDC UserInfo (verified by the SDK), `GET /api/me` | The claim set the session was issued for |
+| Security | Session state, `GET /api/me/devices`, public health probes | Verifiable signals only, the account's devices with last-seen and the server's own flags, **Sign in again** (a fresh factor assertion in the browser) and a link to the account surface; factors themselves, and device revocation, are still managed by the service |
+| Applications | `GET /api/me/connected-apps` | Grants this account allowed: client, scopes, expiry, with copyable client and grant ids |
+| Activity | `GET /api/me/logs` | The sign-in/security log, newest first, paged by the server's own cursor and page number; sensitive metadata is stripped by the service, and search/export links to the web page that has them |
+| Settings | Per-device preferences | Theme, haptics, biometric app lock, environment inspection, and links to the documented privacy, terms and delete-my-ID pages |
 
-The Android app must preserve the existing Ace ID identity, integrate with the existing backend, and adapt the web design system to native Android patterns. Do not create a second identity backend or invent API contracts.
+What it deliberately **does not** do: fake passkey/TOTP/device management,
+invent endpoints or URLs the product does not serve, duplicate the backend's
+business logic, keep a second token store, or embed a WebView of the web app.
+
+## Design
+
+The app is a faithful port of Ace ID's own visual system, not a Material app in
+Ace colours: paper-and-ink palette, `border-radius: 0` everywhere, 1px hairline
+borders, hard offset shadows, Figtree for UI with Instrument Serif for display
+headings, the product's own icon pack, and stepped CSS-style motion that honours
+the device's "remove animations" setting. Every value is traced to its source in
+**[docs/design-system.md](docs/design-system.md)**, and the static lane fails the
+build if the system drifts.
+
+## Quick start
+
+```bash
+# 1. JDK 17 and the Android SDK (compileSdk 36, minSdk 26) are required.
+# 2. Fetch and verify the Ace ID SDK AAR.
+./tools/fetch-ace-id-sdk.sh
+
+# 3. Point the build at your registered public client id.
+#    Create/see it in AIDC (https://console.ace-base.cc) for an application whose
+#    redirect URI is tab.aid.app:/oauth/callback
+echo "aceid.clientId=your-public-client-id" >> local.properties
+
+# 4. Run the checks that need no JVM, then the build.
+./tools/verify-build.sh --static
+./gradlew testDebugUnitTest lintDebug assembleDebug
+```
+
+Without a client id the app still builds and opens, and shows a clear
+configuration state instead of attempting an authorization request it cannot
+complete.
+
+Full instructions, environment configuration, and the exact list of checks run in
+CI are in **[docs/build.md](docs/build.md)**.
+
+## Documentation
+
+- **[docs/architecture.md](docs/architecture.md)** — reconnaissance findings,
+  the verified API/authentication model, module boundaries and the security posture.
+- **[docs/design-system.md](docs/design-system.md)** — every colour, typeface,
+  shape, spacing and icon traced to its source file, plus the Android adaptations.
+- **[docs/backend-integration.md](docs/backend-integration.md)** — endpoint by
+  endpoint: contract, evidence, error handling, and what is intentionally absent.
+- **[docs/localisation.md](docs/localisation.md)** — the five shipped locales, how the
+  resource files are generated, what the translation checks do and do not prove, and the
+  device checklist for a language pass.
+- **[docs/oauth-lifecycle.md](docs/oauth-lifecycle.md)** — the authentication ledger:
+  which OAuth guarantees the app verifies itself, which are delegated to the SDK, and the
+  on-device checklist that has to close the rest.
+- **[docs/build.md](docs/build.md)** — setup, configuration, testing, CI,
+  verification record and troubleshooting.
+- **[CHANGELOG.md](CHANGELOG.md)** — significant implementation decisions.
+
+## Repository layout
+
+```
+app/            Compose UI, navigation, ViewModels, composition root
+domain/         Pure Kotlin: models, repository interfaces, use cases, error mapping
+data/           Retrofit account API, Ace ID SDK session gateway, DataStore
+designsystem/   Ace ID tokens, theme, shapes, typography, icon pack, components
+docs/           Architecture, design system, backend integration, build guide
+tools/          SDK fetch/verify, static verification
+gradle/         Version catalog + wrapper
+```
+
+## Licence and notices
+
+Application code is part of The Ace Base's Ace ID product. Bundled third-party
+assets keep their own licences — see
+[designsystem/src/main/res/font/OFL.txt](designsystem/src/main/res/font/FIGTREE-OFL.txt)
+(Figtree, Instrument Serif — SIL OFL 1.1) and
+[docs/design-system.md § Icon licence](docs/design-system.md#icon-licence)
+(Ace ID icon pack — first-party artwork).

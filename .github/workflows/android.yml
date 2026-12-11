@@ -1,0 +1,126 @@
+name: Android CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # Weekly live-issuer check (Mondays, 04:00 UTC).
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Fetch and verify the Ace ID SDK
+        run: ./tools/fetch-ace-id-sdk.sh
+
+      - name: Structural pre-flight checks
+        run: ./tools/verify-build.sh --static
+
+      - name: Generated translations are in sync with their tables
+        # The resource files are generated from tools/_tr_<locale>.py so the checks and the
+        # XML cannot disagree; this fails if someone edited the XML by hand.
+        run: python3 tools/write-translations.py --check
+
+      - name: Unit tests (domain, data, design system, app)
+        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
+
+      - name: Compose and screen tests (Robolectric, JVM)
+        # Explicit patterns: the screen tests are named for the surface they cover
+        # (SecurityScreenTest, ScreenUiTest, DesignSystemTest), not all "*UiTest".
+        run: |
+          ./gradlew --no-daemon :designsystem:testDebugUnitTest \
+            --tests "tab.aid.design.*" --stacktrace
+          ./gradlew --no-daemon :app:testDebugUnitTest \
+            --tests "*ScreenTest" --tests "*UiTest" --stacktrace
+
+      - name: Static analysis (Android Lint)
+        run: ./gradlew --no-daemon lintDebug --stacktrace
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon assembleDebug --stacktrace
+
+      - name: Assemble unsigned release bundle
+        run: ./gradlew --no-daemon assembleRelease --stacktrace
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            **/build/reports/tests/**
+            **/build/reports/lint-results-*.html
+            **/build/reports/lint-results-*.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ace-id-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  live-issuer:
+    name: Live issuer integration (opt-in)
+    runs-on: ubuntu-latest
+    # Live checks need a real network path to the identity service, so they run on
+    # a schedule and on manual dispatch rather than on every pull request.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Fetch and verify the Ace ID SDK
+        run: ./tools/fetch-ace-id-sdk.sh
+
+      - name: Run live issuer tests
+        env:
+          ACE_ID_LIVE_TESTS: "1"
+          ACE_ID_ISSUER: ${{ vars.ACE_ID_ISSUER || 'https://identity.ace-base.cc' }}
+        run: ./gradlew --no-daemon :data:testDebugUnitTest --tests "tab.aid.data.LiveIssuerTest" --stacktrace

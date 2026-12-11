@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Release-configuration and wire-contract checks that need no JVM.
+
+Minification is the one part of the app that behaves differently in release than in every
+build anyone tests by hand, and it is invisible until an R8-stripped serializer throws on a
+real device. These checks pin the parts of that configuration that can be read as text.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# (rules file, a class prefix that must be protected in it, why it matters)
+REQUIRED_RULES = [
+    (
+        "data/consumer-rules.pro",
+        "tab.aid.data.api.**",
+        "the account API DTOs are declared in :data, so their serializers must be kept by "
+        ":data's own consumer rules rather than by the app module",
+    ),
+    (
+        "app/proguard-rules.pro",
+        "android.util.Log",
+        "release builds must not emit logs; the Log no-op rules are what enforce it",
+    ),
+]
+
+
+def problem_list() -> list[str]:
+    problems: list[str] = []
+
+    for relative, needle, why in REQUIRED_RULES:
+        path = ROOT / relative
+        if not path.exists():
+            problems.append(f"{relative} is missing — {why}")
+            continue
+        text = path.read_text()
+        if needle not in text:
+            problems.append(f"{relative} does not mention {needle} — {why}")
+        # A rules file that is only comments protects nothing. Count the rule lines.
+        rules = [
+            line for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if not rules:
+            problems.append(f"{relative} contains no rules, only comments — {why}")
+
+    # The release build type must actually run R8, or the rules above are decoration.
+    build = (ROOT / "app/build.gradle.kts").read_text()
+    if "isMinifyEnabled = true" not in build:
+        problems.append("app release does not enable minification, so the kept-rules are unused")
+    if "proguardFiles(" not in build:
+        problems.append("app release does not reference a proguard rules file")
+
+    # And the debug-only logging dependency must not be an `implementation` of a release
+    # surface: it is used behind BuildConfig.VERBOSE_HTTP_LOGS, which is a constant in
+    # release, so R8 can drop it — but only if the level is never set unconditionally.
+    factory = (ROOT / "data/src/main/kotlin/tab/aid/data/api/ApiFactory.kt")
+    if factory.exists():
+        text = factory.read_text()
+        if re.search(r"HttpLoggingInterceptor\(\)", text) and "if (debug)" not in text:
+            problems.append(
+                "ApiFactory installs a logging interceptor unconditionally; it must stay "
+                "behind the debug flag"
+            )
+        if "Level.BASIC" in text and "Level.BODY" in text:
+            problems.append("ApiFactory logs bodies; account responses are private data")
+
+    return problems
+
+
+# Parameters the native contract documents for the activity log. Missing one does not fail
+# loudly: the request still succeeds, it just pages differently than the server intends,
+# which is why this is pinned as text rather than trusted to review.
+ACTIVITY_QUERY = ("limit", "page", "cursor")
+
+
+def pagination_problems() -> list[str]:
+    api = ROOT / "data/src/main/kotlin/tab/aid/data/api/AceIdApi.kt"
+    if not api.exists():
+        return [f"{api.relative_to(ROOT)} is missing"]
+    text = api.read_text()
+    # Only the activity method's block matters; another call may legitimately use `limit`.
+    start = text.find("suspend fun activity(")
+    if start == -1:
+        return ["AceIdApi has no activity() method"]
+    block = text[start:text.find("): Response", start)]
+    missing = [name for name in ACTIVITY_QUERY if f'@Query("{name}")' not in block]
+    if missing:
+        return [
+            "AceIdApi.activity() is missing query parameter(s): "
+            + ", ".join(missing)
+            + " — the contract documents all three (docs/backend-integration.md)"
+        ]
+    return []
+
+
+def pagination_progress_problems() -> list[str]:
+    """The page counter must advance, and the screen must stop at the depth cap.
+
+    `@Query("page")` being present proves the *request* is well formed, not that the sequence
+    it describes moves. Resetting the counter to a constant after every page asks the server
+    for page 1 forever: two pages look correct, and only a third reveals it. That is a bug
+    this repository shipped, so it is pinned here rather than left to review.
+    """
+    view_model = ROOT / "app/src/main/kotlin/tab/aid/app/ui/activity/ActivityViewModel.kt"
+    if not view_model.exists():
+        return [f"{view_model.relative_to(ROOT)} is missing"]
+    text = view_model.read_text()
+
+    problems: list[str] = []
+
+    # The successful-page branch of loadMore is the one that decides the next page number.
+    load_more = text.find("fun loadMore(")
+    if load_more == -1:
+        return ["ActivityViewModel has no loadMore()"]
+    refresh = text.find("fun refresh(", load_more)
+    block = text[load_more : refresh if refresh != -1 else len(text)]
+    if not re.search(r"nextPage\s*=\s*\w+\s*\+\s*1", block):
+        problems.append(
+            "loadMore() does not advance nextPage (expected `nextPage = <requested> + 1`); "
+            "a counter reset to a constant re-requests the same page forever"
+        )
+
+    # hasMore must respect the cap, or the footer offers pages the app will refuse to ask for.
+    has_more = re.search(r"val hasMore[^\n]*\n(?:[^\n]*\n){0,3}", text)
+    if not has_more or "MAX_ACTIVITY_PAGE_DEPTH" not in has_more.group(0):
+        problems.append(
+            "UiState.hasMore does not test MAX_ACTIVITY_PAGE_DEPTH; the screen would offer "
+            "pages the app refuses to request"
+        )
+    return problems
+
+
+def redirect_rule_agreement_problems() -> list[str]:
+    """The Gradle release guard and `AceIdConfig.isUsableRedirect` must accept the same shape.
+
+    They exist in two languages because a Gradle script cannot call Kotlin in `:domain`, and
+    two copies of a security-shaped rule drift. This does not re-derive the rule; it asserts
+    that both sides still express the same prohibitions, and that the release redirect the
+    Gradle guard pins is the one the app is compiled with.
+    """
+    problems: list[str] = []
+    gradle = ROOT / "app/build.gradle.kts"
+    kotlin = ROOT / "domain/src/main/kotlin/tab/aid/core/SessionRepository.kt"
+    if not gradle.exists() or not kotlin.exists():
+        return ["app/build.gradle.kts or SessionRepository.kt is missing"]
+
+    g = gradle.read_text()
+    k = kotlin.read_text()
+
+    # Both must reject an https/http scheme and an authority form.
+    for label, text in (("app/build.gradle.kts", g), ("AceIdConfig.isUsableRedirect", k)):
+        lowered = text.lower()
+        if '"https"' not in lowered and "https" not in lowered:
+            problems.append(f"{label} does not reject an https redirect")
+        if '"//"' not in text:
+            problems.append(f"{label} does not reject an authority form (`//`)")
+
+    # The guard must actually run for release, or it is documentation.
+    if "preReleaseBuild" not in g:
+        problems.append("app/build.gradle.kts registers a release check that no release task depends on")
+
+    # And the redirect it pins must match the one compiled into the manifest.
+    pinned = re.search(r'val releaseRedirectUri\s*=\s*"([^"]+)"', g)
+    manifest = re.search(r'"ACE_ID_REDIRECT_URI",\s*"\\"([^"\\]+)\\""', g)
+    if not pinned:
+        problems.append("the release guard does not pin a redirect URI")
+    elif manifest and pinned.group(1) != manifest.group(1):
+        problems.append(
+            f"the release guard checks {pinned.group(1)!r} but the app is compiled with "
+            f"{manifest.group(1)!r}"
+        )
+    return problems
+
+
+def main() -> int:
+    problems = problem_list() + pagination_problems() + pagination_progress_problems() + redirect_rule_agreement_problems()
+    if problems:
+        print("release configuration: %d problem(s)" % len(problems))
+        for line in problems:
+            print(f"  - {line}")
+        return 1
+    print("release configuration and activity paging               ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

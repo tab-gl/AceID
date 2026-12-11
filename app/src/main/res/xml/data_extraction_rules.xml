@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Identity material must never leave the device through a cloud backup or a
+  device-to-device transfer. Sessions live in the SDK's Keystore-backed store and
+  preferences are per-device, so both stores are excluded. With
+  android:allowBackup="false" this file mainly documents the intent for tools
+  that inspect backup participation.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+    </device-transfer>
+</data-extraction-rules>
