@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -91,7 +92,14 @@ class AceAccountRepository(
             put(
                 "email_verified",
                 body.emailVerified?.let { element ->
-                    element.booleanOrNull ?: element.contentOrNull?.equals("true", ignoreCase = true)
+                    // booleanOrNull/contentOrNull are JsonPrimitive extensions, and the
+                    // field is a JsonElement, so the primitive is unwrapped first. A
+                    // non-primitive (an object or array) yields null here and is dropped
+                    // by the filterValues below rather than failing the read.
+                    (element as? JsonPrimitive)?.let { primitive ->
+                        primitive.booleanOrNull
+                            ?: primitive.contentOrNull?.equals("true", ignoreCase = true)
+                    }
                 },
             )
             put("picture", body.picture)
@@ -105,14 +113,18 @@ class AceAccountRepository(
         val response: Response<ConnectedAppsResponse> = execute("me/connected-apps") { token ->
             api.connectedApps("Bearer $token")
         }
-        response.body().orEmpty().connectedApps.mapNotNull { it.toDomain() }
+        // body() is nullable and `orEmpty()` has no overload for a nullable response body,
+        // so the empty case is spelled out. Both loops shared the same mistake.
+        val body = response.body() ?: ConnectedAppsResponse()
+        body.connectedApps.mapNotNull { it.toDomain() }
     }
 
     override suspend fun devices(): List<AccountDevice> = withContext(Dispatchers.IO) {
         val response: Response<DevicesResponse> = execute("me/devices") { token ->
             api.devices("Bearer $token")
         }
-        response.body().orEmpty().devices.mapNotNull { it.toDomain() }
+        val body = response.body() ?: DevicesResponse()
+        body.devices.mapNotNull { it.toDomain() }
     }
 
     override suspend fun activity(limit: Int, page: Int, cursor: String?): ActivityPage = withContext(Dispatchers.IO) {
@@ -313,6 +325,6 @@ class AceAccountRepository(
     private fun JsonElement?.toStringList(): List<String> = when {
         this == null -> emptyList()
         this is JsonArray -> mapNotNull { it.jsonPrimitive.contentOrNull }
-        else -> contentOrNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+        else -> (this as? JsonPrimitive)?.contentOrNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
     }
 }
