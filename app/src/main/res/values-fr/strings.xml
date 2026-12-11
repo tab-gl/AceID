@@ -74,7 +74,6 @@
     <string name="home_apps_all">Les %1$d applications</string>
     <string name="home_try_again">Réessayer</string>
     <string name="action_retry_short">Réessayer</string>
-    <string name="field_error_announcement">Erreur : %1$s</string>
     <string name="home_checking">Vérification d’Ace ID…</string>
     <string name="home_not_checked_yet">Pas encore vérifié</string>
     <string name="home_checked_just_now">Vérifié à l’instant</string>

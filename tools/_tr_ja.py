@@ -80,7 +80,6 @@ STRINGS = {
     "home_apps_all": "%1$d 件のアプリすべて",
     "home_try_again": "再試行",
     "action_retry_short": "再試行",
-    "field_error_announcement": "エラー: %1$s",
     "home_checking": "Ace ID を確認しています…",
     "home_not_checked_yet": "まだ確認していません",
     "home_checked_just_now": "たった今確認しました",

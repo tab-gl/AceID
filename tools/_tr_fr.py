@@ -76,7 +76,6 @@ STRINGS = {
     "home_apps_all": "Les %1$d applications",
     "home_try_again": "Réessayer",
     "action_retry_short": "Réessayer",
-    "field_error_announcement": "Erreur : %1$s",
     "home_checking": "Vérification d’Ace ID…",
     "home_not_checked_yet": "Pas encore vérifié",
     "home_checked_just_now": "Vérifié à l’instant",
