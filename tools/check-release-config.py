@@ -178,8 +178,38 @@ def redirect_rule_agreement_problems() -> list[str]:
     return problems
 
 
+def gradle_script_problems() -> list[str]:
+    """Gradle-script mistakes that only a real build would otherwise find.
+
+    The first real CI run failed to configure at all: `settings.gradle.kts` called
+    `rootProject.layout`, and in a settings script `rootProject` is the `Settings` object,
+    which has no `layout`. Nothing static checked `.gradle.kts` before, so a typo in a build
+    script could sit there indefinitely — the static lane parses Kotlin sources, not scripts.
+    """
+    problems: list[str] = []
+    settings = ROOT / "settings.gradle.kts"
+    if not settings.exists():
+        return ["settings.gradle.kts is missing"]
+    text = settings.read_text()
+    if re.search(r"rootProject\s*\.\s*layout", text):
+        problems.append(
+            "settings.gradle.kts uses rootProject.layout, but rootProject there is Settings, "
+            "which has no layout — use rootDir or settingsDir"
+        )
+    # A settings script configures projects; it cannot read a project's build directory.
+    if re.search(r"rootProject\s*\.\s*(buildDir|tasks|plugins)\b", text):
+        problems.append("settings.gradle.kts touches a project-only property on rootProject")
+    return problems
+
+
 def main() -> int:
-    problems = problem_list() + pagination_problems() + pagination_progress_problems() + redirect_rule_agreement_problems()
+    problems = (
+        problem_list()
+        + pagination_problems()
+        + pagination_progress_problems()
+        + redirect_rule_agreement_problems()
+        + gradle_script_problems()
+    )
     if problems:
         print("release configuration: %d problem(s)" % len(problems))
         for line in problems:
