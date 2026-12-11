@@ -150,3 +150,11 @@ jobs:
           ACE_ID_LIVE_TESTS: "1"
           ACE_ID_ISSUER: ${{ vars.ACE_ID_ISSUER || 'https://identity.ace-base.cc' }}
         run: ./gradlew --no-daemon :data:testDebugUnitTest --tests "tab.aid.data.LiveIssuerTest" --stacktrace
+
+      # Every test in that class is gated on ACE_ID_LIVE_TESTS through assumeTrue. A missing
+      # flag is recorded by JUnit as a *skipped* case and Gradle still exits 0, so without
+      # this step the job would go green having contacted nothing. The reporter only runs on
+      # a green build here: on a red one the failing-test step above has already spoken.
+      - name: Fail if any live check was skipped
+        if: success()
+        run: python3 tools/report-failing-tests.py --require-no-skips
