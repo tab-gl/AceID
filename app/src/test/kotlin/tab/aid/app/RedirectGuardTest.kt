@@ -5,6 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import tab.aid.app.OAuthRedirect
 
@@ -20,6 +22,10 @@ import tab.aid.app.OAuthRedirect
  * The intent is also consumed (`intent.data = null`) so a recreated Activity can
  * never replay an authorisation code; that is asserted last.
  */
+// Without the Robolectric runner android.net.Uri is the SDK stub, whose every method
+// returns null / throws, so the whole file failed with a NullPointerException rather than
+// exercising the guard. @Config alone does not install the runner.
+@RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class RedirectGuardTest {
 

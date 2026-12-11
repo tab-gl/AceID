@@ -72,6 +72,14 @@ jobs:
       - name: Assemble unsigned release bundle
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
+      # A red test run otherwise logs only "AssertionError at File.kt:263" — the line of
+      # the test's `fun ... = runTest {` declaration, not the failing assertion — while
+      # the message itself sits in the JUnit XML inside the artifact zip. This prints it
+      # so the log alone is enough to diagnose the run.
+      - name: Print failing test messages
+        if: failure()
+        run: python3 tools/report-failing-tests.py
+
       - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v4
