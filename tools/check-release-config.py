@@ -214,6 +214,17 @@ def gradle_script_problems() -> list[str]:
                     "group+version — Gradle rejects it and the build cannot configure"
                 )
 
+    # The SDK is an AAR resolved from a flatDir repository; a bare coordinate asks for a
+    # .jar that does not exist, and the failure names the coordinate rather than the type.
+    for build in ROOT.glob("*/build.gradle.kts"):
+        text = build.read_text()
+        for match in re.finditer(r"\b(?:api|implementation|compileOnly|runtimeOnly)\(\s*libs\.ace\.id\.sdk\s*\)", text):
+            line = text.count("\n", 0, match.start()) + 1
+            problems.append(
+                f"{build.relative_to(ROOT)}:{line}: libs.ace.id.sdk needs an explicit '@aar' "
+                "artifact type; a flatDir AAR is not resolved from a bare coordinate"
+            )
+
     # A settings script configures projects; it cannot read a project's build directory.
     if re.search(r"rootProject\s*\.\s*(buildDir|tasks|plugins)\b", text):
         problems.append("settings.gradle.kts touches a project-only property on rootProject")

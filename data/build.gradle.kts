@@ -49,7 +49,15 @@ dependencies {
 
     // Official Ace ID Android SDK (tab.aid.sdk). The AAR is pinned and verified
     // in tools/fetch-ace-id-sdk.sh; see docs/build.md.
-    api(libs.ace.id.sdk)
+    //
+    // The `@aar` artifact type is required, not stylistic. The AAR is resolved from a
+    // `flatDir` repository, and with a bare coordinate Gradle asks for
+    // `ace-id-sdk-android-0.2.5.jar` — which does not exist, because the file is an .aar.
+    // The build then fails at dependency resolution with "Could not find
+    // cc.ace-base:ace-id-sdk-android:0.2.5", a message that says nothing about the artifact
+    // type. `@aar` also keeps this a plain artifact dependency rather than turning it into a
+    // project substitution.
+    api(variantOf(libs.ace.id.sdk) { artifactType("aar") })
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
