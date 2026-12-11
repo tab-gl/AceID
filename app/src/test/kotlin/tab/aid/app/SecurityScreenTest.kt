@@ -8,7 +8,6 @@ import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,15 +23,18 @@ import tab.aid.design.AceIdTheme
  * Security screen behaviour around the one action this client can honestly offer
  * for factor management: re-authenticating in the browser.
  */
+// w412dp-h915dp-xxhdpi is a Pixel-class viewport. Robolectric's default window is
+// 320x470dp, which is smaller than any supported phone; because these screens scroll,
+// content a user reaches by scrolling was clipped out of the test window and
+// assertIsDisplayed() failed on copy that renders correctly on a device. The qualifiers
+// describe the window instead of shrinking the product's padding to fit its absence, and
+// assertExists() would have stopped asserting visibility at all.
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class SecurityScreenTest {
 
     @get:Rule
     val compose = createComposeRule()
-
-    @Before
-    fun useAPhoneSizedWindow() = usePhoneSizedWindow()
 
     private fun state(status: SessionStatus = SessionStatus.SignedIn(TestAccounts.yash)) =
         SecurityViewModel.UiState(
