@@ -872,6 +872,70 @@ SEMANTICS_MEMBERS = {
     "traversalIndex": "androidx.compose.ui.semantics.traversalIndex",
 }
 
+# kotlinx.serialization's JSON accessors are extension properties too. Without the import
+# the compiler complains about the *receiver* being wrong ("None of the following
+# candidates is applicable because of a receiver type mismatch") or about a type
+# parameter it cannot infer — never about a missing import.
+JSON_MEMBERS = {
+    "jsonPrimitive": "kotlinx.serialization.json.jsonPrimitive",
+    "booleanOrNull": "kotlinx.serialization.json.booleanOrNull",
+    "contentOrNull": "kotlinx.serialization.json.contentOrNull",
+    "intOrNull": "kotlinx.serialization.json.intOrNull",
+    "longOrNull": "kotlinx.serialization.json.longOrNull",
+    "doubleOrNull": "kotlinx.serialization.json.doubleOrNull",
+    "jsonObject": "kotlinx.serialization.json.jsonObject",
+    "jsonArray": "kotlinx.serialization.json.jsonArray",
+}
+
+# DpRect's components are extension properties on the ui.unit package. `getUnclippedBoundsInRoot`
+# and friends return a DpRect, so `.height` on the result needs `androidx.compose.ui.unit.height`.
+# Only checked in a file that actually uses those assertions: a bare `.height` could equally be
+# a local variable, and a check that guesses would be switched off after its first false alarm.
+DPRECT_MEMBERS = ("height", "width", "left", "top", "right", "bottom")
+DPRECT_RECEIVERS = ("getUnclippedBoundsInRoot", "getBoundsInRoot", "getUnclippedBoundsInWindow")
+
+# Annotations live in the kotlin package, so these need no import.
+AUTO_IMPORTED_ANNOTATIONS = {
+    "Deprecated", "Suppress", "SuppressWarnings", "Override", "JvmStatic", "JvmField",
+    "JvmName", "JvmOverloads", "JvmInline", "Volatile", "Synchronized", "Throws",
+    "DslMarker", "OptIn", "RequiresOptIn", "Target", "Retention", "Repeatable",
+    "MustBeDocumented", "PublishedApi", "UnsafeVariance", "ExtensionFunctionType",
+    "ParameterName", "ReplaceWith", "ExperimentalStdlibApi", "OptIn",
+}
+
+
+def check_annotation_imports(files: list[Path]) -> list[str]:
+    """A used annotation needs its import; without one Kotlin may bind an internal symbol.
+
+    `@Serializable` with no import is the case that happened: an internal typealias of
+    the same name exists in kotlinx.serialization, so the compiler says
+    "Cannot access 'typealias Serializable = Serializable': it is internal in file"
+    instead of "unresolved reference", which sends you looking for the wrong problem.
+    """
+    problems: list[str] = []
+    for path in files:
+        source = strip_comments(path.read_text())
+        imports = set(re.findall(r"^import\s+([\w.]+)", source, re.MULTILINE))
+        imported_names = {name.rsplit(".", 1)[-1] for name in imports}
+        declared = set(re.findall(r"(?:annotation\s+class|class|object|interface)\s+(\w+)", source))
+        seen: set[str] = set()
+        # `@get:Rule` names a use-site target, not an annotation; `@retrofit2.http.Header`
+        # is already fully qualified. Both are correct without an import, so the pattern
+        # only matches a bare name with no label colon and no dots.
+        for match in re.finditer(r"^\s*@(\w+)(?![\w.:])", source, re.MULTILINE):
+            name = match.group(1)
+            if name in seen or name in imported_names or name in declared:
+                continue
+            if name in AUTO_IMPORTED_ANNOTATIONS or name.startswith("Jvm"):
+                continue
+            seen.add(name)
+            line = source.count("\n", 0, match.start()) + 1
+            problems.append(
+                f"{path.relative_to(ROOT)}:{line}: uses @{name} but does not import it; "
+                "an unimported annotation can bind a same-named internal symbol"
+            )
+    return problems
+
 
 def check_extension_imports(files: list[Path]) -> list[str]:
     """Unit suffixes and semantics setters are extensions; using one needs its import."""
@@ -879,17 +943,27 @@ def check_extension_imports(files: list[Path]) -> list[str]:
     for path in files:
         source = strip_comments(path.read_text())
         imports = set(re.findall(r"^import\s+([\w.]+)", source, re.MULTILINE))
-        first_line = {}
+        # member -> (line, required import). The import is carried with the finding
+        # rather than looked back up from the name: a second lookup map that does not
+        # contain the member raises KeyError, which crashes the check instead of
+        # reporting it.
+        first_line: dict[str, tuple[int, str]] = {}
 
-        def note(member: str, index: int) -> None:
+        def note(member: str, index: int, required: str) -> None:
             line = source.count("\n", 0, index) + 1
-            first_line.setdefault(member, line)
+            first_line.setdefault(member, (line, required))
 
         # A numeric literal or closed group followed by `.em` / `.sp` can only be the
         # TextUnit extension: `(-0.035).em`, `44.sp`. A receiver like `text.em` is not
         # matched, so an unrelated property of that name cannot trip this.
         for match in re.finditer(r"[\d)]\s*\.(em|sp|dp|rem)\b(?!\s*\()", source):
-            note(match.group(1), match.start())
+            member = match.group(1)
+            note(member, match.start(), UNIT_MEMBERS[member])
+
+        for match in re.finditer(r"\.(jsonPrimitive|booleanOrNull|contentOrNull|intOrNull|"
+                                 r"longOrNull|doubleOrNull|jsonObject|jsonArray)\b", source):
+            member = match.group(1)
+            note(member, match.start(), JSON_MEMBERS[member])
 
         # Only inside a semantics block: the `role =` parameter of clickable() needs no
         # import, so a file that only passes it as a named argument must not be flagged.
@@ -898,10 +972,17 @@ def check_extension_imports(files: list[Path]) -> list[str]:
             end = body.find("}")
             for match in re.finditer(r"\b(role|heading|testTag|disabled|liveRegion|traversalIndex)\s*=",
                                      body[: end if end != -1 else len(body)]):
-                note(match.group(1), block.end() + match.start())
+                member = match.group(1)
+                note(member, block.end() + match.start(), SEMANTICS_MEMBERS[member])
 
-        for member, line in sorted(first_line.items(), key=lambda item: item[1]):
-            required = UNIT_MEMBERS.get(member) or SEMANTICS_MEMBERS[member]
+        if any(receiver in source for receiver in DPRECT_RECEIVERS):
+            if "androidx.compose.ui.unit" in " ".join(imports):
+                for member in DPRECT_MEMBERS:
+                    match = re.search(r"\.\s*" + member + r"\b(?!\s*\()", source)
+                    if match and f"androidx.compose.ui.unit.{member}" not in imports:
+                        note(member, match.start(), f"androidx.compose.ui.unit.{member}")
+
+        for member, (line, required) in sorted(first_line.items(), key=lambda item: item[1][0]):
             if required not in imports:
                 problems.append(
                     f"{path.relative_to(ROOT)}:{line}: uses the extension '{member}' but does not "
@@ -985,6 +1066,7 @@ def main() -> int:
         ("string extraction", check_string_extraction(files)),
         ("string resources", check_string_resources(files)),
         ("extension imports", check_extension_imports(files)),
+        ("annotation imports", check_annotation_imports(files)),
         ("event copy", check_event_copy(files)),
         ("state copy", check_state_copy(files)),
         ("sentence literals", check_sentence_literals(files)),
