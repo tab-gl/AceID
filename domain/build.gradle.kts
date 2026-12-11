@@ -4,7 +4,7 @@ plugins {
     // dependency and not analyze it" and skips the module: the domain layer - config,
     // token lifetimes, profile projection, failure types - is exactly the code the release
     // build minifies, so it is the last place to leave unanalyzed.
-    alias(libs.plugins.android.lint)
+    id("com.android.lint")
 }
 
 kotlin {
