@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -15,14 +16,24 @@
         </intent>
     </queries>
 
+    <!--
+      hasFragileUserData (API 29) and enableOnBackInvokedCallback (API 33) are newer than
+      minSdk 26 on purpose. Both are opt-in behaviours that the platform ignores when it does
+      not know them: a device below 29 simply does not offer "keep app data on uninstall",
+      and below 33 the predictive back callback is never consulted, so the Activity's own
+      back handling keeps running. Removing them to satisfy a warning would remove the
+      behaviour on the devices that do support it, so the two attributes are ignored here
+      with that reasoning recorded rather than silently.
+    -->
     <application
         android:name=".AceIdApplication"
         android:allowBackup="false"
         android:hasFragileUserData="true"
+        tools:ignore="UnusedAttribute"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
@@ -46,8 +57,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- OIDC redirect: <oauthScheme>:/oauth/callback (BuildConfig.ACE_ID_REDIRECT_URI) -->
-            <intent-filter android:autoVerify="false">
+            <!--
+              OIDC redirect: <oauthScheme>:/oauth/callback (BuildConfig.ACE_ID_REDIRECT_URI).
+
+              Lint's AppLinkUrlError asks for an android:host here. There must not be one: an
+              authority would turn a private-use scheme into a web-address-shaped URI, and
+              OAuthRedirect.matches rejects any URI that carries a host precisely so that a
+              crafted //host/ link cannot reach the token exchange. The scheme and the exact
+              path are what identify the callback.
+            -->
+            <intent-filter
+                android:autoVerify="false"
+                tools:ignore="AppLinkUrlError">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />

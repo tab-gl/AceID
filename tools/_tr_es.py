@@ -2,7 +2,6 @@
 
 STRINGS = {
     "app_name": "Ace ID",
-    "app_description": "Tu cuenta de Ace ID, en Android.",
     "biometric_prompt_title": "Desbloquear Ace ID",
     "biometric_locked": "Bloqueado",
     "biometric_title": "Desbloquear Ace ID",
@@ -66,7 +65,6 @@ STRINGS = {
     "home_apps_empty_body": "Las aplicaciones que autorices para iniciar sesión con tu Ace ID aparecerán aquí, con el acceso que hayas concedido.",
     "home_apps_no_scopes": "Sin permisos concedidos",
     "home_apps_manage": "Gestionar aplicaciones",
-    "home_apps_all": "Las %1$d aplicaciones",
     "home_try_again": "Reintentar",
     "action_retry_short": "Reintentar",
     "home_checking": "Comprobando Ace ID…",
@@ -226,28 +224,42 @@ STRINGS = {
 }
 
 PLURALS = {
+    "home_apps_all": {
+        "one": "Las %1$d aplicaciones",
+        "many": "Las %1$d aplicaciones",
+        "other": "Las %1$d aplicaciones",
+    },
+    # `many` is selected at 10^6 and above ("Comprobado hace 1000000 min"). Android falls
+    # back to `other` without it, which is the same wording here, but the form has to exist
+    # for the language to be complete - and for lint not to report it as missing.
     "home_checked_minutes": {
         "one": "Comprobado hace %1$d min",
+        "many": "Comprobado hace %1$d min",
         "other": "Comprobado hace %1$d min",
     },
     "apps_count": {
         "one": "%1$d aplicación",
+        "many": "%1$d aplicaciones",
         "other": "%1$d aplicaciones",
     },
     "security_device_last_seen_minutes": {
         "one": "Visto por última vez hace %1$d minuto",
+        "many": "Visto por última vez hace %1$d minutos",
         "other": "Visto por última vez hace %1$d minutos",
     },
     "security_device_last_seen_hours": {
         "one": "Visto por última vez hace %1$d hora",
+        "many": "Visto por última vez hace %1$d horas",
         "other": "Visto por última vez hace %1$d horas",
     },
     "security_device_last_seen_days": {
         "one": "Visto por última vez hace %1$d día",
+        "many": "Visto por última vez hace %1$d días",
         "other": "Visto por última vez hace %1$d días",
     },
     "identity_claim_count": {
         "one": "%1$d declaración",
+        "many": "%1$d declaraciones",
         "other": "%1$d declaraciones",
     },
 }

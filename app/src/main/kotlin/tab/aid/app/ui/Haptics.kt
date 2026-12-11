@@ -1,5 +1,6 @@
 package tab.aid.app.ui
 
+import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -35,7 +36,17 @@ class ViewHaptics(private val view: View, private val enabled: () -> Boolean) : 
 
     override fun tick() = perform(HapticFeedbackConstants.KEYBOARD_TAP)
 
-    override fun confirm() = perform(HapticFeedbackConstants.CONFIRM)
+    override fun confirm() = perform(
+        // CONFIRM arrived in API 30. It is an inlined int, so the call compiles and runs on
+        // API 26-29, where the platform does not know that effect and silently does nothing:
+        // a "saved" confirmation with no confirmation. Up to API 29 a virtual key press is
+        // the closest effect the platform has.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            HapticFeedbackConstants.CONFIRM
+        } else {
+            HapticFeedbackConstants.VIRTUAL_KEY
+        }
+    )
 
     private fun perform(constant: Int) {
         if (!enabled()) return

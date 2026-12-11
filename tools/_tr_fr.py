@@ -9,7 +9,6 @@ used for the no-match string.
 
 STRINGS = {
     "app_name": "Ace ID",
-    "app_description": "Votre compte Ace ID, sur Android.",
     "biometric_prompt_title": "Déverrouiller Ace ID",
     "biometric_locked": "Verrouillé",
     "biometric_title": "Déverrouiller Ace ID",
@@ -73,7 +72,6 @@ STRINGS = {
     "home_apps_empty_body": "Les applications que vous autorisez à se connecter avec votre Ace ID apparaîtront ici, avec l’accès que vous avez accordé.",
     "home_apps_no_scopes": "Aucune autorisation accordée",
     "home_apps_manage": "Gérer les applications",
-    "home_apps_all": "Les %1$d applications",
     "home_try_again": "Réessayer",
     "action_retry_short": "Réessayer",
     "home_checking": "Vérification d’Ace ID…",
@@ -233,28 +231,41 @@ STRINGS = {
 }
 
 PLURALS = {
+    "home_apps_all": {
+        "one": "Les %1$d applications",
+        "many": "Les %1$d applications",
+        "other": "Les %1$d applications",
+    },
+    # French selects `many` from 10^6 as well ("il y a 1000000 de minutes"); the unit is
+    # abbreviated in this row, so the wording does not change - the form still has to exist.
     "home_checked_minutes": {
         "one": "Vérifié il y a %1$d min",
+        "many": "Vérifié il y a %1$d min",
         "other": "Vérifié il y a %1$d min",
     },
     "apps_count": {
         "one": "%1$d application",
+        "many": "%1$d applications",
         "other": "%1$d applications",
     },
     "security_device_last_seen_minutes": {
         "one": "Vu il y a %1$d minute",
+        "many": "Vu il y a %1$d minutes",
         "other": "Vu il y a %1$d minutes",
     },
     "security_device_last_seen_hours": {
         "one": "Vu il y a %1$d heure",
+        "many": "Vu il y a %1$d heures",
         "other": "Vu il y a %1$d heures",
     },
     "security_device_last_seen_days": {
         "one": "Vu il y a %1$d jour",
+        "many": "Vu il y a %1$d jours",
         "other": "Vu il y a %1$d jours",
     },
     "identity_claim_count": {
         "one": "%1$d revendication",
+        "many": "%1$d revendications",
         "other": "%1$d revendications",
     },
 }

@@ -7,7 +7,6 @@
 -->
 <resources>
     <string name="app_name">Ace ID</string>
-    <string name="app_description">आपका Ace ID खाता, Android पर।</string>
     <string name="biometric_prompt_title">Ace ID अनलॉक करें</string>
     <string name="biometric_locked">लॉक है</string>
     <string name="biometric_title">Ace ID अनलॉक करें</string>
@@ -71,7 +70,6 @@
     <string name="home_apps_empty_body">जिन ऐप्स को आप अपने Ace ID से साइन इन करने देंगे, वे आपके दिए एक्सेस के साथ यहाँ दिखेंगे।</string>
     <string name="home_apps_no_scopes">कोई अनुमति नहीं दी गई</string>
     <string name="home_apps_manage">ऐप्स प्रबंधित करें</string>
-    <string name="home_apps_all">सभी %1$d ऐप्स</string>
     <string name="home_try_again">फिर कोशिश करें</string>
     <string name="action_retry_short">फिर कोशिश करें</string>
     <string name="home_checking">Ace ID जाँचा जा रहा है…</string>
@@ -228,6 +226,10 @@
     <string name="event_finish_in_browser">अपने ब्राउज़र से साइन इन पूरा करें।</string>
     <string name="event_sign_in_abandoned">वह साइन-इन पूरा नहीं हुआ। जब तैयार हों, फिर कोशिश करें।</string>
     <string name="event_redirect_rejected">ब्राउज़र से ऐसा साइन-इन उत्तर आया जिसे Ace ID स्वीकार नहीं कर सका। फिर से साइन इन करके देखें।</string>
+    <plurals name="home_apps_all">
+        <item quantity="one">सभी %1$d ऐप</item>
+        <item quantity="other">सभी %1$d ऐप्स</item>
+    </plurals>
     <plurals name="home_checked_minutes">
         <item quantity="one">%1$d मिनट पहले जाँचा गया</item>
         <item quantity="other">%1$d मिनट पहले जाँचा गया</item>

@@ -1010,9 +1010,79 @@ def check_string_resources(files: list[Path]) -> list[str]:
                 used.setdefault(name, f"{path.name}:{index}")
 
     problems = [f"R.string.{n} is used at {where} but not declared" for n, where in used.items() if n not in declared]
-    # app_name and app_description are referenced from the manifest and the launch theme.
-    manifest_owned = {"app_name", "app_description"}
+    # app_name is referenced from the manifest and the launch theme.
+    manifest_owned = {"app_name"}
     problems += [f"declared but unused: {n}" for n in sorted(declared - set(used) - manifest_owned)]
+    return problems
+
+
+RES_DIR = ROOT / "app/src/main/res"
+DS_RES_DIR = ROOT / "designsystem/src/main/res"
+
+# Resource kinds whose declarations are cheap to cross-reference against Kotlin + XML.
+# Layouts and menus are absent on purpose: this app has no XML layouts.
+RESOURCE_KINDS = {
+    "color": ("colors.xml", (RES_DIR / "values", RES_DIR / "values-night")),
+    "drawable": ("", (DS_RES_DIR / "drawable", ROOT / "app/src/main/res/drawable")),
+    "mipmap": ("", (ROOT / "app/src/main/res",)),
+}
+# Declared somewhere other than a file this lane scans, or reached only through a framework
+# attribute: the launcher icons come from the manifest, and the adaptive-icon background is
+# named by the icon rather than by Kotlin.
+FRAMEWORK_OWNED = {
+    "drawable": {"ic_launcher_foreground"},
+    "mipmap": {"ic_launcher", "ic_launcher_round"},
+    "color": {"ic_launcher_background", "ace_bg"},
+}
+
+
+def check_other_resources(files: list[Path]) -> list[str]:
+    """Every drawable/colour/mipmap declared must be reachable from Kotlin or an XML file.
+
+    An unused resource is not merely untidy - it is a 4 KB vector that ships in every APK and
+    a file nobody dares delete. Lint reports it (UnusedResources) but only after resource
+    merging; this runs in the pre-flight. Files under the design system are checked against
+    the same reference pool, because that is where the brand drawables live.
+    """
+    problems: list[str] = []
+    xml_text = "\n".join(path.read_text() for path in files) + "\n"
+    xml_files = "\n".join(
+        p.read_text()
+        for res_dir in (RES_DIR, DS_RES_DIR)
+        if res_dir.exists()
+        for p in res_dir.rglob("*.xml")
+    )
+    pool = xml_text + "\n" + xml_files
+
+    for kind, (_unused, dirs) in RESOURCE_KINDS.items():
+        names: dict[str, Path] = {}
+        for directory in dirs:
+            if not directory.exists():
+                continue
+            if kind == "color":
+                # A colour is declared inside a values file, not by the file's own name:
+                # read the <color> elements rather than guessing from `colors.xml`.
+                for values in directory.glob("*.xml"):
+                    for name in re.findall(
+                        r'<color name="([\w.]+)"', values.read_text()
+                    ):
+                        names.setdefault(name, values)
+                continue
+            for path in directory.rglob("*"):
+                if path.suffix not in (".xml", ".png", ".webp"):
+                    continue
+                if kind == "mipmap" and "mipmap" not in str(path):
+                    continue
+                names.setdefault(path.stem, path)
+        for name, path in sorted(names.items()):
+            if name in FRAMEWORK_OWNED.get(kind, set()):
+                continue
+            pattern = rf"R\.{kind}\.{name}\b|@{kind}/{name}\b"
+            if not re.search(pattern, pool):
+                problems.append(
+                    f"{path.relative_to(ROOT)}: {kind} '{name}' is declared but nothing "
+                    f"references it (delete it, or wire it up)"
+                )
     return problems
 
 
@@ -1065,6 +1135,7 @@ def main() -> int:
         ("qualified design references", check_qualified_design_calls(files)),
         ("string extraction", check_string_extraction(files)),
         ("string resources", check_string_resources(files)),
+        ("resource references", check_other_resources(files)),
         ("extension imports", check_extension_imports(files)),
         ("annotation imports", check_annotation_imports(files)),
         ("event copy", check_event_copy(files)),

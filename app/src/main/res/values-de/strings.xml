@@ -7,7 +7,6 @@
 -->
 <resources>
     <string name="app_name">Ace ID</string>
-    <string name="app_description">Dein Ace-ID-Konto auf Android.</string>
     <string name="biometric_prompt_title">Ace ID entsperren</string>
     <string name="biometric_locked">Gesperrt</string>
     <string name="biometric_title">Ace ID entsperren</string>
@@ -71,7 +70,6 @@
     <string name="home_apps_empty_body">Apps, denen du die Anmeldung mit deinem Ace ID erlaubst, erscheinen hier – mit dem Zugriff, den du gewährt hast.</string>
     <string name="home_apps_no_scopes">Keine Berechtigungen erteilt</string>
     <string name="home_apps_manage">Apps verwalten</string>
-    <string name="home_apps_all">Alle %1$d Apps</string>
     <string name="home_try_again">Erneut versuchen</string>
     <string name="action_retry_short">Erneut versuchen</string>
     <string name="home_checking">Ace ID wird geprüft…</string>
@@ -228,6 +226,10 @@
     <string name="event_finish_in_browser">Schließe die Anmeldung in deinem Browser ab.</string>
     <string name="event_sign_in_abandoned">Diese Anmeldung wurde nicht abgeschlossen. Versuch es erneut, wenn du bereit bist.</string>
     <string name="event_redirect_rejected">Der Browser hat eine Anmeldeantwort zurückgegeben, die Ace ID nicht annehmen konnte. Versuch dich erneut anzumelden.</string>
+    <plurals name="home_apps_all">
+        <item quantity="one">Alle %1$d App</item>
+        <item quantity="other">Alle %1$d Apps</item>
+    </plurals>
     <plurals name="home_checked_minutes">
         <item quantity="one">Vor %1$d Min. geprüft</item>
         <item quantity="other">Vor %1$d Min. geprüft</item>

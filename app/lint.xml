@@ -16,4 +16,34 @@
     <issue id="NewApi">
         <ignore regexp="windowLayoutInDisplayCutoutMode" />
     </issue>
+
+    <!--
+      The brand marks are Outlined Stroke Text converted to vector paths, so one glyph is
+      thousands of straight segments. VectorPath warns past 800 characters because a path is
+      parsed into a Path object on every draw of every frame.
+
+      Set aside deliberately, not overlooked: these three drawables are drawn once each -
+      the mark on the sign-in screen, the lockup nowhere (it is removed), the foreground in
+      the launcher's mask - and are never inside a scrolling list or an animation. Rasterising
+      or simplifying them would change the mark itself, which is not a lint decision to make.
+      Scoped to these files so a *new* long vector still reports.
+    -->
+    <issue id="VectorPath">
+        <ignore path="**/res/drawable/ic_ace_logo.xml" />
+        <ignore path="**/res/drawable/ic_ace_mark.xml" />
+        <ignore path="**/res/drawable/ic_launcher_foreground.xml" />
+    </issue>
+
+    <!--
+      Targeting a Preview SDK.
+
+      compileSdk/targetSdk are 36. Lint's advice - "not targeting the latest version of
+      Android" - is about the newest *stable* SDK at the time lint runs, so it fires whenever
+      the project tracks a preview. Moving to stable then back would be churn: an app that
+      wants to be ready for the next height/width changes and the new back-gesture defaults
+      has to target the preview. Recorded here so the warning reads as a decision.
+    -->
+    <issue id="OldTargetApi">
+        <ignore regexp="Not targeting the latest versions of Android" />
+    </issue>
 </lint>

@@ -10,7 +10,6 @@ German, not the English “…”.
 
 STRINGS = {
     "app_name": "Ace ID",
-    "app_description": "Dein Ace-ID-Konto auf Android.",
     "biometric_prompt_title": "Ace ID entsperren",
     "biometric_locked": "Gesperrt",
     "biometric_title": "Ace ID entsperren",
@@ -74,7 +73,6 @@ STRINGS = {
     "home_apps_empty_body": "Apps, denen du die Anmeldung mit deinem Ace ID erlaubst, erscheinen hier – mit dem Zugriff, den du gewährt hast.",
     "home_apps_no_scopes": "Keine Berechtigungen erteilt",
     "home_apps_manage": "Apps verwalten",
-    "home_apps_all": "Alle %1$d Apps",
     "home_try_again": "Erneut versuchen",
     "action_retry_short": "Erneut versuchen",
     "home_checking": "Ace ID wird geprüft…",
@@ -234,6 +232,10 @@ STRINGS = {
 }
 
 PLURALS = {
+    "home_apps_all": {
+        "one": "Alle %1$d App",
+        "other": "Alle %1$d Apps",
+    },
     "home_checked_minutes": {
         "one": "Vor %1$d Min. geprüft",
         "other": "Vor %1$d Min. geprüft",

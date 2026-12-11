@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -208,8 +210,13 @@ fun SignedInShell(
                     // isSupported() queries the keyguard and hardware; the composable
                     // body runs on every recomposition, so the answer is remembered. The
                     // factory below captures it once for the ViewModel too.
-                    val fragmentActivity = androidx.compose.ui.platform.LocalContext.current
-                        as? androidx.fragment.app.FragmentActivity
+                    // LocalActivity hands back the Activity that hosts this composition
+                    // (null in a preview or a test that never attached one). Casting
+                    // LocalContext instead compiles, but the Context in a Compose tree is
+                    // often a ContextWrapper around the Activity, and the cast then fails
+                    // silently - which here would mean "biometrics unavailable" on a device
+                    // that has them.
+                    val fragmentActivity = LocalActivity.current as? FragmentActivity
                     val biometricAvailable = remember(fragmentActivity) {
                         fragmentActivity?.let {
                             runCatching { tab.aid.sdk.AidBiometricUnlock.isSupported(it) }

@@ -7,7 +7,6 @@
 -->
 <resources>
     <string name="app_name">Ace ID</string>
-    <string name="app_description">Votre compte Ace ID, sur Android.</string>
     <string name="biometric_prompt_title">Déverrouiller Ace ID</string>
     <string name="biometric_locked">Verrouillé</string>
     <string name="biometric_title">Déverrouiller Ace ID</string>
@@ -71,7 +70,6 @@
     <string name="home_apps_empty_body">Les applications que vous autorisez à se connecter avec votre Ace ID apparaîtront ici, avec l’accès que vous avez accordé.</string>
     <string name="home_apps_no_scopes">Aucune autorisation accordée</string>
     <string name="home_apps_manage">Gérer les applications</string>
-    <string name="home_apps_all">Les %1$d applications</string>
     <string name="home_try_again">Réessayer</string>
     <string name="action_retry_short">Réessayer</string>
     <string name="home_checking">Vérification d’Ace ID…</string>
@@ -228,28 +226,39 @@
     <string name="event_finish_in_browser">Terminez la connexion depuis votre navigateur.</string>
     <string name="event_sign_in_abandoned">Cette connexion n’a pas été terminée. Réessayez quand vous le souhaitez.</string>
     <string name="event_redirect_rejected">Le navigateur a renvoyé une réponse de connexion qu’Ace ID n’a pas pu accepter. Essayez de vous reconnecter.</string>
+    <plurals name="home_apps_all">
+        <item quantity="one">Les %1$d applications</item>
+        <item quantity="many">Les %1$d applications</item>
+        <item quantity="other">Les %1$d applications</item>
+    </plurals>
     <plurals name="home_checked_minutes">
         <item quantity="one">Vérifié il y a %1$d min</item>
+        <item quantity="many">Vérifié il y a %1$d min</item>
         <item quantity="other">Vérifié il y a %1$d min</item>
     </plurals>
     <plurals name="apps_count">
         <item quantity="one">%1$d application</item>
+        <item quantity="many">%1$d applications</item>
         <item quantity="other">%1$d applications</item>
     </plurals>
     <plurals name="security_device_last_seen_minutes">
         <item quantity="one">Vu il y a %1$d minute</item>
+        <item quantity="many">Vu il y a %1$d minutes</item>
         <item quantity="other">Vu il y a %1$d minutes</item>
     </plurals>
     <plurals name="security_device_last_seen_hours">
         <item quantity="one">Vu il y a %1$d heure</item>
+        <item quantity="many">Vu il y a %1$d heures</item>
         <item quantity="other">Vu il y a %1$d heures</item>
     </plurals>
     <plurals name="security_device_last_seen_days">
         <item quantity="one">Vu il y a %1$d jour</item>
+        <item quantity="many">Vu il y a %1$d jours</item>
         <item quantity="other">Vu il y a %1$d jours</item>
     </plurals>
     <plurals name="identity_claim_count">
         <item quantity="one">%1$d revendication</item>
+        <item quantity="many">%1$d revendications</item>
         <item quantity="other">%1$d revendications</item>
     </plurals>
 </resources>

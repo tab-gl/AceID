@@ -12,7 +12,6 @@ transliteration makes them harder, not easier, to recognise.
 
 STRINGS = {
     "app_name": "Ace ID",
-    "app_description": "आपका Ace ID खाता, Android पर।",
     "biometric_prompt_title": "Ace ID अनलॉक करें",
     "biometric_locked": "लॉक है",
     "biometric_title": "Ace ID अनलॉक करें",
@@ -76,7 +75,6 @@ STRINGS = {
     "home_apps_empty_body": "जिन ऐप्स को आप अपने Ace ID से साइन इन करने देंगे, वे आपके दिए एक्सेस के साथ यहाँ दिखेंगे।",
     "home_apps_no_scopes": "कोई अनुमति नहीं दी गई",
     "home_apps_manage": "ऐप्स प्रबंधित करें",
-    "home_apps_all": "सभी %1$d ऐप्स",
     "home_try_again": "फिर कोशिश करें",
     "action_retry_short": "फिर कोशिश करें",
     "home_checking": "Ace ID जाँचा जा रहा है…",
@@ -239,6 +237,10 @@ STRINGS = {
 # singular noun with a numeral in front of it — Hindi says "0 ऐप्स". The `one` entries below
 # are written so that both 0 and 1 read naturally.
 PLURALS = {
+    "home_apps_all": {
+        "one": "सभी %1$d ऐप",
+        "other": "सभी %1$d ऐप्स",
+    },
     "home_checked_minutes": {
         "one": "%1$d मिनट पहले जाँचा गया",
         "other": "%1$d मिनट पहले जाँचा गया",

@@ -42,6 +42,11 @@ DEFAULT = RES / "values/strings.xml"
 # - Russian/Ukrainian/Polish: one, few, many, other
 # - Czech/Slovak: one, few, other
 # - Welsh: zero, one, two, few, many, other
+# - Spanish/French: one, many, other. This pair is the trap: Spanish needs `many` only when
+#   the count is a power of 10^6 or more, and French only for 10^6 and up, so the form is
+#   easy to omit and impossible to notice until someone has a million of something. Lint
+#   flags the omission ([MissingQuantity]); Android falls back to `other` and prints the
+#   wrong word.
 PLURAL_QUANTITIES = {
     "ar": {"zero", "one", "two", "few", "many", "other"},
     "ru": {"one", "few", "many", "other"},
@@ -50,8 +55,22 @@ PLURAL_QUANTITIES = {
     "cs": {"one", "few", "other"},
     "sk": {"one", "few", "other"},
     "cy": {"zero", "one", "two", "few", "many", "other"},
+    "es": {"one", "many", "other"},
+    "fr": {"one", "many", "other"},
 }
 BASE_QUANTITIES = {"one", "other"}
+
+# The inverse rule: a language with fewer categories than `one`/`other` must not carry the
+# forms it never selects. Japanese is the case that matters here (its clipboard, string
+# resources and lint all agree that `one` is not a quantity it has), and a file that declares
+# `one` anyway passes a structural check while `getQuantityString` ignores it.
+PLURAL_IRRELEVANT = {
+    "ja": {"zero", "one", "two", "few", "many"},
+    "zh": {"zero", "one", "two", "few", "many"},
+    "ko": {"zero", "one", "two", "few", "many"},
+    "th": {"zero", "one", "two", "few", "many"},
+    "vi": {"zero", "one", "two", "few", "many"},
+}
 
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?([a-zA-Z])")
 
@@ -128,7 +147,13 @@ def check_locale(path: Path, defaults, default_plurals, untranslatable) -> list[
                 f"{locale}: '{name}' has an unescaped apostrophe; Android needs \\' in xml"
             )
 
-    required = BASE_QUANTITIES | PLURAL_QUANTITIES.get(locale or "", set())
+    # A language needs its own categories, minus the ones it never selects. `other` is the
+    # one form every CLDR language has, so it is always required; Japanese and Chinese then
+    # require `other` alone rather than one/other.
+    required = (BASE_QUANTITIES | PLURAL_QUANTITIES.get(locale or "", set())) - (
+        PLURAL_IRRELEVANT.get(locale or "", set())
+    )
+    required.add("other")
     for name in sorted(default_plurals):
         if name not in plurals:
             problems.append(f"{locale}: missing plurals '{name}'")
@@ -139,6 +164,12 @@ def check_locale(path: Path, defaults, default_plurals, untranslatable) -> list[
             problems.append(
                 f"{locale}: plurals '{name}' is missing {', '.join(sorted(missing))} "
                 f"(the language needs {', '.join(sorted(required))})"
+            )
+        irrelevant = PLURAL_IRRELEVANT.get(locale or "", set()) & quantities
+        if irrelevant:
+            problems.append(
+                f"{locale}: plurals '{name}' declares {', '.join(sorted(irrelevant))}, "
+                f"which the language does not select"
             )
         for quantity, text in plurals[name].items():
             default_text = default_plurals[name].get(quantity) or next(

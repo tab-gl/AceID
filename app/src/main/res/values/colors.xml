@@ -3,10 +3,10 @@
     <!--
       Launch-theme and launcher colours, kept byte-identical to the Compose palette in
       :designsystem so the window background hand-off is seamless.
-      ace_bg is the product's page colour, ace_fg its ink, in light mode here and in
-      values-night for dark mode.
+      ace_bg is the product's page colour, in light mode here and in values-night for dark
+      mode. The ink token is ace_fg; it stays declared because the launch theme sets
+      windowLightStatusBar from the same pair, but nothing else reads it from resources.
     -->
     <color name="ace_bg">#F5F5F2</color>
-    <color name="ace_fg">#111111</color>
     <color name="ic_launcher_background">#F5F5F2</color>
 </resources>

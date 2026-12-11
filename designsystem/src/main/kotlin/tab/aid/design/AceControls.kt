@@ -418,8 +418,10 @@ fun AceSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    description: String? = null,
+    // `modifier` is the first optional parameter by convention: a caller that only wants to
+    // size or position the row should never have to name the argument to the left of it.
     modifier: Modifier = Modifier,
+    description: String? = null,
     enabled: Boolean = true,
 ) {
     val palette = AceTheme.palette

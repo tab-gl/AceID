@@ -2,7 +2,6 @@
 <resources>
     <!-- App identity. Also referenced from the manifest and the launch screen. -->
     <string name="app_name">Ace ID</string>
-    <string name="app_description">Your Ace ID account, on Android.</string>
 
     <!--
       Strings are added one screen at a time, keyed by the screen that owns them
@@ -98,8 +97,6 @@
     <string name="home_apps_empty_body">Applications you allow to sign in with your Ace ID will appear here, with the access you granted.</string>
     <string name="home_apps_no_scopes">No scopes granted</string>
     <string name="home_apps_manage">Manage applications</string>
-    <!-- %1$d is the number of connected applications. -->
-    <string name="home_apps_all">All %1$d applications</string>
     <string name="home_try_again">Try again</string>
     <string name="action_retry_short">Retry</string>
     <string name="home_checking">Checking Ace ID…</string>
@@ -194,6 +191,12 @@
     <string name="apps_search_label">Search</string>
     <string name="apps_search_placeholder">Filter by name, client or scope</string>
     <string name="apps_refresh">Refresh</string>
+    <!-- The row that opens the full list. A counted noun, so it needs plural forms: "All 1
+         applications" is the kind of thing that ships when it is a plain string. -->
+    <plurals name="home_apps_all">
+        <item quantity="one">All %1$d application</item>
+        <item quantity="other">All %1$d applications</item>
+    </plurals>
     <string name="apps_loading">Loading</string>
     <!-- %1$d is the number of connected applications. -->
     <plurals name="apps_count">

@@ -203,8 +203,8 @@ fun AceSkeleton(
 /** A card-shaped skeleton with a few text lines, for a list that is still loading. */
 @Composable
 fun AceListSkeleton(
-    rows: Int = 5,
     modifier: Modifier = Modifier,
+    rows: Int = 5,
     showLeading: Boolean = true,
 ) {
     AceCard(modifier = modifier.fillMaxWidth(), contentPadding = AceTheme.spacing.cardPadding) {

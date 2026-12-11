@@ -13,7 +13,6 @@ width （） as is conventional in Japanese UI text.
 
 STRINGS = {
     "app_name": "Ace ID",
-    "app_description": "あなたの Ace ID アカウントを Android で。",
     "biometric_prompt_title": "Ace ID のロックを解除",
     "biometric_locked": "ロック中",
     "biometric_title": "Ace ID のロックを解除",
@@ -77,7 +76,6 @@ STRINGS = {
     "home_apps_empty_body": "Ace ID でのサインインを許可したアプリが、付与したアクセス権とともにここに表示されます。",
     "home_apps_no_scopes": "権限は付与されていません",
     "home_apps_manage": "アプリを管理",
-    "home_apps_all": "%1$d 件のアプリすべて",
     "home_try_again": "再試行",
     "action_retry_short": "再試行",
     "home_checking": "Ace ID を確認しています…",
@@ -236,31 +234,30 @@ STRINGS = {
     "event_redirect_rejected": "ブラウザから、Ace ID が受け付けられないサインイン応答が返されました。もう一度サインインしてみてください。",
 }
 
-# Japanese has one plural category. Both forms are written so that whichever the platform
-# selects reads correctly; the number is placed before a counter with no space.
+# Japanese has exactly one plural category (`other`). Declaring `one` next to it is not
+# harmless: the platform never selects it, so it is dead weight that a reader mistakes for a
+# deliberate singular, and lint reports it as an unused quantity. Only `other` is written,
+# and the number sits before a counter with no space.
 PLURALS = {
+    "home_apps_all": {
+        "other": "%1$d 件のアプリすべて",
+    },
     "home_checked_minutes": {
-        "one": "%1$d 分前に確認",
         "other": "%1$d 分前に確認",
     },
     "apps_count": {
-        "one": "%1$d 件のアプリ",
         "other": "%1$d 件のアプリ",
     },
     "security_device_last_seen_minutes": {
-        "one": "%1$d 分前に確認",
         "other": "%1$d 分前に確認",
     },
     "security_device_last_seen_hours": {
-        "one": "%1$d 時間前に確認",
         "other": "%1$d 時間前に確認",
     },
     "security_device_last_seen_days": {
-        "one": "%1$d 日前に確認",
         "other": "%1$d 日前に確認",
     },
     "identity_claim_count": {
-        "one": "%1$d 件のクレーム",
         "other": "%1$d 件のクレーム",
     },
 }

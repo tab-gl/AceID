@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark mode: the product's dark page colour and ink. -->
+    <!-- Dark mode: the product's dark page colour and launcher background. -->
     <color name="ace_bg">#121210</color>
-    <color name="ace_fg">#F3F3EE</color>
     <color name="ic_launcher_background">#121210</color>
 </resources>

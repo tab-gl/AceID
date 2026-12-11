@@ -1,7 +1,7 @@
 package tab.aid.data
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -142,7 +142,10 @@ class AceIdSdkSessionRepository(
         runCatching { sdk.hasPendingAuthorization(appContext) }.getOrDefault(false)
 
     override suspend fun handleRedirect(uri: String): SessionStatus = withContext(Dispatchers.IO) {
-        val parsed = runCatching { Uri.parse(uri) }.getOrNull()
+        // String.toUri() is the KTX spelling of Uri.parse() with the same null contract, and
+        // it moves the platform call behind the KTX androidx.core dependency the module
+        // already ships (so lint stops asking, and the call site reads as Kotlin).
+        val parsed = runCatching { uri.toUri() }.getOrNull()
             ?: throw AceFailure.Unknown("That sign-in response couldn't be read.")
         try {
             val session: AidSession = sdk.handleCallbackAsync(appContext, parsed)

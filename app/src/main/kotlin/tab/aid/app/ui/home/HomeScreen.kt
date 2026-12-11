@@ -414,7 +414,13 @@ private fun ApplicationsSection(
             AceDivider()
             AceListRow(
                 title = if (applications.size > 3) {
-                    stringResource(R.string.home_apps_all, applications.size)
+                    // A counted noun goes through the plural table, not a %1$d string: the
+                    // wording of "1 application" is language-specific, not string-specific.
+                    pluralStringResource(
+                        R.plurals.home_apps_all,
+                        applications.size,
+                        applications.size,
+                    )
                 } else {
                     stringResource(R.string.home_apps_manage)
                 },

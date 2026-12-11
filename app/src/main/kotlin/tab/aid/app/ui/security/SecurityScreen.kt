@@ -57,14 +57,14 @@ import tab.aid.design.AceTypeScale
 @Composable
 fun SecurityScreen(
     state: SecurityViewModel.UiState,
-    /** Converts a device's timestamp into an age in minutes; supplied by the view model. */
-    lastSeenAgeMinutes: (String?) -> Long? = { null },
     issuer: String,
     onRefresh: () -> Unit,
     onOpenIdentityWeb: () -> Unit,
     onReauthenticate: () -> Unit,
-    reauthenticating: Boolean = false,
     modifier: Modifier = Modifier,
+    /** Converts a device's timestamp into an age in minutes; supplied by the view model. */
+    lastSeenAgeMinutes: (String?) -> Long? = { null },
+    reauthenticating: Boolean = false,
 ) {
     val palette = AceTheme.palette
     Column(
