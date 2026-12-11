@@ -85,7 +85,7 @@ Four Gradle modules, one direction of dependency (`app → data → domain`, `ap
 | ViewModel tests (loading/success/error/retry, auth states) | `:app` `src/test` |
 | Compose UI tests (design system + screens, accessibility descriptions) | `:designsystem`, `:app` via Robolectric |
 | Authentication-flow tests (pending callback, expired session, refresh failure, sign-out) | `:app` |
-| Lint + build | `./gradlew lintDebug assembleDebug` (CI) |
-| Live issuer integration | `:data` `LiveIssuerTest` (opt-in, skipped without `ACE_ID_LIVE_TESTS=1`) |
+| Lint + build | `./gradlew :app:lintDebug :data:lintDebug :designsystem:lintDebug :domain:lint assembleDebug assembleRelease` (CI; `:domain` needs `com.android.lint` to be analyzed at all) |
+| Live issuer integration | `:data` `LiveIssuerTest`, opt-in with `ACE_ID_LIVE_TESTS=1`; the CI job fails on a skip rather than passing |
 
-Checks that cannot run in this sandbox (no JDK, no Android SDK, egress restricted to the npm/PyPI/GitHub hosts) are listed in `docs/build.md` § Verification, together with the exact commands to reproduce them.
+What runs where — and the checks that still need a device — is in `docs/build.md` § Verification, with the exact commands.

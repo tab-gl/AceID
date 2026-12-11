@@ -118,19 +118,40 @@ ACE_ID_LIVE_TESTS=1 ./gradlew :data:testDebugUnitTest --tests "*LiveIssuerTest"
 
 ## 5. Verification record for this change
 
-This build was produced in a sandbox with **no JDK, no Android SDK and egress
-limited to the npm, PyPI and GitHub hosts**. Consequently:
+The sandbox that produced the source has **no JDK, no Android SDK and egress limited to the
+npm, PyPI and GitHub hosts**, so nothing below can be compiled there. Everything below is
+therefore verified by GitHub Actions (`.github/workflows/android.yml`), which runs the same
+commands on a JDK 17 runner with the Android SDK, and the results are the run logs, not a
+local claim.
 
-| Check | Status | How to reproduce |
+| Check | Status | Command |
 | --- | --- | --- |
-| Domain, data, ViewModel and Compose tests | **Not executed here** — requires JDK 17 + Android SDK | `./gradlew testDebugUnitTest` |
-| Android Lint | **Not executed here** — same reason | `./gradlew lintDebug` |
-| `assembleDebug` / `assembleRelease` | **Not executed here** — same reason | `./gradlew assembleDebug assembleRelease` |
-| Instrumented test | **Not executed here** — needs a device/emulator | `./gradlew connectedDebugAndroidTest` |
-| Live issuer discovery and health | **Not executed here** — `identity.ace-base.cc` is outside the sandbox egress allow-list | `ACE_ID_LIVE_TESTS=1 ./gradlew :data:testDebugUnitTest --tests "*LiveIssuerTest"` |
-| Static lane (`verify-build.sh --static`, `check-kotlin.py`, `check-fonts.py`) | **Executed and passing** | `./tools/verify-build.sh --static` |
-| SDK artifact download/verify | **Not executed here** — release asset host is outside the sandbox allow-list (the script was run and fails cleanly with a retry diagnostic) | `./tools/fetch-ace-id-sdk.sh` |
-| Gradle wrapper bootstraps | **Partially** — the wrapper scripts and jar are committed and the jar's contents/manifest were verified, but `./gradlew` cannot start without a JVM | `./gradlew --version` |
+| Static lane (`verify-build.sh --static`: Kotlin structure, reference checks, resources, translations, fonts, secrets) | **Executed and passing** — locally and in CI | `./tools/verify-build.sh --static` |
+| SDK artifact download/verify | **Executed and passing in CI** — not reachable from the authoring sandbox | `./tools/fetch-ace-id-sdk.sh` |
+| Domain, data, ViewModel and Compose tests | **Executed and passing in CI** | `./gradlew testDebugUnitTest` |
+| Android Lint, all four modules | **Executed and passing in CI**, zero errors | `./gradlew :app:lintDebug :data:lintDebug :designsystem:lintDebug :domain:lint` |
+| `assembleDebug` (APK uploaded as an artifact) | **Executed and passing in CI** | `./gradlew assembleDebug` |
+| `assembleRelease` (R8 minified, unsigned) | **Executed and passing in CI** | `./gradlew assembleRelease` |
+| Live issuer discovery and health | **Executed and passing in CI** — see the note below | `ACE_ID_LIVE_TESTS=1 ./gradlew :data:testDebugUnitTest --tests "*LiveIssuerTest"` |
+| Instrumented test on a device | **Not run anywhere yet** — needs hardware or an emulator, which no runner in this repository provides | `./gradlew connectedDebugAndroidTest` |
+| Manual OAuth sign-in, refresh, logout and cross-instance revocation on a device | **Not run** — needs the identity service and a device | see the checklist in `docs/oauth-lifecycle.md` |
+
+Three things about that table are deliberate:
+
+- **`:domain` is linted.** It is a plain JVM module, so `./gradlew lintDebug` alone reports it
+  as an external dependency and skips it. It applies `com.android.lint` and CI names
+  `:domain:lint` explicitly; `tools/check-release-config.py` fails if a module in
+  `settings.gradle.kts` is missing from the workflow's lint step.
+- **The live job cannot pass on a skip.** Both `LiveIssuerTest` cases are gated with
+  `assumeTrue(ACE_ID_LIVE_TESTS == "1")`, and JUnit records a failed assumption as a *skipped*
+  case while Gradle still exits 0. The job runs
+  `tools/report-failing-tests.py --require-no-skips` afterwards, which fails on any skip and on
+  an empty report ("0 tests matched" is also success to Gradle). A green live job therefore
+  means the OIDC document and the public health route were actually fetched, and the report
+  says so: `2 test case(s) ran, none skipped`.
+- **The instrumented test and the on-device OAuth checks are the remaining gap.** `CI passes`
+  is not the same as `works on a phone`; those two rows need a device and are listed as not
+  run rather than implied by the green build.
 
 What *was* verified in the sandbox:
 
@@ -285,15 +306,14 @@ fact. It cannot be settled from this sandbox — the issuer's discovery endpoint
 not answer this egress list — so it must be confirmed against the server, or by one
 real sign-in from a device build. Configuration is not registration.
 
-Also, `github.com/tab-gl/aid-sdk`'s release assets are not reachable from
-this egress allow-list, so `tools/fetch-ace-id-sdk.sh` fails with
-`SSL_ERROR_SYSCALL` and nothing has been compiled or executed. The verification
-above is static (parsing, resource cross-checks, token assertions that run under
-Gradle in CI), not a green build. Every claim in these docs is limited to that.
+`github.com/tab-gl/aid-sdk`'s release assets are also unreachable from that
+allow-list, so `tools/fetch-ace-id-sdk.sh` fails there with `SSL_ERROR_SYSCALL`.
+Nothing in this sandbox compiles; the claims above rest on CI.
 
-CI (`.github/workflows/android.yml`) runs the full matrix — tests, Compose UI
-tests, lint, debug and release assembly — on every pull request, plus a scheduled
-live-issuer job.
+CI (`.github/workflows/android.yml`) runs the full matrix on every pull request — the static
+lane, unit tests, Compose/Robolectric screen tests, lint across all four modules, and both
+`assembleDebug` and `assembleRelease` — and the live-issuer job on a schedule or manual
+dispatch. It is green: see §5 for what that does and does not cover.
 
 ## 6. Architecture decisions worth knowing
 
