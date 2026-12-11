@@ -188,6 +188,9 @@ class DesignSystemTest {
                     onValueChange = {},
                     label = "Email",
                     error = "Enter a complete email address",
+                    // The announced form is passed in: :designsystem has no resources, so a
+                    // literal "Error: $error" here would be English on every locale.
+                    errorAnnouncement = "Error: Enter a complete email address",
                 )
             }
         }

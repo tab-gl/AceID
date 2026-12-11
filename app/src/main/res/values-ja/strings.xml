@@ -74,6 +74,7 @@
     <string name="home_apps_all">%1$d 件のアプリすべて</string>
     <string name="home_try_again">再試行</string>
     <string name="action_retry_short">再試行</string>
+    <string name="field_error_announcement">エラー: %1$s</string>
     <string name="home_checking">Ace ID を確認しています…</string>
     <string name="home_not_checked_yet">まだ確認していません</string>
     <string name="home_checked_just_now">たった今確認しました</string>
