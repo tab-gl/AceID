@@ -4,7 +4,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.CompletableDeferred
@@ -43,6 +45,20 @@ class AppViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    /**
+     * The messages the flow replays to the *next* collector.
+     *
+     * This is the contract AppViewModel documents: replay = 1 exists so a message emitted
+     * while the Activity is being recreated reaches whoever collects next. The tests used
+     * to start a collector in backgroundScope and then assert on what it had seen — but
+     * under StandardTestDispatcher that collector had not run yet, so the list was empty
+     * even though the emission was in the replay cache (a diagnostic printed
+     * `replayProbe=[RedirectRejected]` while `received=[]`). Collecting directly asserts the
+     * thing the app relies on instead of a race with the scheduler.
+     */
+    private suspend fun replayed(viewModel: AppViewModel, count: Int = 1): List<AppViewModel.AppEvent> =
+        withTimeoutOrNull(1_000) { viewModel.messages.take(count).toList() }.orEmpty()
 
     @Test
     fun launchRestoresAnExistingSession() = runTest(dispatcher) {
@@ -270,20 +286,11 @@ class AppViewModelTest {
 
         viewModel.notifySessionEnded()
 
-        val received = mutableListOf<AppViewModel.AppEvent>()
-        val job = backgroundScope.launch { viewModel.messages.collect { received += it } }
-        advanceUntilIdle()
-        job.cancel()
-
         // The event names the kind; the wording is resolved by the screen, so a test of
         // the view model asserts what it actually decides rather than English copy.
-        // TEMP DIAGNOSTIC: did the emission survive, or did the collector miss a replayed one?
-        val probe = mutableListOf<AppViewModel.AppEvent>()
-        viewModel.messages.take(1).collect { probe += it }
         assertEquals(
-            "received=$received replayProbe=$probe",
             listOf(AppViewModel.AppEvent.Failed(FailureKind.SessionExpired)),
-            received,
+            replayed(viewModel),
         )
     }
 
@@ -297,22 +304,10 @@ class AppViewModelTest {
         val viewModel = AppViewModel(sessions)
         advanceUntilIdle()
 
-        val received = mutableListOf<AppViewModel.AppEvent>()
-        val job = backgroundScope.launch { viewModel.messages.collect { received += it } }
-        advanceUntilIdle()
-
         viewModel.handleRedirect("tab.aid.app:/oauth/callback?code=abc&state=xyz")
         advanceUntilIdle()
-        job.cancel()
 
-        // TEMP DIAGNOSTIC: the collector saw nothing; print what the flow actually held.
-        val probe = mutableListOf<AppViewModel.AppEvent>()
-        viewModel.messages.take(1).collect { probe += it }
-        assertEquals(
-            "received=$received replayProbe=$probe state=${viewModel.state.value}",
-            listOf(AppViewModel.AppEvent.RedirectRejected),
-            received,
-        )
+        assertEquals(listOf(AppViewModel.AppEvent.RedirectRejected), replayed(viewModel))
     }
 
     @Test
@@ -325,17 +320,12 @@ class AppViewModelTest {
         val viewModel = AppViewModel(sessions)
         advanceUntilIdle()
 
-        val received = mutableListOf<AppViewModel.AppEvent>()
-        val job = backgroundScope.launch { viewModel.messages.collect { received += it } }
-        advanceUntilIdle()
-
         viewModel.handleRedirect("tab.aid.app:/oauth/callback?code=abc&state=xyz")
         advanceUntilIdle()
-        job.cancel()
 
         assertEquals(
             listOf(AppViewModel.AppEvent.Message("Set ACE_ID_CLIENT_ID for this build type.")),
-            received,
+            replayed(viewModel),
         )
     }
 
@@ -346,12 +336,7 @@ class AppViewModelTest {
         viewModel.notifySessionEnded()
         viewModel.clearMessage()
 
-        val received = mutableListOf<AppViewModel.AppEvent>()
-        val job = backgroundScope.launch { viewModel.messages.collect { received += it } }
-        advanceUntilIdle()
-        job.cancel()
-
-        assertEquals(emptyList<AppViewModel.AppEvent>(), received)
+        assertEquals(emptyList<AppViewModel.AppEvent>(), replayed(viewModel))
     }
 
     @Test

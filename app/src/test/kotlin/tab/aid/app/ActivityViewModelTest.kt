@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -200,6 +201,11 @@ class ActivityViewModelTest {
         accounts.activityResult = { _, _, _ -> ActivityPage(entries = emptyList(), nextCursor = null) }
 
         viewModel.refresh()
+        // runCurrent() lets refresh() start and set its flag, but not finish: the point
+        // below is the *mid-flight* state, and refresh() sets `refreshing` inside its
+        // coroutine, so reading it before the dispatcher runs sees false. The old test
+        // asserted a state no caller can observe rather than the state the user sees.
+        runCurrent()
         // Mid-flight the list must still be there; a pull-to-refresh that blanks the
         // screen looks like data loss on a slow connection.
         assertEquals(TestAccounts.activity.size, viewModel.state.value.entries.size)
@@ -219,6 +225,9 @@ class ActivityViewModelTest {
         advanceUntilIdle()
 
         viewModel.refresh()
+        // The guard is "a second pull while refreshing is ignored", so the second pull has
+        // to happen while the first is in flight — otherwise it is simply a second refresh.
+        runCurrent()
         viewModel.refresh()
         advanceUntilIdle()
 
