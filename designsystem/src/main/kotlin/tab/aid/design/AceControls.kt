@@ -385,18 +385,18 @@ fun AceTextField(
             }
         }
         if (error != null) {
-            // mergeDescendants so the description actually replaces the node's text: the
-            // accessibility contract is "announces itself as an error", and a content
-            // description on an unmerged node sits beside the raw text rather than being
-            // what a reader hears. The test asserts the announced form, which is why this
-            // showed up as a failure rather than as a passing test of the wrong thing.
+            // The announced form is the contentDescription: the visible text stays the
+            // message itself, while a screen reader hears "Error: …" so the state is not
+            // lost. Merging descendants would not help — merging concatenates the text
+            // property and leaves contentDescription beside it, so the two never become
+            // one string.
             Text(
                 text = error,
                 style = AceTypeScale.Small,
                 color = palette.danger,
                 modifier = Modifier
                     .padding(top = 6.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "Error: $error" },
+                    .semantics { contentDescription = "Error: $error" },
             )
         }
     }

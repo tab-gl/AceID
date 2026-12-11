@@ -185,11 +185,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(platform(libs.compose.bom))
-    // Explicit: `val state by …collectAsStateWithLifecycle()` needs the State delegate
-    // from compose-runtime. It arrives transitively, but transitively is not the same as
-    // being on the compile classpath — without this, MainActivity fails with "Type
-    // 'State<...>' has no method 'getValue', so it cannot serve as a delegate".
-    implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)

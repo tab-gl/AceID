@@ -214,6 +214,20 @@ def gradle_script_problems() -> list[str]:
                     "group+version — Gradle rejects it and the build cannot configure"
                 )
 
+    # okhttp and mockwebserver share a group and a binary contract: MockWebServer from one
+    # line against OkHttp from another fails at *test runtime* with NoClassDefFoundError,
+    # after everything has compiled and the test has started. That is a slow, misleading
+    # failure, so the two versions are required to match here.
+    if catalog.exists():
+        versions = dict(re.findall(r'^(\w+)\s*=\s*"([^"]+)"', catalog.read_text(), re.MULTILINE))
+        if versions.get("okhttp") and versions.get("mockwebserver") \
+                and versions["okhttp"] != versions["mockwebserver"]:
+            problems.append(
+                f"gradle/libs.versions.toml: okhttp ({versions['okhttp']}) and mockwebserver "
+                f"({versions['mockwebserver']}) must be the same version — a mismatch fails at "
+                "test runtime with NoClassDefFoundError, not at compile time"
+            )
+
     # The SDK is an AAR resolved from a flatDir repository; a bare coordinate asks for a
     # .jar that does not exist, and the failure names the coordinate rather than the type.
     for build in ROOT.glob("*/build.gradle.kts"):

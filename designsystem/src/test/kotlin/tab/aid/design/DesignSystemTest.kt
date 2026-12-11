@@ -192,7 +192,14 @@ class DesignSystemTest {
             }
         }
         compose.onNodeWithText("Email").assertIsDisplayed()
-        compose.onNodeWithText("Error: Enter a complete email address").assertIsDisplayed()
+        // The error is announced through contentDescription, not through the text property:
+        // the visible node keeps the message as text, and a screen reader hears the
+        // "Error: …" form. onNodeWithText only reads the text property, so asserting the
+        // announced string there could never match — this test has not been able to run
+        // until the module compiled.
+        compose.onNodeWithContentDescription("Error: Enter a complete email address")
+            .assertIsDisplayed()
+        compose.onNodeWithText("Enter a complete email address").assertIsDisplayed()
     }
 
     @Test
