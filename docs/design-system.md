@@ -160,7 +160,7 @@ Two families, both bundled:
 | Editorial headings | **Instrument Serif** | `/fonts/InstrumentSerif-Regular.woff2` | 400 only |
 
 Binary sources: the Fontsource OFL releases of both families, converted from WOFF2 to
-TTF. Licences ship in `designsystem/src/main/res/font/FIGTREE-OFL.txt` and
+TTF. Licences ship in `designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt` and
 `INSTRUMENT-SERIF-OFL.txt`, and are recorded in `THIRD-PARTY-NOTICES.md`.
 
 ### Scale, measured from the sign-in page
@@ -338,7 +338,8 @@ designsystem/src/main/kotlin/tab/aid/design/
 
 designsystem/src/main/res/
   drawable/ic_ace_*.xml        the product's icon pack (+ ic_ace_mark, ic_ace_lockup)
-  font/*.ttf + OFL.txt         Figtree and Instrument Serif under OFL 1.1
+  font/*.ttf                   Figtree and Instrument Serif under OFL 1.1
+  assets/font-licences/*.txt   their OFL 1.1 texts
   values/attrs.xml             currentColor, so the vector pack can be tinted
 ```
 

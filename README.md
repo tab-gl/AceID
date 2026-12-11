@@ -95,7 +95,8 @@ gradle/         Version catalog + wrapper
 
 Application code is part of The Ace Base's Ace ID product. Bundled third-party
 assets keep their own licences — see
-[designsystem/src/main/res/font/OFL.txt](designsystem/src/main/res/font/FIGTREE-OFL.txt)
+[designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt]
+(designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt)
 (Figtree, Instrument Serif — SIL OFL 1.1) and
 [docs/design-system.md § Icon licence](docs/design-system.md#icon-licence)
 (Ace ID icon pack — first-party artwork).

@@ -11,7 +11,7 @@ Project Authors · **SIL Open Font License 1.1**.
 Bundled at weights 400/500/600/700/800 in `designsystem/src/main/res/font/`, as
 TTF converted from the Fontsource WOFF2 distribution. The full licence text ships
 with the binaries at
-`designsystem/src/main/res/font/FIGTREE-OFL.txt`.
+`designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt`.
 
 ## Instrument Serif
 
@@ -19,7 +19,7 @@ Upstream: <https://github.com/Instrument/instrument-serif> · Copyright 2022 The
 Instrument Serif Project Authors · **SIL Open Font License 1.1**.
 
 Bundled regular and italic in `designsystem/src/main/res/font/`. Full licence at
-`designsystem/src/main/res/font/INSTRUMENT-SERIF-OFL.txt`.
+`designsystem/src/main/assets/font-licences/INSTRUMENT-SERIF-OFL.txt`.
 
 ## Ace ID icon pack
 

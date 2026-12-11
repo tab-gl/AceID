@@ -33,6 +33,12 @@ EXPECTED = {
 
 LICENCES = ("FIGTREE-OFL.txt", "INSTRUMENT-SERIF-OFL.txt")
 
+# The licence texts live in assets/, not res/font/: AAPT rejects any file under res/ that
+# is not a recognised resource type, and a .txt licence there fails the build outright
+# ("The file name must end with .xml, .ttf, .ttc or .otf"). assets/ ships them in the APK
+# unprocessed, which is also what a licence notice needs.
+LICENCE_DIR = Path(__file__).resolve().parent.parent / "designsystem/src/main/assets/font-licences"
+
 
 def table_dir(data: bytes) -> dict[str, tuple[int, int]]:
     if data[:4] not in (b"\x00\x01\x00\x00", b"OTTO", b"true", b"ttcf"):
@@ -119,8 +125,15 @@ def main() -> int:
         problems.extend(check_file(path, family, subfamily, expected_weight))
 
     for licence in LICENCES:
-        if not (FONT_DIR / licence).is_file():
+        if not (LICENCE_DIR / licence).is_file():
             problems.append(f"{licence}: licence text missing; the fonts are OFL 1.1")
+
+    for path in FONT_DIR.iterdir():
+        if path.is_file() and path.suffix.lower() not in (".ttf", ".otf", ".ttc", ".xml"):
+            problems.append(
+                f"{path.name}: res/font/ may only contain fonts and font XML; "
+                "AAPT fails the build on any other file type"
+            )
 
     if problems:
         print("Font check failed:", file=sys.stderr)
