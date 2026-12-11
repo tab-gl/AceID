@@ -22,18 +22,33 @@ class AccountTest {
         assertEquals("A", Account("s", null, null, null, null).copy(subject = "s").initials.first().toString())
     }
 
+    // The type is ConnectedApp now — these are grants, not registrations — and the
+    // fallback chain is clientName -> clientId -> grantId. The old assertion expected the
+    // literal "(unnamed)", which the type never produced: it fell back to the identifier
+    // instead, which is more useful than a placeholder and is what the UI relies on.
+    private fun app(
+        clientName: String = "Northstar",
+        clientId: String = "client-123",
+        grantId: String = "grant-1",
+    ) = ConnectedApp(
+        grantId = grantId,
+        clientId = clientId,
+        clientName = clientName,
+        clientUri = null,
+        scopes = emptyList(),
+        expiresAt = null,
+    )
+
     @Test
-    fun applicationNameFallsBackForUnnamedRecords() {
-        assertEquals("(unnamed)", AceApplication("id", "   ", null, null).displayName)
-        assertEquals("Northstar", AceApplication("id", "Northstar", null, null).displayName)
+    fun aBlankNameFallsBackToTheIdentifierRatherThanAPlaceholder() {
+        assertEquals("client-123", app(clientName = "   ").displayName)
+        assertEquals("grant-1", app(clientName = "   ", clientId = "  ").displayName)
+        assertEquals("Northstar", app().displayName)
     }
 
     @Test
     fun theClientIdIsTheIdentifierToShowWhenPresent() {
-        val withClient = AceApplication("id", "Northstar", null, null, clientId = "client-123")
-        assertEquals("client-123", withClient.primaryIdentifier)
-
-        val withoutClient = AceApplication("id", "Northstar", null, null, clientId = "  ")
-        assertEquals("id", withoutClient.primaryIdentifier)
+        assertEquals("client-123", app().primaryIdentifier)
+        assertEquals("grant-1", app(clientId = "  ").primaryIdentifier)
     }
 }

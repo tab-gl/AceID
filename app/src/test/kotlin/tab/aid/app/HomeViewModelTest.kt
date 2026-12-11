@@ -16,10 +16,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import tab.aid.app.ui.home.HomeViewModel
-import tab.aid.core.ConnectedApp
 import tab.aid.core.AceFailure
+import tab.aid.core.ConnectedApp
 import tab.aid.core.FailureKind
 import tab.aid.core.ServiceHealth
+import tab.aid.core.ServiceStatus
 import tab.aid.core.SessionStatus
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -130,7 +131,7 @@ class HomeViewModelTest {
 
     @Test
     fun anEmptyApplicationListIsASuccessfulState() = runTest(dispatcher) {
-        val accounts = FakeAccountRepository().apply { applicationsResult = { emptyList<AceApplication>() } }
+        val accounts = FakeAccountRepository().apply { applicationsResult = { emptyList<ConnectedApp>() } }
         val viewModel = viewModel(accounts)
         advanceUntilIdle()
 

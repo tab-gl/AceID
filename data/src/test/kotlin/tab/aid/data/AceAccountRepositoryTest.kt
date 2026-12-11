@@ -1,8 +1,8 @@
 package tab.aid.data
 
 import kotlinx.coroutines.test.runTest
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +33,7 @@ class AceAccountRepositoryTest {
 
     @After
     fun tearDown() {
-        server.shutdown()
+        server.close()
     }
 
     private fun repository(token: String = "access-token", delays: List<Long> = emptyList()) =
@@ -46,21 +46,23 @@ class AceAccountRepositoryTest {
     @Test
     fun meSendsBearerTokenAndProjectsClaims() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            MockResponse.Builder().code(200).body(
                 """
                 {"sub":"user-1","name":"Yash Sharma","email":"yash@example.test",
                  "preferred_username":"yash","picture":"https://cdn.example.test/a.png",
                  "email_verified":true,"zoneinfo":"Asia/Kolkata"}
                 """.trimIndent(),
-            ),
+            ).build(),
         )
 
         val account = repository().me()
 
         val recorded = server.takeRequest()
-        assertEquals("/me", recorded.path)
-        assertEquals("Bearer access-token", recorded.getHeader("Authorization"))
-        assertEquals("application/json", recorded.getHeader("Accept"))
+        // The documented route is GET /api/me; every other path assertion in this file
+        // already uses the /api prefix. This one was left on the older web-style path.
+        assertEquals("/api/me", recorded.target)
+        assertEquals("Bearer access-token", recorded.headers["Authorization"])
+        assertEquals("application/json", recorded.headers["Accept"])
         assertEquals("user-1", account.subject)
         assertEquals("Yash Sharma", account.displayName)
         assertEquals("yash", account.username)
@@ -70,7 +72,7 @@ class AceAccountRepositoryTest {
 
     @Test
     fun meWithoutSubjectStillReturnsAnAccountForTheUiToHandle() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"name":"Only a name"}"""))
+        server.enqueue(MockResponse.Builder().code(200).body("""{"name":"Only a name"}""").build())
         val account = repository().me()
         assertEquals("", account.subject)
         assertEquals("Only a name", account.displayName)
@@ -81,7 +83,7 @@ class AceAccountRepositoryTest {
         // GET /api/me/connected-apps -> { "connectedApps": [...] } with grantId, clientId,
         // clientName, clientUri, scopes, expiresAt (docs/backend-integration.md).
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            MockResponse.Builder().code(200).body(
                 """
                 {"connectedApps":[
                   {"grantId":"grant-1","clientId":"northstar-client","clientName":"Northstar",
@@ -92,7 +94,7 @@ class AceAccountRepositoryTest {
                   {"clientName":"no client id at all"}
                 ]}
                 """.trimIndent(),
-            ),
+            ).build(),
         )
 
         val apps = repository().connectedApps()
@@ -114,14 +116,14 @@ class AceAccountRepositoryTest {
 
     @Test
     fun noConnectedAppsIsAValidAnswer() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"connectedApps":[]}"""))
+        server.enqueue(MockResponse.Builder().code(200).body("""{"connectedApps":[]}""").build())
         assertTrue(repository().connectedApps().isEmpty())
     }
 
     @Test
     fun devicesComeFromTheDocumentedEnvelope() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            MockResponse.Builder().code(200).body(
                 """
                 {"devices":[
                   {"id":"dev-1","name":"Yash's Pixel","platform":"android","current":true,
@@ -130,7 +132,7 @@ class AceAccountRepositoryTest {
                   {"name":"no identifier"}
                 ]}
                 """.trimIndent(),
-            ),
+            ).build(),
         )
 
         val devices = repository().devices()
@@ -148,7 +150,7 @@ class AceAccountRepositoryTest {
     @Test
     fun unauthorisedBecomesSessionExpiredNotAnUnknownError() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(401).setBody("""{"error":"invalid_token"}"""),
+            MockResponse.Builder().code(401).body("""{"error":"invalid_token"}""").build(),
         )
         val failure = runCatching { repository().me() }.exceptionOrNull()
         assertTrue(failure is AceFailure.SessionExpired)
@@ -156,14 +158,14 @@ class AceAccountRepositoryTest {
 
     @Test
     fun forbiddenBecomesNotPermitted() = runTest {
-        server.enqueue(MockResponse().setResponseCode(403))
+        server.enqueue(MockResponse.Builder().code(403).build())
         val failure = runCatching { repository().connectedApps() }.exceptionOrNull()
         assertTrue(failure is AceFailure.NotPermitted)
     }
 
     @Test
     fun clientErrorKeepsTheDeveloperMessage() = runTest {
-        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"Malformed request body"}"""))
+        server.enqueue(MockResponse.Builder().code(400).body("""{"error":"Malformed request body"}""").build())
         val failure = runCatching { repository().connectedApps() }.exceptionOrNull()
         assertEquals("Malformed request body", failure?.message)
     }
@@ -171,7 +173,7 @@ class AceAccountRepositoryTest {
     @Test
     fun serverErrorIsRetriedThenReportedWithoutTheBody() = runTest {
         repeat(2) {
-            server.enqueue(MockResponse().setResponseCode(503).setBody("upstream connect error 10.0.0.4"))
+            server.enqueue(MockResponse.Builder().code(503).body("upstream connect error 10.0.0.4").build())
         }
 
         val failure = runCatching {
@@ -187,8 +189,8 @@ class AceAccountRepositoryTest {
 
     @Test
     fun transientServerErrorRecoversOnRetry() = runTest {
-        server.enqueue(MockResponse().setResponseCode(503))
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"sub":"user-1"}"""))
+        server.enqueue(MockResponse.Builder().code(503).build())
+        server.enqueue(MockResponse.Builder().code(200).body("""{"sub":"user-1"}""").build())
 
         val account = repository(delays = listOf(1L, 1L)).me()
 
@@ -199,9 +201,12 @@ class AceAccountRepositoryTest {
     @Test
     fun rateLimitIsRetriedAfterTheServerAsks() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(429).setHeader("Retry-After", "0"),
+            MockResponse.Builder().code(429).addHeader("Retry-After", "0").build(),
         )
-        server.enqueue(MockResponse().setResponseCode(200).setBody("[]"))
+        // The documented envelope is an object with a connectedApps array, not a bare
+        // array. A bare "[]" fails to decode, which surfaces as a read failure rather
+        // than as an empty list, and that looked like a retry bug.
+        server.enqueue(MockResponse.Builder().code(200).body("""{"connectedApps":[]}""").build())
 
         val apps = repository(delays = listOf(1L, 1L)).connectedApps()
 
@@ -217,13 +222,13 @@ class AceAccountRepositoryTest {
             tokenProvider = { current.also { current = "fresh" } },
             retryDelaysMillis = listOf(1L),
         )
-        server.enqueue(MockResponse().setResponseCode(503))
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"sub":"u"}"""))
+        server.enqueue(MockResponse.Builder().code(503).build())
+        server.enqueue(MockResponse.Builder().code(200).body("""{"sub":"u"}""").build())
 
         repository.me()
 
-        assertEquals("Bearer stale", server.takeRequest().getHeader("Authorization"))
-        assertEquals("Bearer fresh", server.takeRequest().getHeader("Authorization"))
+        assertEquals("Bearer stale", server.takeRequest().headers["Authorization"])
+        assertEquals("Bearer fresh", server.takeRequest().headers["Authorization"])
     }
 
     @Test
@@ -231,12 +236,12 @@ class AceAccountRepositoryTest {
         // Some providers send "true" rather than true; decoding it as Boolean would have
         // failed the whole /me read, and the string form is what the projector tolerates.
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            MockResponse.Builder().code(200).body(
                 """
                 {"sub":"user-1","given_name":"Yash","family_name":"Sharma",
                  "email":"yash@example.test","email_verified":"true"}
                 """,
-            ),
+            ).build(),
         )
 
         val account = repository().me()
@@ -252,7 +257,7 @@ class AceAccountRepositoryTest {
         // otherwise be buffered into a phone's heap before any parsing happens.
         val huge = "x".repeat((ApiFactory.MAX_RESPONSE_BYTES + 1024).toInt())
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody("""{"sub":"u","name":"$huge"}"""),
+            MockResponse.Builder().code(200).body("""{"sub":"u","name":"$huge"}""").build(),
         )
 
         val failure = runCatching { repository().me() }.exceptionOrNull()
@@ -264,7 +269,7 @@ class AceAccountRepositoryTest {
     fun aDeterministicServerRefusalIsNotRetried() = runTest {
         // 501 is in the same status family as 503 but means "this route does not exist
         // here"; repeating it wastes the budget and delays the same answer.
-        server.enqueue(MockResponse().setResponseCode(501))
+        server.enqueue(MockResponse.Builder().code(501).build())
 
         val failure = runCatching { repository(delays = listOf(1L, 1L)).me() }.exceptionOrNull()
 
@@ -282,7 +287,7 @@ class AceAccountRepositoryTest {
             tokenProvider = { "access-token" },
             retryDelaysMillis = listOf(1L, 1L),
         )
-        server.shutdown()
+        server.close()
 
         val failure = runCatching { repository.me() }.exceptionOrNull()
 
@@ -292,7 +297,7 @@ class AceAccountRepositoryTest {
     @Test
     fun aClientSideRefusalIsNotRetried() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(401).setBody("""{"error":"invalid_token"}"""),
+            MockResponse.Builder().code(401).body("""{"error":"invalid_token"}""").build(),
         )
 
         val failure = runCatching { repository(delays = listOf(1L, 1L)).me() }.exceptionOrNull()
@@ -305,13 +310,13 @@ class AceAccountRepositoryTest {
     @Test
     fun activityReadsTheEnvelopeAndItsCursor() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            MockResponse.Builder().code(200).body(
                 """
                 {"logs":[{"id":"log-1","timestamp":"2026-11-30T10:00:00Z","category":"auth",
                           "title":"Signed in","message":"Passkey"}],
                  "next_cursor":"eyJvIjoxfQ"}
                 """.trimIndent(),
-            ),
+            ).build(),
         )
 
         val page = repository().activity(limit = 25, page = 0, cursor = null)
@@ -328,9 +333,9 @@ class AceAccountRepositoryTest {
         // Keyset paging: the cursor is opaque, so it must not be parsed, re-encoded or
         // reconstructed from an offset. A response without one is the end of the log.
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            MockResponse.Builder().code(200).body(
                 """{"data":[{"id":"log-1","action":"Signed in"}]}""",
-            ),
+            ).build(),
         )
 
         val page = repository().activity(limit = 25, page = 0, cursor = "abc/def+ghi==")
@@ -339,7 +344,7 @@ class AceAccountRepositoryTest {
         // number is not derivable from a cursor and its absence leaves depth uncounted.
         assertEquals(
             "/api/me/logs?limit=25&page=0&cursor=abc%2Fdef%2Bghi%3D%3D",
-            server.takeRequest().path,
+            server.takeRequest().target,
         )
         assertEquals(null, page.nextCursor)
         assertFalse(page.hasMore)
@@ -347,33 +352,33 @@ class AceAccountRepositoryTest {
 
     @Test
     fun thePageSizeIsClampedToTheDocumentedMaximum() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"logs":[]}"""))
+        server.enqueue(MockResponse.Builder().code(200).body("""{"logs":[]}""").build())
 
         repository().activity(limit = 5_000, page = 0)
 
         // The guide caps a page at 100; asking for more would be clamped silently, and a
         // short page would then be misread as the end of the log.
-        assertEquals("/api/me/logs?limit=100&page=0", server.takeRequest().path)
+        assertEquals("/api/me/logs?limit=100&page=0", server.takeRequest().target)
     }
 
     @Test
     fun activityRequestsTheDocumentedRouteWithPaging() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            MockResponse.Builder().code(200).body(
                 """
                 {"logs":[
                   {"id":"log-1","created_at":"2026-11-30T10:00:00Z","category":"auth",
                    "action":"Signed in","description":"Passkey"},
                   {"created_at":"1798000000","category":"security","event":"Added a passkey"}]}
                 """.trimIndent(),
-            ),
+            ).build(),
         )
 
         val page = repository().activity(limit = 25, page = 0, cursor = null)
 
         val recorded = server.takeRequest()
-        assertEquals("/api/me/logs?limit=25&page=0", recorded.path)
-        assertEquals("Bearer access-token", recorded.getHeader("Authorization"))
+        assertEquals("/api/me/logs?limit=25&page=0", recorded.target)
+        assertEquals("Bearer access-token", recorded.headers["Authorization"])
         assertEquals(2, page.entries.size)
         assertEquals("Signed in", page.entries[0].title)
         assertEquals(1_798_000_000L, page.entries[1].occurredAtEpochSeconds)
@@ -388,24 +393,24 @@ class AceAccountRepositoryTest {
         // The contract: page defaults to 0, limit to 25, and depth is capped at 500 — so
         // 499 is the last page the service will serve. The app stops there itself rather
         // than spending a round trip on a request the server has already refused.
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"logs":[]}"""))
+        server.enqueue(MockResponse.Builder().code(200).body("""{"logs":[]}""").build())
         repository().activity(limit = 25, page = 3, cursor = "abc")
-        assertEquals("/api/me/logs?limit=25&page=3&cursor=abc", server.takeRequest().path)
+        assertEquals("/api/me/logs?limit=25&page=3&cursor=abc", server.takeRequest().target)
 
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"logs":[]}"""))
+        server.enqueue(MockResponse.Builder().code(200).body("""{"logs":[]}""").build())
         repository().activity(limit = 25, page = 9999)
-        assertEquals("/api/me/logs?limit=25&page=499", server.takeRequest().path)
+        assertEquals("/api/me/logs?limit=25&page=499", server.takeRequest().target)
 
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"logs":[]}"""))
+        server.enqueue(MockResponse.Builder().code(200).body("""{"logs":[]}""").build())
         repository().activity(limit = 25, page = -5)
-        assertEquals("/api/me/logs?limit=25&page=0", server.takeRequest().path)
+        assertEquals("/api/me/logs?limit=25&page=0", server.takeRequest().target)
     }
 
     @Test
     fun anUnreadableActivityTimestampIsNullRatherThanAWrongDate() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200)
-                .setBody("""{"results":[{"id":"log-1","created_at":"yesterday-ish","action":"Signed in"}]}"""),
+            MockResponse.Builder().code(200)
+                .body("""{"results":[{"id":"log-1","created_at":"yesterday-ish","action":"Signed in"}]}""").build(),
         )
 
         val entry = repository().activity().entries.single()
@@ -416,9 +421,9 @@ class AceAccountRepositoryTest {
 
     @Test
     fun serviceStatusReportsOperationalOnlyWhenAllProbesPass() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200))
-        server.enqueue(MockResponse().setResponseCode(200))
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok":true}"""))
+        server.enqueue(MockResponse.Builder().code(200).build())
+        server.enqueue(MockResponse.Builder().code(200).build())
+        server.enqueue(MockResponse.Builder().code(200).body("""{"ok":true}""").build())
 
         val status = repository().serviceStatus()
 
@@ -429,16 +434,16 @@ class AceAccountRepositoryTest {
 
     @Test
     fun serviceStatusReportsDegradedWhenReadinessFails() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200))
-        server.enqueue(MockResponse().setResponseCode(503))
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok":true}"""))
+        server.enqueue(MockResponse.Builder().code(200).build())
+        server.enqueue(MockResponse.Builder().code(503).build())
+        server.enqueue(MockResponse.Builder().code(200).body("""{"ok":true}""").build())
 
         assertEquals(ServiceHealth.Degraded, repository().serviceStatus().health)
     }
 
     @Test
     fun unreadableBodyIsReportedAsAServerProblem() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("<html>not json</html>"))
+        server.enqueue(MockResponse.Builder().code(200).body("<html>not json</html>").build())
         val failure = runCatching { repository().me() }.exceptionOrNull()
         assertTrue(failure is AceFailure.ServerError)
     }

@@ -228,7 +228,9 @@ class ActivityViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.sessionEnded)
 
-        accounts.activityResult = { limit, _ ->
+        // The repository takes (limit, page, cursor); the page is unused here because this
+        // test only recovers the first one.
+        accounts.activityResult = { limit, _, _ ->
             ActivityPage(entries = TestAccounts.activity.take(limit), nextCursor = null)
         }
         viewModel.load()

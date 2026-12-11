@@ -100,6 +100,9 @@ class FakeSessionRepository(
 class FakeAccountRepository : AccountRepository {
     var meResult: () -> Account = { TestAccounts.yash }
     var applicationsResult: () -> List<ConnectedApp> = { TestAccounts.applications }
+    // The device read had a result hook in the tests but no property to hold it, so the
+    // two device tests could not even compile, let alone run.
+    var devicesResult: () -> List<AccountDevice> = { TestAccounts.devices }
     var serviceStatusResult: () -> ServiceStatus = {
         ServiceStatus(ServiceHealth.Operational, live = true, ready = true, checkedAtEpochMillis = 0L)
     }
@@ -180,6 +183,34 @@ object TestAccounts {
             clientUri = null,
             scopes = emptyList(),
             expiresAt = null,
+        ),
+    )
+
+    /**
+     * One current device and one revoked one. The revoked entry is present on purpose: a
+     * device list that only ever holds live sessions would not exercise the state the
+     * security screen has to render.
+     */
+    val devices = listOf(
+        AccountDevice(
+            id = "dev-1",
+            name = "Pixel 9",
+            platform = "Android",
+            lastSeenAt = "2026-12-07T09:58:00Z",
+            createdAt = "2026-06-01T08:00:00Z",
+            current = true,
+            trusted = true,
+            revoked = false,
+        ),
+        AccountDevice(
+            id = "dev-2",
+            name = null,
+            platform = null,
+            lastSeenAt = "2026-11-30T18:04:00Z",
+            createdAt = null,
+            current = false,
+            trusted = false,
+            revoked = true,
         ),
     )
 

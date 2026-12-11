@@ -35,12 +35,17 @@ class ApplicationsViewModelTest {
         val viewModel = ApplicationsViewModel(FakeAccountRepository())
         advanceUntilIdle()
 
+        // Search covers clientName, clientId and grantId, which is what the screen shows.
+        // ConnectedApp has no `name`: it has the three identifiers above, so the assertion
+        // names the identifier the query actually matched.
         viewModel.onQueryChange("field")
         assertEquals(1, viewModel.state.value.visible.size)
-        assertEquals("Field Kit", viewModel.state.value.visible.first().name)
+        assertEquals("field-kit-client", viewModel.state.value.visible.first().clientId)
 
-        viewModel.onQueryChange("APP-1")
+        // Matched on grantId, a different field from the one above.
+        viewModel.onQueryChange("grant-1")
         assertEquals(1, viewModel.state.value.visible.size)
+        assertEquals("Northstar", viewModel.state.value.visible.first().clientName)
 
         viewModel.onQueryChange("")
         assertEquals(2, viewModel.state.value.visible.size)

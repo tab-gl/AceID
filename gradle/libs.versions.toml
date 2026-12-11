@@ -60,7 +60,13 @@ retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit
 retrofit-kotlinx-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-serialization", version.ref = "retrofit" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-logging = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
-okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "mockwebserver" }
+# mockwebserver3 is the supported test server in OkHttp 5. The legacy
+# com.squareup.okhttp3:mockwebserver artifact still publishes at 5.x but is only a
+# compatibility bridge over mockwebserver3, and it is known not to deliver dispatched
+# responses correctly. Its API is also different: MockResponse is immutable and built
+# with MockResponse.Builder(), shutdown() is close(), RecordedRequest.path is target,
+# and getHeader(name) is headers[name].
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "mockwebserver" }
 
 # Ace ID SDK (local AAR, verified): the file name carries the version, because the
 # artifact is resolved from libs/ until cc.ace-base:ace-id-android reaches Maven
