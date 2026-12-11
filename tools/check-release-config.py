@@ -239,6 +239,39 @@ def gradle_script_problems() -> list[str]:
                 "artifact type; a flatDir AAR is not resolved from a bare coordinate"
             )
 
+    # A task action must not call anything declared in the script that registered it.
+    # `doLast { someScriptFunction() }` reads fine and passes on a cold configuration, then
+    # fails when the configuration cache entry is replayed: the action is serialised and the
+    # script object it closed over is not, so the call arrives at a null receiver
+    # ("Cannot invoke Build_gradle.foo because <local5> is null"). The fix is always to
+    # resolve the value at configuration time and capture it - which is also what makes the
+    # cache entry honest - so this check insists on that shape.
+    for script in sorted(ROOT.glob("*/build.gradle.kts")):
+        text = script.read_text()
+        declared = set(
+            re.findall(r"^(?:fun|val|var)\s+(\w+)", text, re.MULTILINE)
+        )
+        # Task actions are the `doLast { ... }` / `doFirst { ... }` blocks. Scanning to the
+        # first closing brace would stop at the first nested lambda, so the body is taken by
+        # brace depth instead.
+        for marker in re.finditer(r"do(?:Last|First)\s*\{", text):
+            depth, index = 1, marker.end()
+            while index < len(text) and depth:
+                if text[index] == "{":
+                    depth += 1
+                elif text[index] == "}":
+                    depth -= 1
+                index += 1
+            body = text[marker.end():index]
+            for name in declared:
+                if re.search(rf"(?<![\w.]){name}\s*(?:\(|\.)", body):
+                    problems.append(
+                        f"{script.relative_to(ROOT)}: a task action calls the script-level "
+                        f"'{name}', which the configuration cache cannot replay (it fails "
+                        f"with a null receiver on the second run) — resolve it above the "
+                        f"action and capture the value"
+                    )
+
     # A settings script configures projects; it cannot read a project's build directory.
     if re.search(r"rootProject\s*\.\s*(buildDir|tasks|plugins)\b", text):
         problems.append("settings.gradle.kts touches a project-only property on rootProject")

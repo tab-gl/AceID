@@ -138,11 +138,16 @@ fun redirectShapeProblem(uri: String): String? {
 }
 
 val requireReleaseIdentityConfiguration by tasks.registering {
-    // Captured at configuration time, so `--configuration-cache` replays the same check
-    // instead of reading ambient state during execution.
+    // Everything this action needs is resolved at configuration time and captured as a
+    // plain value. That is not tidiness: with the configuration cache on, a task action is
+    // serialised and the script object it was declared in is not, so calling a function
+    // declared in this file from inside `doLast` dereferences a null receiver at execution
+    // ("Cannot invoke Build_gradle.redirectShapeProblem because <local5> is null") and only
+    // on a run that replays the cache entry - the first run passes.
     val clientId = aceIdClientId
     val issuer = aceIdIssuer
     val redirect = releaseRedirectUri
+    val redirectProblem = redirectShapeProblem(redirect)
     doLast {
         val problems = buildList {
             if (clientId.isBlank()) {
@@ -153,7 +158,7 @@ val requireReleaseIdentityConfiguration by tasks.registering {
             } else if (!issuer.startsWith("https://")) {
                 add("aceid.issuer must be https for a release build, was: $issuer")
             }
-            redirectShapeProblem(redirect)?.let { add("the release redirect $redirect $it") }
+            redirectProblem?.let { add("the release redirect $redirect $it") }
         }
         if (problems.isNotEmpty()) {
             throw GradleException(
