@@ -30,12 +30,19 @@ object OAuthRedirect {
     fun matches(uri: Uri, configured: String): Boolean {
         val scheme = configured.substringBefore(":", missingDelimiterValue = "")
         if (scheme.isEmpty()) return false
+        // An authority form exists to point at a host: `scheme://host/path`,
+        // `scheme:///path` or `scheme://`. Refuse it on the raw string, before parsing.
+        // `Uri.host` is not a reliable test for this — it is null for `scheme:///path` and
+        // for an empty authority, which is exactly the shape that would otherwise slip
+        // through, so the guard has to look at what follows the colon.
+        val afterScheme = uri.schemeSpecificPart.orEmpty()
+        if (afterScheme.startsWith("//")) return false
         val expectedPath = configured.substringAfter(":").removePrefix("/")
         if (expectedPath.isEmpty()) return false
 
         if (!uri.scheme.equals(scheme, ignoreCase = true)) return false
-        // A host means the URI was written as an authority form; the registered redirect has
-        // none, and accepting one would widen the match beyond what was registered.
+        // Belt and braces for a parser that keeps an empty authority's host as `""`:
+        // the registered redirect has no host, so any host at all is someone else's URI.
         if (!uri.host.isNullOrEmpty()) return false
         return uri.path?.removePrefix("/") == expectedPath
     }

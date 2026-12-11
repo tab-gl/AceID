@@ -77,9 +77,10 @@ class IdentityViewModel(
                 account = account,
                 emailVerified = account?.emailVerifiedOrNull(),
                 // An ended session is its own state, and the screen has a surface for it;
-                // anything else is a kind the screen words.
+                // anything else is a kind the screen words. A successful read is
+                // failureState(null) -> no kind, which is the `account != null` case this
+                // `when` used to special-case before failureState() got that right.
                 errorKind = when {
-                    account != null -> null
                     resolved.exceptionOrNull() is AceFailure.SessionExpired -> FailureKind.SessionExpired
                     else -> failureState(resolved.exceptionOrNull()).first
                 },

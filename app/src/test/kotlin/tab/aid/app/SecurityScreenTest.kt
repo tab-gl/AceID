@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,6 +30,9 @@ class SecurityScreenTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    @Before
+    fun useAPhoneSizedWindow() = usePhoneSizedWindow()
 
     private fun state(status: SessionStatus = SessionStatus.SignedIn(TestAccounts.yash)) =
         SecurityViewModel.UiState(

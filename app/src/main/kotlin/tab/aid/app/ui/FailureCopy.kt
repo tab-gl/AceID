@@ -68,6 +68,12 @@ fun failureMessage(failure: Throwable?): String? {
  * to resolve the kind.
  */
 fun failureState(failure: Throwable?): Pair<FailureKind?, String?> {
+    // No failure is not an unknown failure. Call sites build a state from whatever came
+    // back — often `failureState(result.exceptionOrNull())` on a *successful* read — and
+    // mapping null to Unknown put "Something went wrong" on every screen that refreshed
+    // successfully, over the top of data that had just loaded. Callers that want a kind for
+    // a non-Ace throwable should use failureMessage(Throwable?), which words it.
+    if (failure == null) return null to null
     val ace = failure as? AceFailure ?: return FailureKind.Unknown to null
     val detail = when (ace.kind) {
         FailureKind.Configuration -> ace.message

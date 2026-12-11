@@ -171,15 +171,20 @@ class AppViewModel(
         viewModelScope.launch {
             signInStartedAt = clock()
             _state.value = _state.value.copy(signingIn = true)
+            // Messages are emitted *before* the state that announces the outcome. Both are
+            // non-suspending, so nothing can interleave between them, and the collector is
+            // started at the top of the app's composition. Doing it the other way round
+            // swapped the composition by turning `signingIn` off first, and the snackbar
+            // for the failure then arrived behind a screen that had already moved on.
             try {
                 val status = sessions.signIn(SignInOptions(loginHint = loginHint))
                 _state.value = _state.value.copy(signingIn = false, status = status)
             } catch (failure: AceFailure) {
-                _state.value = _state.value.copy(signingIn = false)
                 _messages.tryEmit(eventFor(failure))
-            } catch (error: Throwable) {
                 _state.value = _state.value.copy(signingIn = false)
+            } catch (error: Throwable) {
                 _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
+                _state.value = _state.value.copy(signingIn = false)
             }
         }
     }
@@ -190,25 +195,26 @@ class AppViewModel(
             _state.value = _state.value.copy(signingIn = true)
             try {
                 val status = sessions.handleRedirect(uri)
-                _state.value = _state.value.copy(signingIn = false, status = status)
                 _messages.tryEmit(AppEvent.Done.SignedIn)
+                _state.value = _state.value.copy(signingIn = false, status = status)
             } catch (failure: AceFailure) {
                 // A callback the SDK rejected is an answered sign-in that did not work, not
                 // a sentence left over from the browser. It gets its own wording so the user
                 // is not told "something went wrong" immediately after finishing a sign-in,
                 // and the detail is dropped rather than shown: it describes the transaction,
-                // not anything the user can act on.
-                _state.value = _state.value.copy(signingIn = false)
+                // not anything the user can act on. Emitted before the state swap, for the
+                // same reason as signIn() above.
                 if (failure.kind == FailureKind.Configuration) {
                     _messages.tryEmit(AppEvent.Message(failure.message))
                 } else {
                     _messages.tryEmit(AppEvent.RedirectRejected)
                 }
+                _state.value = _state.value.copy(signingIn = false)
             } catch (error: Throwable) {
                 // A callback that arrives but cannot be parsed is its own failure: the
                 // user completed a sign-in and the app could not use the answer.
-                _state.value = _state.value.copy(signingIn = false)
                 _messages.tryEmit(AppEvent.RedirectRejected)
+                _state.value = _state.value.copy(signingIn = false)
             }
         }
     }
