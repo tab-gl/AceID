@@ -155,7 +155,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         // A recheck that succeeds must not keep showing the previous failure.
-        assertNull(viewModel.state.value.serviceErrorKind)
+        assertNull("service error kind = ${viewModel.state.value.serviceErrorKind}", viewModel.state.value.serviceErrorKind)
         assertEquals(ServiceHealth.Operational, viewModel.state.value.serviceStatus?.health)
         assertEquals(1, accounts.meFreshCalls)
         assertFalse(viewModel.state.value.refreshing)

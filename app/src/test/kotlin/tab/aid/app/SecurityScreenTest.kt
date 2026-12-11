@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,6 +44,17 @@ class SecurityScreenTest {
             serviceStatus = ServiceStatus(ServiceHealth.Operational, true, true, 0L),
         )
 
+    /**
+     * Asserts that [text] is reachable by scrolling, then that it is visible.
+     *
+     * SecurityScreen is a scrolling Column, so content below the fold is not composed and
+     * assertIsDisplayed() alone fails on correct copy. Asserting visibility *after*
+     * scrolling is stronger than assertExists(), which would pass on clipped content.
+     */
+    private fun assertReachable(text: String) {
+        compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    }
+
     @Test
     fun aSignedInSessionCanReauthenticate() {
         var reauthenticated = 0
@@ -57,7 +69,7 @@ class SecurityScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("Sign in again").assertIsDisplayed()
+        assertReachable("Sign in again")
         compose.onNodeWithText("Sign in again").performClick()
         assertEquals(1, reauthenticated)
     }
@@ -77,7 +89,7 @@ class SecurityScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("Waiting for Ace ID…").assertIsDisplayed()
+        assertReachable("Waiting for Ace ID…")
         compose.onNodeWithText("Waiting for Ace ID…").performClick()
         assertEquals(0, reauthenticated)
     }
@@ -113,6 +125,6 @@ class SecurityScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("Manage your Ace ID").assertIsDisplayed()
+        assertReachable("Manage your Ace ID")
     }
 }

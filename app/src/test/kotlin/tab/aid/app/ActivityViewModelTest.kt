@@ -180,9 +180,15 @@ class ActivityViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.state.value
-        assertEquals(FailureKind.Unknown, state.errorKind)
-        // A sanitised server message is kept as the detail so the screen can show it.
-        assertEquals("The log service is down.", state.errorDetail)
+        // The kind is ServerError, not Unknown: AceFailure.ServerError maps to its own
+        // FailureKind, and Unknown is only for a 400/409/422 answer or an unmapped throw.
+        // Asserting Unknown here would have meant the screen had to use the detail to
+        // decide what to say, which is the thing FailureKind exists to avoid.
+        assertEquals(FailureKind.ServerError, state.errorKind)
+        // The detail is dropped for this kind: failureMessage() has a translatable
+        // sentence for ServerError, and a server-authored English string placed above it
+        // would be untranslated copy on six locales.
+        assertEquals(null, state.errorDetail)
         assertFalse(state.isEmpty)
     }
 

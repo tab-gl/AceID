@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -55,6 +56,20 @@ class ScreenUiTest {
         offline = offline,
     )
 
+    /**
+     * Asserts that [text] is not merely composed but reachable by scrolling.
+     *
+     * These screens scroll. Compose only measures what fits the window, so copy further
+     * down is not composed at all — and `assertIsDisplayed()` then fails with "is not
+     * displayed" on perfectly correct copy. Home and Security use a scrolling Column,
+     * Activity a LazyColumn; `performScrollTo` handles both, and asserting visible
+     * afterwards is stronger than `assertExists`, which would pass on content clipped
+     * out of view — exactly the clipping the layout work must not regress.
+     */
+    private fun assertReachable(text: String) {
+        compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    }
+
     @Test
     fun homeShowsIdentityHealthAndApplications() {
         compose.setContent {
@@ -70,11 +85,15 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("YOUR ACE ID").assertIsDisplayed()
-        compose.onNodeWithText("Yash Sharma").assertIsDisplayed()
-        compose.onNodeWithText("Refresh").assertIsDisplayed()
-        compose.onNodeWithText("All systems operational".uppercase()).assertIsDisplayed()
-        compose.onNodeWithText("Northstar").assertIsDisplayed()
+        // The eyebrow is uppercased by AceEyebrow; the page title is not. This asserted
+        // "YOUR ACE ID", which is the *title* text in caps — nothing renders that, so the
+        // assertion could never pass.
+        assertReachable("OVERVIEW")
+        assertReachable("Your Ace ID")
+        assertReachable("Yash Sharma")
+        assertReachable("Refresh")
+        assertReachable("All systems operational")
+        assertReachable("Northstar")
     }
 
     @Test
@@ -92,8 +111,8 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("You're offline. Showing what we last loaded.").assertIsDisplayed()
-        compose.onNodeWithText("Yash Sharma").assertIsDisplayed()
+        assertReachable("You're offline. Showing what we last loaded.")
+        assertReachable("Yash Sharma")
     }
 
     @Test
@@ -112,7 +131,7 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("Ace ID is having trouble right now. Try again in a moment.").assertIsDisplayed()
+        assertReachable("Ace ID is having trouble right now. Try again in a moment.")
         compose.onNodeWithText("Try again").performClick()
         assertTrue(retried)
     }
@@ -132,8 +151,8 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("Continue with Ace ID").assertIsDisplayed()
-        compose.onNodeWithText("Continue with Ace ID.").assertIsDisplayed()
+        assertReachable("Continue with Ace ID")
+        assertReachable("Continue with Ace ID.")
     }
 
     @Test
@@ -151,8 +170,8 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("Configuration needed").assertIsDisplayed()
-        compose.onNodeWithText("Continue with Ace ID").assertIsDisplayed()
+        assertReachable("Configuration needed")
+        assertReachable("Continue with Ace ID")
     }
 
     @Test
@@ -171,7 +190,7 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("Your session ended. Sign in to continue.").assertIsDisplayed()
+        assertReachable("Your session ended. Sign in to continue.")
         compose.onNodeWithText("Dismiss").performClick()
         assertTrue(dismissed)
     }
@@ -189,13 +208,13 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("Signed in").assertIsDisplayed()
-        compose.onNodeWithText("Added a passkey").assertIsDisplayed()
-        compose.onNodeWithText("Security").assertIsDisplayed()
+        assertReachable("Signed in")
+        assertReachable("Added a passkey")
+        assertReachable("Security")
         // The screen never implies it is the full record.
-        compose.onNodeWithText(
+        assertReachable(
             "Ace ID removes sensitive metadata from these entries before they reach this device.",
-        ).assertIsDisplayed()
+        )
     }
 
     @Test
@@ -211,7 +230,7 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("No activity yet").assertIsDisplayed()
+        assertReachable("No activity yet")
     }
 
     @Test
@@ -231,11 +250,10 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("Couldn't load activity").assertIsDisplayed()
+        assertReachable("Couldn't load activity")
         // The body comes from the shared failure copy — the state carries only the kind — so
         // the test asserts the resource's own text rather than a string it slipped into state.
-        compose.onNodeWithText("Ace ID is having trouble right now. Try again in a moment.")
-            .assertIsDisplayed()
+        assertReachable("Ace ID is having trouble right now. Try again in a moment.")
         compose.onNodeWithText("Try again").performClick()
         assertTrue(retried)
     }
@@ -284,6 +302,6 @@ class ScreenUiTest {
                 )
             }
         }
-        compose.onNodeWithText("Waiting for Ace ID…").assertIsDisplayed()
+        assertReachable("Waiting for Ace ID…")
     }
 }

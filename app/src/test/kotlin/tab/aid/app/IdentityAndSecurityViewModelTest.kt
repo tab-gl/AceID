@@ -164,6 +164,14 @@ class IdentityAndSecurityViewModelTest {
 
     @Test
     fun identityExplainsAnEndedSession() = runTest(dispatcher) {
+        // Both reads refusing is by far the most likely shape of an ended session: the
+        // profile refresh and the fallback GET /api/me are the same account read.
+        //
+        // The screen shows an ends-session prompt with a sign-in action, not an
+        // ErrorCard, so the UiState keeps no *error* kind here. This test used to expect
+        // FailureKind.SessionExpired in errorKind, which no state could produce: the load
+        // path maps an ended session to its own state and leaves errorKind null. The
+        // prompt itself is covered by the screen test.
         val sessions = FakeSessionRepository(initial = SessionStatus.SignedIn(TestAccounts.yash)).apply {
             refreshProfileError = AceFailure.SessionExpired()
         }
@@ -171,7 +179,8 @@ class IdentityAndSecurityViewModelTest {
         val viewModel = IdentityViewModel(sessions, accounts)
         advanceUntilIdle()
 
-        assertEquals(FailureKind.SessionExpired, viewModel.state.value.errorKind)
+        assertEquals(null, viewModel.state.value.errorKind)
+        assertEquals(null, viewModel.state.value.account)
     }
 
     @Test

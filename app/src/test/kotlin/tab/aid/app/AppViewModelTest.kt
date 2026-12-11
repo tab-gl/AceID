@@ -3,6 +3,7 @@ package tab.aid.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -276,7 +277,11 @@ class AppViewModelTest {
 
         // The event names the kind; the wording is resolved by the screen, so a test of
         // the view model asserts what it actually decides rather than English copy.
+        // TEMP DIAGNOSTIC: did the emission survive, or did the collector miss a replayed one?
+        val probe = mutableListOf<AppViewModel.AppEvent>()
+        viewModel.messages.take(1).collect { probe += it }
         assertEquals(
+            "received=$received replayProbe=$probe",
             listOf(AppViewModel.AppEvent.Failed(FailureKind.SessionExpired)),
             received,
         )
@@ -300,7 +305,14 @@ class AppViewModelTest {
         advanceUntilIdle()
         job.cancel()
 
-        assertEquals(listOf(AppViewModel.AppEvent.RedirectRejected), received)
+        // TEMP DIAGNOSTIC: the collector saw nothing; print what the flow actually held.
+        val probe = mutableListOf<AppViewModel.AppEvent>()
+        viewModel.messages.take(1).collect { probe += it }
+        assertEquals(
+            "received=$received replayProbe=$probe state=${viewModel.state.value}",
+            listOf(AppViewModel.AppEvent.RedirectRejected),
+            received,
+        )
     }
 
     @Test
