@@ -228,11 +228,18 @@ fun AceListSkeleton(
 /**
  * The offline banner. It sits above retained content rather than replacing it: Ace ID
  * keeps showing what it already loaded, which is the behaviour its own console has.
+ *
+ * [message] and [retryLabel] are parameters, not literals. This module has no resources —
+ * `:app` owns them — so a literal here shipped as English on every locale: the banner read
+ * "You're offline. Showing what was last loaded." in Hindi and German, next to translated
+ * screens. Copy is passed in so a translation pass can see it.
  */
 @Composable
 fun AceOfflineBanner(
+    message: String,
     onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    retryLabel: String = "",
 ) {
     val palette = AceTheme.palette
     Row(
@@ -247,7 +254,7 @@ fun AceOfflineBanner(
     ) {
         AceIcon(symbol = AceSymbols.Globe, size = 16.dp, tint = palette.ink)
         Text(
-            text = "You're offline. Showing what was last loaded.",
+            text = message,
             style = AceTypeScale.Small,
             color = palette.ink,
             modifier = Modifier.weight(1f),
@@ -256,7 +263,7 @@ fun AceOfflineBanner(
             // Was a bare 6dp-padded label: roughly 30dp tall, well under the 44dp a
             // thumb needs, and the smallest target on any screen that shows it.
             Text(
-                text = "Retry",
+                text = retryLabel,
                 style = AceTypeScale.Small.copy(fontWeight = FontWeight.Bold),
                 color = palette.ink,
                 modifier = Modifier

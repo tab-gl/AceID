@@ -78,6 +78,7 @@ STRINGS = {
     "home_apps_manage": "ऐप्स प्रबंधित करें",
     "home_apps_all": "सभी %1$d ऐप्स",
     "home_try_again": "फिर कोशिश करें",
+    "action_retry_short": "फिर कोशिश करें",
     "home_checking": "Ace ID जाँचा जा रहा है…",
     "home_not_checked_yet": "अभी जाँचा नहीं गया",
     "home_checked_just_now": "अभी-अभी जाँचा गया",

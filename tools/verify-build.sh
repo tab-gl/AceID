@@ -125,6 +125,17 @@ else
   fail=1
 fi
 
+# 7b. Copy that reaches a user must come from resources, or it is English on all six
+#     locales. check-translations.py only compares keys, so a sentence hardcoded in a
+#     composable is invisible to it — that is how the offline banner shipped untranslated.
+if python3 tools/check-user-facing-copy.py >/tmp/check-copy.log 2>&1; then
+  report "User-facing copy comes from resources" "ok"
+else
+  report "User-facing copy comes from resources" "FAILED (tools/check-user-facing-copy.py)"
+  sed 's/^/    /' /tmp/check-copy.log >&2
+  fail=1
+fi
+
 # 8. Secrets must not appear in committed configuration.
 if grep -rInE "(client_secret|service_role|SUPABASE_SERVICE|sk_live_|BEGIN [A-Z ]*PRIVATE KEY)" \
      --include='*.gradle.kts' --include='*.properties' --include='*.xml' --include='*.kt' \

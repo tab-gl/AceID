@@ -76,6 +76,7 @@ STRINGS = {
     "home_apps_manage": "Apps verwalten",
     "home_apps_all": "Alle %1$d Apps",
     "home_try_again": "Erneut versuchen",
+    "action_retry_short": "Erneut versuchen",
     "home_checking": "Ace ID wird geprüft…",
     "home_not_checked_yet": "Noch nicht geprüft",
     "home_checked_just_now": "Gerade geprüft",

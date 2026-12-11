@@ -180,7 +180,11 @@ class IdentityAndSecurityViewModelTest {
         advanceUntilIdle()
 
         assertEquals(null, viewModel.state.value.errorKind)
-        assertEquals(null, viewModel.state.value.account)
+        // The account is *kept*, not cleared: this view model falls back to the signed-in
+        // session's account so a failed refresh does not blank the identity card while the
+        // session is still valid. Asserting null here was wrong — it is the fallback that
+        // makes the screen usable, so the test asserts that instead.
+        assertEquals(TestAccounts.yash, viewModel.state.value.account)
     }
 
     @Test

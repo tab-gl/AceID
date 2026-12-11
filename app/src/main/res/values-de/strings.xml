@@ -73,6 +73,7 @@
     <string name="home_apps_manage">Apps verwalten</string>
     <string name="home_apps_all">Alle %1$d Apps</string>
     <string name="home_try_again">Erneut versuchen</string>
+    <string name="action_retry_short">Erneut versuchen</string>
     <string name="home_checking">Ace ID wird geprüft…</string>
     <string name="home_not_checked_yet">Noch nicht geprüft</string>
     <string name="home_checked_just_now">Gerade geprüft</string>

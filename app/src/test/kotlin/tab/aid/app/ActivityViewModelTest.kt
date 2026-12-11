@@ -200,6 +200,10 @@ class ActivityViewModelTest {
         advanceUntilIdle()
         accounts.activityResult = { _, _, _ -> ActivityPage(entries = emptyList(), nextCursor = null) }
 
+        // The constructor loads the first page, so counting from zero here counted the
+        // initial load as a refresh.
+        val beforeRefresh = accounts.activityCalls.size
+
         viewModel.refresh()
         // runCurrent() lets refresh() start and set its flag, but not finish: the point
         // below is the *mid-flight* state, and refresh() sets `refreshing` inside its
@@ -210,12 +214,15 @@ class ActivityViewModelTest {
         // screen looks like data loss on a slow connection.
         assertEquals(TestAccounts.activity.size, viewModel.state.value.entries.size)
         assertTrue(viewModel.state.value.refreshing)
+        // `loading` gates the *initial* load, so a pull over an already-loaded list must
+        // not raise it — that is what would blank the screen.
         assertFalse(viewModel.state.value.loading)
 
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.refreshing)
-        assertEquals(2, accounts.activityCalls.size)
+        // Exactly one refresh request: the pull asked for fresh data once, not more.
+        assertEquals(beforeRefresh + 1, accounts.activityCalls.size)
     }
 
     @Test
@@ -224,6 +231,8 @@ class ActivityViewModelTest {
         val viewModel = ActivityViewModel(accounts)
         advanceUntilIdle()
 
+        val beforeRefresh = accounts.activityCalls.size
+
         viewModel.refresh()
         // The guard is "a second pull while refreshing is ignored", so the second pull has
         // to happen while the first is in flight — otherwise it is simply a second refresh.
@@ -231,7 +240,9 @@ class ActivityViewModelTest {
         viewModel.refresh()
         advanceUntilIdle()
 
-        assertEquals(2, accounts.activityCalls.size)
+        // Two pulls, one request: the second was dropped. Counting from zero treated the
+        // constructor's initial load as one of them and expected 2 for two requests.
+        assertEquals(beforeRefresh + 1, accounts.activityCalls.size)
     }
 
     @Test

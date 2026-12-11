@@ -101,6 +101,7 @@
     <!-- %1$d is the number of connected applications. -->
     <string name="home_apps_all">All %1$d applications</string>
     <string name="home_try_again">Try again</string>
+    <string name="action_retry_short">Retry</string>
     <string name="home_checking">Checking Ace ID…</string>
     <string name="home_not_checked_yet">Not checked yet</string>
     <string name="home_checked_just_now">Checked just now</string>

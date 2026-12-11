@@ -317,6 +317,14 @@ fun AceTextField(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     error: String? = null,
+    /**
+     * How a screen reader announces [error], e.g. "Error: " + the message.
+     *
+     * A parameter because this module has no resources: the literal "Error: $error" baked
+     * the English word "Error" into the accessibility announcement for every locale. Null
+     * announces the message alone, which is still correct, just less specific.
+     */
+    errorAnnouncement: String? = null,
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
     keyboardActions: KeyboardActions = KeyboardActions(),
@@ -396,7 +404,9 @@ fun AceTextField(
                 color = palette.danger,
                 modifier = Modifier
                     .padding(top = 6.dp)
-                    .semantics { contentDescription = "Error: $error" },
+                    .semantics {
+                        errorAnnouncement?.let { contentDescription = it }
+                    },
             )
         }
     }

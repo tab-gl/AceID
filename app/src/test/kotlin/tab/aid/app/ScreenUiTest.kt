@@ -111,7 +111,9 @@ class ScreenUiTest {
                 )
             }
         }
-        assertReachable("You're offline. Showing what we last loaded.")
+        // The banner renders failure_offline; it used to hardcode a different English
+        // sentence in the design system, which no locale could translate.
+        assertReachable("You’re offline. Check your connection and try again.")
         assertReachable("Yash Sharma")
     }
 

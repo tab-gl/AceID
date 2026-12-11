@@ -376,7 +376,15 @@ class DesignSystemTest {
     fun theOfflineBannerRetryIsAFullTouchTarget() {
         var retried = false
         compose.setContent {
-            AceIdTheme(darkTheme = false) { AceOfflineBanner(onRetry = { retried = true }) }
+            AceIdTheme(darkTheme = false) {
+                // Copy is a parameter: this module has no resources, so a literal here
+                // would ship as English on every locale.
+                AceOfflineBanner(
+                    message = "offline copy",
+                    onRetry = { retried = true },
+                    retryLabel = "Retry",
+                )
+            }
         }
         val retry = compose.onNodeWithText("Retry")
         assertTrue(retry.getUnclippedBoundsInRoot().height >= 44.dp)

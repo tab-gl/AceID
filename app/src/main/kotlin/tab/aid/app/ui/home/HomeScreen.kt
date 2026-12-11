@@ -130,7 +130,11 @@ fun HomeScreen(
 
             state.account != null -> {
                 if (state.offline) {
-                    AceOfflineBanner(onRetry = onRefresh)
+                    AceOfflineBanner(
+                        message = stringResource(R.string.failure_offline),
+                        onRetry = onRefresh,
+                        retryLabel = stringResource(R.string.action_retry_short),
+                    )
                     Spacer(Modifier.height(AceTheme.spacing.tight))
                 }
                 AccountCard(account = state.account, onOpen = onOpenIdentity)

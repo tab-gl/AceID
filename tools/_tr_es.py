@@ -68,6 +68,7 @@ STRINGS = {
     "home_apps_manage": "Gestionar aplicaciones",
     "home_apps_all": "Las %1$d aplicaciones",
     "home_try_again": "Reintentar",
+    "action_retry_short": "Reintentar",
     "home_checking": "Comprobando Ace ID…",
     "home_not_checked_yet": "Aún sin comprobar",
     "home_checked_just_now": "Comprobado ahora mismo",
