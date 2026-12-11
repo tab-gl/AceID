@@ -110,6 +110,13 @@ class FakeAccountRepository : AccountRepository {
     var activityResult: (Int, Int, String?) -> ActivityPage = { limit, _, _ ->
         ActivityPage(entries = TestAccounts.activity.take(limit), nextCursor = null)
     }
+    /**
+     * When set, [activity] suspends on it — the in-flight page fetch a pull-to-refresh has
+     * to be observed in the middle of. Suspending, not blocking: `runBlocking` inside a
+     * fake called from a coroutine on the test dispatcher blocks the thread that would
+     * resume the awaiter and hangs the build instead of failing it.
+     */
+    var activityGate: CompletableDeferred<Unit>? = null
     var devicesCalls = 0
     var meCalls = 0
     /** How many of the [meCalls] arrived with `fresh = true`. */
@@ -134,6 +141,7 @@ class FakeAccountRepository : AccountRepository {
 
     override suspend fun activity(limit: Int, page: Int, cursor: String?): ActivityPage {
         activityCalls += Triple(limit, page, cursor)
+        activityGate?.await()
         return activityResult(limit, page, cursor)
     }
 }

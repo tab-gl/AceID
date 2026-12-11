@@ -5,7 +5,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -205,11 +204,7 @@ class ActivityViewModelTest {
         // an in-memory fake finishes the whole call inside one runCurrent(), which is why
         // this asserted a mid-flight state that had already passed.
         val refreshGate = CompletableDeferred<Unit>()
-        accounts.activityResult = { _, _, _ ->
-            // Only the refresh is gated; the constructor's initial load already ran.
-            runBlocking { refreshGate.await() }
-            ActivityPage(entries = emptyList(), nextCursor = null)
-        }
+        accounts.activityGate = refreshGate
 
         val beforeRefresh = accounts.activityCalls.size
 
@@ -239,10 +234,7 @@ class ActivityViewModelTest {
         advanceUntilIdle()
 
         val refreshGate = CompletableDeferred<Unit>()
-        accounts.activityResult = { _, _, _ ->
-            runBlocking { refreshGate.await() }
-            ActivityPage(entries = emptyList(), nextCursor = null)
-        }
+        accounts.activityGate = refreshGate
         val beforeRefresh = accounts.activityCalls.size
 
         // The guard is "a second pull while refreshing is ignored", so the second pull has
