@@ -67,7 +67,13 @@ class ScreenUiTest {
      * out of view — exactly the clipping the layout work must not regress.
      */
     private fun assertReachable(text: String) {
-        compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        val node = compose.onNodeWithText(text)
+        // Not every screen area scrolls: Activity puts its error and empty states beside the
+        // list, not inside it. performScrollTo() throws "no parent layout with a Scroll
+        // SemanticsAction" on those. Scrolling first only where a scroll exists keeps the
+        // reachability assertion for list content without failing on already-visible content.
+        runCatching { node.performScrollTo() }
+        node.assertIsDisplayed()
     }
 
     @Test
@@ -92,7 +98,8 @@ class ScreenUiTest {
         assertReachable("Your Ace ID")
         assertReachable("Yash Sharma")
         assertReachable("Refresh")
-        assertReachable("All systems operational")
+        // AceStatusChip renders its label uppercased.
+        assertReachable("ALL SYSTEMS OPERATIONAL")
         assertReachable("Northstar")
     }
 
@@ -111,7 +118,7 @@ class ScreenUiTest {
                 )
             }
         }
-        // The banner renders failure_offline; it used to hardcode a different English
+        // The banner renders failure_offline. It also used to hardcode a different English
         // sentence in the design system, which no locale could translate.
         assertReachable("You’re offline. Check your connection and try again.")
         assertReachable("Yash Sharma")
@@ -212,7 +219,7 @@ class ScreenUiTest {
         }
         assertReachable("Signed in")
         assertReachable("Added a passkey")
-        assertReachable("Security")
+        assertReachable("SECURITY")
         // The screen never implies it is the full record.
         assertReachable(
             "Ace ID removes sensitive metadata from these entries before they reach this device.",
@@ -252,7 +259,8 @@ class ScreenUiTest {
                 )
             }
         }
-        assertReachable("Couldn't load activity")
+        // The resource uses a curly apostrophe.
+        assertReachable("Couldn’t load activity")
         // The body comes from the shared failure copy — the state carries only the kind — so
         // the test asserts the resource's own text rather than a string it slipped into state.
         assertReachable("Ace ID is having trouble right now. Try again in a moment.")

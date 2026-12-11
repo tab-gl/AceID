@@ -4,6 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -198,18 +200,22 @@ class ActivityViewModelTest {
         val accounts = FakeAccountRepository()
         val viewModel = ActivityViewModel(accounts)
         advanceUntilIdle()
-        accounts.activityResult = { _, _, _ -> ActivityPage(entries = emptyList(), nextCursor = null) }
+        // The rows must still be there *while* the pull is in flight, so the refresh has to
+        // be held open. Letting it complete and then reading `refreshing` asserts nothing:
+        // an in-memory fake finishes the whole call inside one runCurrent(), which is why
+        // this asserted a mid-flight state that had already passed.
+        val refreshGate = CompletableDeferred<Unit>()
+        accounts.activityResult = { _, _, _ ->
+            // Only the refresh is gated; the constructor's initial load already ran.
+            runBlocking { refreshGate.await() }
+            ActivityPage(entries = emptyList(), nextCursor = null)
+        }
 
-        // The constructor loads the first page, so counting from zero here counted the
-        // initial load as a refresh.
         val beforeRefresh = accounts.activityCalls.size
 
         viewModel.refresh()
-        // runCurrent() lets refresh() start and set its flag, but not finish: the point
-        // below is the *mid-flight* state, and refresh() sets `refreshing` inside its
-        // coroutine, so reading it before the dispatcher runs sees false. The old test
-        // asserted a state no caller can observe rather than the state the user sees.
         runCurrent()
+
         // Mid-flight the list must still be there; a pull-to-refresh that blanks the
         // screen looks like data loss on a slow connection.
         assertEquals(TestAccounts.activity.size, viewModel.state.value.entries.size)
@@ -218,6 +224,7 @@ class ActivityViewModelTest {
         // not raise it — that is what would blank the screen.
         assertFalse(viewModel.state.value.loading)
 
+        refreshGate.complete(Unit)
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.refreshing)
@@ -231,13 +238,21 @@ class ActivityViewModelTest {
         val viewModel = ActivityViewModel(accounts)
         advanceUntilIdle()
 
+        val refreshGate = CompletableDeferred<Unit>()
+        accounts.activityResult = { _, _, _ ->
+            runBlocking { refreshGate.await() }
+            ActivityPage(entries = emptyList(), nextCursor = null)
+        }
         val beforeRefresh = accounts.activityCalls.size
 
-        viewModel.refresh()
         // The guard is "a second pull while refreshing is ignored", so the second pull has
-        // to happen while the first is in flight — otherwise it is simply a second refresh.
+        // to happen while the first is still in flight — hence the gate.
+        viewModel.refresh()
         runCurrent()
         viewModel.refresh()
+        runCurrent()
+
+        refreshGate.complete(Unit)
         advanceUntilIdle()
 
         // Two pulls, one request: the second was dropped. Counting from zero treated the
