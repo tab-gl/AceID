@@ -1,8 +1,10 @@
 package tab.aid.data
 
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -172,7 +174,10 @@ class AceAccountRepositoryTest {
 
     @Test
     fun serverErrorIsRetriedThenReportedWithoutTheBody() = runTest {
-        repeat(2) {
+        // Two retries means three attempts, per the documented policy. This test used to
+        // enqueue two responses and assert two requests, which contradicts the two-entry
+        // delay budget it passes in: the third attempt found nothing to serve.
+        repeat(3) {
             server.enqueue(MockResponse.Builder().code(503).body("upstream connect error 10.0.0.4").build())
         }
 
@@ -183,8 +188,8 @@ class AceAccountRepositoryTest {
         assertTrue(failure is AceFailure.ServerError)
         // failure is Throwable?, so .message needs a safe call before the assertion.
         assertTrue(failure?.message?.contains("having trouble") == true)
-        // Initial attempt + one retry.
-        assertEquals(2, server.requestCount)
+        // Initial attempt + two retries.
+        assertEquals(3, server.requestCount)
     }
 
     @Test
@@ -421,9 +426,7 @@ class AceAccountRepositoryTest {
 
     @Test
     fun serviceStatusReportsOperationalOnlyWhenAllProbesPass() = runTest {
-        server.enqueue(MockResponse.Builder().code(200).build())
-        server.enqueue(MockResponse.Builder().code(200).build())
-        server.enqueue(MockResponse.Builder().code(200).body("""{"ok":true}""").build())
+        enqueueProbes(live = 200, ready = 200, health = """{"ok":true}""")
 
         val status = repository().serviceStatus()
 
@@ -434,9 +437,12 @@ class AceAccountRepositoryTest {
 
     @Test
     fun serviceStatusReportsDegradedWhenReadinessFails() = runTest {
-        server.enqueue(MockResponse.Builder().code(200).build())
-        server.enqueue(MockResponse.Builder().code(503).build())
-        server.enqueue(MockResponse.Builder().code(200).body("""{"ok":true}""").build())
+        // Was three positional responses, which assumed live, ready and health are asked
+        // for in that order. serviceStatus() fires all three together, so the order is
+        // not guaranteed and a 503 could land on the liveness probe instead — a flaky
+        // assertion that says Degraded either way, or Operational when it happens to be
+        // the health probe that gets the 503.
+        enqueueProbes(live = 200, ready = 503, health = """{"ok":true}""")
 
         assertEquals(ServiceHealth.Degraded, repository().serviceStatus().health)
     }
@@ -446,5 +452,42 @@ class AceAccountRepositoryTest {
         server.enqueue(MockResponse.Builder().code(200).body("<html>not json</html>").build())
         val failure = runCatching { repository().me() }.exceptionOrNull()
         assertTrue(failure is AceFailure.ServerError)
+    }
+
+    @Test
+    fun theRetryBudgetIsRetriesNotAttempts() = runTest {
+        // The documented policy is "two retries, 400 ms then 1200 ms" — one attempt plus
+        // one per delay, so the default budget makes exactly three requests. Pinned here
+        // because the difference between 0..size and 0 until size reads as a no-op and
+        // silently changed how many times a failing request was sent.
+        repeat(3) {
+            server.enqueue(MockResponse.Builder().code(503).build())
+        }
+
+        runCatching { AceAccountRepository(
+            api = ApiFactory.create(server.url("/").toString(), ApiFactory.okHttpClient(debug = false)),
+            tokenProvider = { "access-token" },
+            retryDelaysMillis = listOf(1L, 1L),
+        ).me() }
+
+        assertEquals(3, server.requestCount)
+    }
+
+    /**
+     * Queues one response per health probe, selected by request path rather than by
+     * order. The three probes in [AceAccountRepository.serviceStatus] run concurrently,
+     * so positional enqueueing is a race.
+     */
+    private fun enqueueProbes(live: Int, ready: Int, health: String) {
+        val responses = linkedMapOf(
+            "/health/live" to MockResponse.Builder().code(live).build(),
+            "/health/ready" to MockResponse.Builder().code(ready).build(),
+            "/api/health" to MockResponse.Builder().code(200).body(health).build(),
+        )
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                responses[request.target.substringBefore('?')]
+                    ?: MockResponse.Builder().code(404).build()
+        }
     }
 }

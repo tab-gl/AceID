@@ -183,10 +183,10 @@ class AceAccountRepository(
         call: suspend (String) -> Response<T>,
     ): Response<T> {
         var lastFailure: AceFailure? = null
-        // One attempt plus one per configured delay: `retryDelaysMillis` is the *retry*
-        // budget, so listOf(1L, 1L) means three attempts. The loop used to run one more
-        // than that (0..size), so a two-delay budget made three retries and a test that
-        // enqueued two responses hung on a request with nothing left to serve.
+        // `retryDelaysMillis` is a retry budget, not an attempt budget: the documented
+        // policy is "two retries, 400 ms then 1200 ms", so the default two-entry list
+        // means one initial attempt plus two retries. Spelled out rather than inlined so
+        // the inclusive bound below is obviously right.
         val maxAttempts = retryDelaysMillis.size + 1
         for (attempt in 0 until maxAttempts) {
             val token = tokenProvider()
