@@ -278,6 +278,36 @@ def gradle_script_problems() -> list[str]:
     return problems
 
 
+def lint_coverage_problems() -> list[str]:
+    """Every Gradle module must be named in the CI lint step.
+
+    The first green run still printed "Lint will treat :domain as an external dependency
+    and not analyze it": `:domain` is a plain JVM module, and `./gradlew lintDebug` only
+    reaches Android modules. A module that is compiled but never analyzed is the quiet
+    version of no analysis at all, so the workflow has to name each one - and this check
+    keeps the list honest as modules are added.
+    """
+    problems: list[str] = []
+    settings = ROOT / "settings.gradle.kts"
+    workflow = ROOT / ".github/workflows/android.yml"
+    if not settings.exists() or not workflow.exists():
+        return ["settings.gradle.kts or the CI workflow is missing"]
+    included = set(re.findall(r'include\(([^)]*)\)', settings.read_text()))
+    modules: set[str] = set()
+    for group in included:
+        modules.update(re.findall(r'":(\w+)"', group))
+    if not modules:
+        return ["settings.gradle.kts declares no modules"]
+    text = workflow.read_text()
+    for module in sorted(modules):
+        if f":{module}:lint" not in text and f":{module}:lintDebug" not in text:
+            problems.append(
+                f".github/workflows/android.yml never lints :{module} — add :{module}:lint "
+                f"(JVM module) or :{module}:lintDebug (Android module) to the lint step"
+            )
+    return problems
+
+
 def main() -> int:
     problems = (
         problem_list()
@@ -285,6 +315,7 @@ def main() -> int:
         + pagination_progress_problems()
         + redirect_rule_agreement_problems()
         + gradle_script_problems()
+        + lint_coverage_problems()
     )
     if problems:
         print("release configuration: %d problem(s)" % len(problems))

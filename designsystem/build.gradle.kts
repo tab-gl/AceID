@@ -27,6 +27,23 @@ android {
             isReturnDefaultValues = true
         }
     }
+
+    lint {
+        // A finding that does not fail the build is a finding nobody reads. `:app` already
+        // gates on errors; these two modules are where the DTOs, the R8 keep rules, the
+        // session storage and the whole design system live, and a lint error there is as
+        // real as one in the app. Warnings stay warnings - the pinning warnings this project
+        // accepts on purpose (see app/lint.xml) are not errors, and making every warning
+        // fatal would mean a dependency bump breaks the build for being newer than the
+        // pin.
+        abortOnError = true
+        warningsAsErrors = false
+        checkDependencies = true
+        // No `disable` for GradleDependency/AndroidGradlePluginVersion here on purpose:
+        // `disable` in a library module also applies to the projects that depend on it, so
+        // repeating :app's exclusions would quietly turn those checks off app-wide. Errors
+        // only; an outdated-pin warning in a library is not a build failure.
+    }
 }
 
 kotlin {

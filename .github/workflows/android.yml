@@ -64,7 +64,15 @@ jobs:
             --tests "*ScreenTest" --tests "*UiTest" --stacktrace
 
       - name: Static analysis (Android Lint)
-        run: ./gradlew --no-daemon lintDebug --stacktrace
+        # :domain is a plain JVM module, so it has no `lintDebug` until it applies the
+        # com.android.lint plugin; `lint` is that module's task. Naming all four modules
+        # explicitly means a module added to settings.gradle.kts without being added here
+        # fails loudly instead of being silently unanalyzed - which is how :domain was
+        # reported as "external dependency" and skipped.
+        run: |
+          ./gradlew --no-daemon \
+            :app:lintDebug :data:lintDebug :designsystem:lintDebug :domain:lint \
+            --stacktrace
 
       - name: Assemble debug APK
         run: ./gradlew --no-daemon assembleDebug --stacktrace

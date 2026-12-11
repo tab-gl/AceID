@@ -177,4 +177,6 @@ fi
 
 echo
 echo "→ Running Gradle verification"
-./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+./gradlew --no-daemon testDebugUnitTest \
+  :app:lintDebug :data:lintDebug :designsystem:lintDebug :domain:lint \
+  assembleDebug
