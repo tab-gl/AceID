@@ -332,7 +332,11 @@ class AppViewModel(
      * Drops the replayed message once the user has seen or dismissed it, so returning to
      * the sign-in screen later does not resurrect an error from a previous attempt.
      */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun clearMessage() {
+        // resetReplayCache() is the documented way to stop a replayed SharedFlow emission
+        // reaching a later collector, and it is still experimental — opt in locally
+        // rather than at file scope, so new experimental APIs elsewhere still warn.
         _messages.resetReplayCache()
     }
 

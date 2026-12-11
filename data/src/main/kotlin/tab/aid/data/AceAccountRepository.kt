@@ -183,13 +183,18 @@ class AceAccountRepository(
         call: suspend (String) -> Response<T>,
     ): Response<T> {
         var lastFailure: AceFailure? = null
-        for (attempt in 0..retryDelaysMillis.size) {
+        // One attempt plus one per configured delay: `retryDelaysMillis` is the *retry*
+        // budget, so listOf(1L, 1L) means three attempts. The loop used to run one more
+        // than that (0..size), so a two-delay budget made three retries and a test that
+        // enqueued two responses hung on a request with nothing left to serve.
+        val maxAttempts = retryDelaysMillis.size + 1
+        for (attempt in 0 until maxAttempts) {
             val token = tokenProvider()
             val response = try {
                 call(token)
             } catch (error: Throwable) {
                 val mapped = mapTransport(error)
-                if (!isTransient(mapped) || attempt == retryDelaysMillis.size) throw mapped
+                if (!isTransient(mapped) || attempt == maxAttempts - 1) throw mapped
                 lastFailure = mapped
                 delay(retryDelaysMillis[attempt])
                 continue
@@ -199,7 +204,7 @@ class AceAccountRepository(
 
             val failure = mapHttp(response)
             val transient = isRetryableStatus(response.code())
-            if (!transient || attempt == retryDelaysMillis.size) throw failure
+            if (!transient || attempt == maxAttempts - 1) throw failure
             lastFailure = failure
             val retryAfter = response.headers()["Retry-After"]?.toLongOrNull()?.let { (it * 1000).coerceAtMost(2_000) }
             delay(retryAfter ?: retryDelaysMillis[attempt])
