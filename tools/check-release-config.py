@@ -196,6 +196,24 @@ def gradle_script_problems() -> list[str]:
             "settings.gradle.kts uses rootProject.layout, but rootProject there is Settings, "
             "which has no layout — use rootDir or settingsDir"
         )
+    # TOML catalog aliases that set `name` alone are rejected outright by Gradle.
+    catalog = ROOT / "gradle/libs.versions.toml"
+    if catalog.exists():
+        for number, line in enumerate(catalog.read_text().splitlines(), start=1):
+            if not re.match(r"^[\w-]+\s*=\s*\{", line):
+                continue
+            if '"module"' in line:
+                continue
+            has_name = re.search(r'\bname\s*=', line)
+            has_group = re.search(r'\bgroup\s*=', line)
+            has_version = re.search(r'\bversion\s*[,}]', line) or re.search(r'\bversion\s*=\s*"', line)
+            if has_name and not (has_group and has_version):
+                alias = line.split("=")[0].strip()
+                problems.append(
+                    f"gradle/libs.versions.toml:{number}: alias '{alias}' sets name but not "
+                    "group+version — Gradle rejects it and the build cannot configure"
+                )
+
     # A settings script configures projects; it cannot read a project's build directory.
     if re.search(r"rootProject\s*\.\s*(buildDir|tasks|plugins)\b", text):
         problems.append("settings.gradle.kts touches a project-only property on rootProject")

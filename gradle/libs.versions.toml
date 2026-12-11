@@ -63,7 +63,12 @@ okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.
 # Ace ID SDK (local AAR, verified): the file name carries the version, because the
 # artifact is resolved from libs/ until cc.ace-base:ace-id-android reaches Maven
 # Central. Bump here and in tools/fetch-ace-id-sdk.sh (ACE_ID_SDK_VERSION) together.
-ace-id-sdk = { name = "ace-id-sdk-android-0.2.5" }
+#
+# `group` is required, not decorative: Gradle's catalog parser rejects an alias that sets
+# only `name` ("Group for alias 'ace-id-sdk' wasn't set"), and the whole build fails at
+# configuration. `flatDir` resolves `group:name:version` to `<name>-<version>.aar` and
+# ignores the group, so this value only has to be stable and truthful about provenance.
+ace-id-sdk = { group = "cc.ace-base", name = "ace-id-sdk-android", version = "0.2.5" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
