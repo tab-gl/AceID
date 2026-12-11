@@ -52,10 +52,13 @@ class SdkGatewaySourceTest {
         // in flight for the previous account could be stored after the new one, and in
         // which the old account could be read back in between.
         val text = source.readText()
+        // Junit's assertEquals selected the (String, Long, Long) overload here and failed to
+        // resolve; the count is converted explicitly rather than left to overload choice.
+        val replacements = Regex("claims\\?\\.replace\\(signedIn\\.account\\)").findAll(text).count()
         assertEquals(
-            2,
-            Regex("claims\\?\\.replace\\(signedIn\\.account\\)").findAll(text).count(),
             "Both sign-in paths (login and redirect callback) must replace the cache",
+            2L,
+            replacements.toLong(),
         )
         assertFalse(
             "invalidate-then-put must not come back: replace() is the atomic form",

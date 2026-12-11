@@ -179,7 +179,8 @@ class AceAccountRepositoryTest {
         }.exceptionOrNull()
 
         assertTrue(failure is AceFailure.ServerError)
-        assertTrue(failure.message!!.contains("having trouble"))
+        // failure is Throwable?, so .message needs a safe call before the assertion.
+        assertTrue(failure?.message?.contains("having trouble") == true)
         // Initial attempt + one retry.
         assertEquals(2, server.requestCount)
     }

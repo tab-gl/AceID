@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tab.aid.core.SessionRepository
 
 /**
  * Environment wiring: the redirect URI must follow the SDK's URI rules and the
@@ -44,20 +45,41 @@ class EnvironmentTest {
 
     @Test
     fun everyFieldTheRequestNeedsIsChecked() {
-        // A blank client id is the obvious case; the rest used to pass isConfigured and then
-        // fail inside the SDK's constructor, after the user had already tapped sign-in.
-        assertFalse(environment.copy(redirectUri = "").config.isConfigured)
-        assertFalse(environment.copy(redirectUri = "tab.aid.app:/").config.isConfigured)
+        // A blank client id is the obvious case; the rest must also fail isConfigured rather
+        // than fail later inside the SDK, after the user has already tapped sign-in.
+        assertFalse(environment.copy(clientId = "").config.isConfigured)
         assertFalse(environment.copy(scopes = "").config.isConfigured)
         assertFalse(environment.copy(issuer = "").config.isConfigured)
+    }
 
-        // The registered shape is a private-use scheme with a path and no authority.
-        assertTrue(environment.copy(redirectUri = "tab.aid.app:/oauth/callback").config.isConfigured)
-        assertFalse(environment.copy(redirectUri = "tab.aid.app://oauth/callback").config.isConfigured)
-        // An https redirect is a web client, not this app; it would also be capturable by any
-        // app that can register the host.
-        assertFalse(environment.copy(redirectUri = "https://identity.ace-base.cc/oauth/callback").config.isConfigured)
-        assertFalse(environment.copy(redirectUri = "oauth/callback").config.isConfigured)
+    @Test
+    fun redirectShapesThatMustBeRejected() {
+        // The guard is SessionRepository.isUsableRedirect. This test previously tried to
+        // exercise it by copying a `redirectUri` into Environment, which no longer works:
+        // the field is derived from applicationId now, so the test could not compile.
+        // The rules belong to the domain guard, so they are asserted against it.
+        val rejected = listOf(
+            "",
+            "tab.aid.app:/",
+            "tab.aid.app://oauth/callback",
+            "https://identity.ace-base.cc/oauth/callback",
+            "oauth/callback",
+            "tab.aid.app:/oauth/callback#fragment",
+        )
+        rejected.forEach { uri ->
+            assertFalse("$uri should be rejected", SessionRepository.isUsableRedirect(uri))
+        }
+    }
+
+    @Test
+    fun redirectShapesThatMustBeAccepted() {
+        val accepted = listOf(
+            "tab.aid.app:/oauth/callback",
+            "tab.aid.app.debug:/oauth/callback",
+        )
+        accepted.forEach { uri ->
+            assertTrue("$uri should be accepted", SessionRepository.isUsableRedirect(uri))
+        }
     }
 
     @Test

@@ -42,6 +42,10 @@ data class AceIdConfig(
             val remainder = redirectUri.substringAfter(":", missingDelimiterValue = "")
             // `//` introduces an authority; the registered form has none.
             if (!remainder.startsWith("/") || remainder.startsWith("//")) return false
+            // A fragment is not part of the registered redirect and would never come back
+            // from the provider, so the token exchange would be refused. The SDK documents
+            // the same requirement; it was simply not enforced here.
+            if (remainder.contains("#")) return false
             return remainder.removePrefix("/").isNotBlank()
         }
     }
