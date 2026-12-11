@@ -136,6 +136,17 @@ else
   fail=1
 fi
 
+# 7d. Resource XML must parse, and must declare each style/string once. A stale edit that
+#     nests a <style> inside its predecessor costs a full Gradle run to discover, and a
+#     silently-overriding duplicate style loses items while still building.
+if python3 tools/check-resources.py >/tmp/check-resources.log 2>&1; then
+  report "Resource XML well formed" "ok"
+else
+  report "Resource XML well formed" "FAILED (tools/check-resources.py)"
+  sed 's/^/    /' /tmp/check-resources.log >&2
+  fail=1
+fi
+
 # 8. Secrets must not appear in committed configuration.
 if grep -rInE "(client_secret|service_role|SUPABASE_SERVICE|sk_live_|BEGIN [A-Z ]*PRIVATE KEY)" \
      --include='*.gradle.kts' --include='*.properties' --include='*.xml' --include='*.kt' \

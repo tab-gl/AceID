@@ -13,14 +13,13 @@
       transparent system bars. Hence the documented API annotation rather than a duplicate.
     -->
     <style name="Theme.AceId" parent="android:Theme.Material.Light.NoActionBar">
-        <!-- api-ok: windowLayoutInDisplayCutoutMode is API 27; ignored below that, and
-             splitting it into values-v27 would drop this style's other items. -->
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    <style name="Theme.AceId" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ace_bg</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+        <!-- api-ok: windowLayoutInDisplayCutoutMode is API 27; ignored below that, and
+             splitting it into values-v27 would drop this style's other items. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>
     </style>
