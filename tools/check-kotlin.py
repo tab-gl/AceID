@@ -852,6 +852,64 @@ def check_dead_flows(files: list[Path]) -> list[str]:
     return problems
 
 
+# Compose members that are extension properties, so a use without its import is a
+# compile error phrased as something else entirely. `letterSpacing = (-0.02).em` without
+# `import androidx.compose.ui.unit.em` reports "Function invocation 'em()' expected";
+# `role = Role.Button` inside semantics without `androidx.compose.ui.semantics.role`
+# reports "Unresolved reference 'role'". Neither message mentions the import.
+UNIT_MEMBERS = {
+    "em": "androidx.compose.ui.unit.em",
+    "sp": "androidx.compose.ui.unit.sp",
+    "dp": "androidx.compose.ui.unit.dp",
+    "rem": "androidx.compose.ui.unit.em",
+}
+SEMANTICS_MEMBERS = {
+    "role": "androidx.compose.ui.semantics.role",
+    "heading": "androidx.compose.ui.semantics.heading",
+    "testTag": "androidx.compose.ui.platform.testTag",
+    "disabled": "androidx.compose.ui.semantics.disabled",
+    "liveRegion": "androidx.compose.ui.semantics.liveRegion",
+    "traversalIndex": "androidx.compose.ui.semantics.traversalIndex",
+}
+
+
+def check_extension_imports(files: list[Path]) -> list[str]:
+    """Unit suffixes and semantics setters are extensions; using one needs its import."""
+    problems: list[str] = []
+    for path in files:
+        source = strip_comments(path.read_text())
+        imports = set(re.findall(r"^import\s+([\w.]+)", source, re.MULTILINE))
+        first_line = {}
+
+        def note(member: str, index: int) -> None:
+            line = source.count("\n", 0, index) + 1
+            first_line.setdefault(member, line)
+
+        # A numeric literal or closed group followed by `.em` / `.sp` can only be the
+        # TextUnit extension: `(-0.035).em`, `44.sp`. A receiver like `text.em` is not
+        # matched, so an unrelated property of that name cannot trip this.
+        for match in re.finditer(r"[\d)]\s*\.(em|sp|dp|rem)\b(?!\s*\()", source):
+            note(match.group(1), match.start())
+
+        # Only inside a semantics block: the `role =` parameter of clickable() needs no
+        # import, so a file that only passes it as a named argument must not be flagged.
+        for block in re.finditer(r"\.semantics\([^)]*\)\s*\{", source):
+            body = source[block.end():]
+            end = body.find("}")
+            for match in re.finditer(r"\b(role|heading|testTag|disabled|liveRegion|traversalIndex)\s*=",
+                                     body[: end if end != -1 else len(body)]):
+                note(match.group(1), block.end() + match.start())
+
+        for member, line in sorted(first_line.items(), key=lambda item: item[1]):
+            required = UNIT_MEMBERS.get(member) or SEMANTICS_MEMBERS[member]
+            if required not in imports:
+                problems.append(
+                    f"{path.relative_to(ROOT)}:{line}: uses the extension '{member}' but does not "
+                    f"import {required}"
+                )
+    return problems
+
+
 def check_string_resources(files: list[Path]) -> list[str]:
     """Every `R.string.X` / `R.plurals.X` used must be declared, and every declared one used.
 
@@ -926,6 +984,7 @@ def main() -> int:
         ("qualified design references", check_qualified_design_calls(files)),
         ("string extraction", check_string_extraction(files)),
         ("string resources", check_string_resources(files)),
+        ("extension imports", check_extension_imports(files)),
         ("event copy", check_event_copy(files)),
         ("state copy", check_state_copy(files)),
         ("sentence literals", check_sentence_literals(files)),

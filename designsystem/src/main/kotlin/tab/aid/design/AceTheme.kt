@@ -107,7 +107,12 @@ fun AcePalette.toColorScheme(): ColorScheme = if (isLight) {
  * The stepped/pixel-notched silhouette is a separate, opt-in shape used on brand
  * frames and the app mark, not a global radius.
  */
-val AceShapes = Shapes(
+// Built with copy(), not the constructor. compose-material3 in this BOM maps the
+// eight-slot `Shapes(...)` constructor to an internal overload, so calling it fails with
+// "Cannot access 'constructor(...)': it is internal in 'androidx.compose.material3.Shapes'"
+// — a message that names the constructor but not the cause. copy() is public, takes the
+// same slots, and leaves the slots Ace ID does not override at their defaults.
+val AceShapes = Shapes().copy(
     extraSmall = AceSquareShape,
     small = AceSquareShape,
     medium = AceSquareShape,

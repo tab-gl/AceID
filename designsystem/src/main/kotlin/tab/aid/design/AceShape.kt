@@ -1,7 +1,7 @@
 package tab.aid.design
 
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 /**
@@ -17,4 +17,7 @@ import androidx.compose.ui.unit.dp
  * circular; a stray `RoundedCornerShape(12.dp)` is a design-system regression, and
  * `tools/verify-build.sh` fails the build if one appears.
  */
-val AceSquareShape: Shape = RoundedCornerShape(0.dp)
+// Typed CornerBasedShape, not the generic Shape: Material3's Shapes slots and shape
+// parameters accept CornerBasedShape, and typing this as Shape makes AceShapes
+// unbuildable. RoundedCornerShape is a CornerBasedShape, so this narrows nothing.
+val AceSquareShape: CornerBasedShape = RoundedCornerShape(0.dp)
