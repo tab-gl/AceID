@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark launch theme: the dark token block's background colour. -->
+    <!--
+      Dark launch theme: the dark token block's background colour.
+
+      windowLayoutInDisplayCutoutMode is API 27 and minSdk is 26; see values/themes.xml for
+      why it is annotated here instead of split into a values-night-v27 overlay (a style in a
+      qualifier directory replaces rather than merges).
+    -->
     <style name="Theme.AceId" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ace_bg</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- api-ok: windowLayoutInDisplayCutoutMode is API 27; ignored below that, and
+             splitting it into values-night-v27 would drop this style's other items. -->
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>

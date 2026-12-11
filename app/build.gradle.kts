@@ -95,6 +95,9 @@ android {
         warningsAsErrors = false
         checkDependencies = true
         disable += setOf("GradleDependency", "AndroidGradlePluginVersion")
+        // app/lint.xml carries one scoped exception (a documented API-27 attribute in an
+        // API-26 app); everything else stays an error.
+        lintConfig = file("lint.xml")
     }
 
     testOptions {

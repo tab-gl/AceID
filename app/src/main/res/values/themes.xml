@@ -4,13 +4,23 @@
       The launch theme only: Compose owns every pixel after the first frame, so this
       exists to avoid a colour flash between the launcher and the first composition.
       The window background is the product's own paper token, ace_bg.
+
+      windowLayoutInDisplayCutoutMode was added in API 27 and minSdk is 26. It is a
+      framework attribute: on API 26 the platform ignores it, and shortEdges only changes
+      whether the launch window paints behind a cutout. The alternative — a values-v27 style
+      overlay — would be worse: a style in a qualifier directory *replaces* the style of the
+      same name rather than merging, so API 27+ would silently lose windowBackground and the
+      transparent system bars. Hence the documented API annotation rather than a duplicate.
     -->
+    <style name="Theme.AceId" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- api-ok: windowLayoutInDisplayCutoutMode is API 27; ignored below that, and
+             splitting it into values-v27 would drop this style's other items. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     <style name="Theme.AceId" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ace_bg</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>
     </style>

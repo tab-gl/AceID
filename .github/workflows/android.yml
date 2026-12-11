@@ -80,6 +80,16 @@ jobs:
         if: failure()
         run: python3 tools/report-failing-tests.py
 
+      # Lint's console output names only the first error ("First failure: ...") and refers
+      # to a text report inside the workspace, so a run with four errors costs four pushes.
+      # This prints every Error line from every module's report.
+      - name: Print lint errors
+        if: failure()
+        run: |
+          find . -path '*/lint_intermediate_text_report/*' -name '*.txt' -print0 2>/dev/null \
+            | xargs -0 -r grep -H -E '^[^ ].*: (Error|Warning):' 2>/dev/null \
+            | sed 's|^./||' | head -200 || true
+
       - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v4

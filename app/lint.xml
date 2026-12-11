@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      api-ok markers in the launch themes.
+
+      windowLayoutInDisplayCutoutMode is API 27 and minSdk is 26. Lint reports NewApi for a
+      framework attribute used above the minimum. The attribute is ignored on API 26, so the
+      app behaves correctly there, and moving it into a values-v27 style would be a real
+      regression: a style in a qualifier directory *replaces* the style of the same name
+      instead of merging, so API 27+ would lose windowBackground and the transparent system
+      bars defined in values/themes.xml.
+
+      Scoped to this one id and message rather than disabling NewApi wholesale, so every
+      other API-level mistake in Kotlin or resources is still an error.
+    -->
+    <issue id="NewApi">
+        <ignore regexp="windowLayoutInDisplayCutoutMode" />
+    </issue>
+</lint>
