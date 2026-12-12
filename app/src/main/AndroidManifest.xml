@@ -1,22 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.tab.aid">
-    <uses-permission android:name="android.permission.INTERNET"/>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!--
+      Custom Tabs is the OIDC browser handoff. Without it the SDK falls back to a
+      plain browser intent, so the app still works on minimal devices.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
+    <!--
+      hasFragileUserData (API 29) and enableOnBackInvokedCallback (API 33) are newer than
+      minSdk 26 on purpose. Both are opt-in behaviours that the platform ignores when it does
+      not know them: a device below 29 simply does not offer "keep app data on uninstall",
+      and below 33 the predictive back callback is never consulted, so the Activity's own
+      back handling keeps running. Removing them to satisfy a warning would remove the
+      behaviour on the devices that do support it, so the two attributes are ignored here
+      with that reasoning recorded rather than silently.
+    -->
     <application
-        android:allowBackup="true"
+        android:name=".AceIdApplication"
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
+        tools:ignore="UnusedAttribute"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="false"
-        android:theme="@style/Theme.App">
-        <activity android:name=".MainActivity" android:exported="true">
+        android:theme="@style/Theme.AceId"
+        android:enableOnBackInvokedCallback="true">
+
+        <!--
+          Single activity: the redirect URI is delivered back to it through
+          onNewIntent, which is exactly how the Ace ID SDK expects the callback.
+          taskAffinity is default; the custom scheme is claimed for this app only.
+          autoVerify is false because this is a private-use scheme, not https.
+        -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!--
+              OIDC redirect: <oauthScheme>:/oauth/callback (BuildConfig.ACE_ID_REDIRECT_URI).
+
+              Lint's AppLinkUrlError asks for an android:host here. There must not be one: an
+              authority would turn a private-use scheme into a web-address-shaped URI, and
+              OAuthRedirect.matches rejects any URI that carries a host precisely so that a
+              crafted //host/ link cannot reach the token exchange. The scheme and the exact
+              path are what identify the callback.
+            -->
+            <intent-filter
+                android:autoVerify="false"
+                tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${oauthScheme}" android:path="/oauth/callback" />
             </intent-filter>
         </activity>
-        <activity android:name=".RegisterActivity" android:exported="false"/>
-        <activity android:name=".ForgotActivity" android:exported="false"/>
-        <activity android:name=".AccountActivity" android:exported="false"/>
     </application>
 </manifest>

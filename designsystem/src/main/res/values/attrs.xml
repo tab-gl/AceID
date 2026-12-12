@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The icon pack's fill/stroke is bound to this attribute so a VectorDrawable can be
+      tinted at draw time. Compose sets it from the active palette via AceIdTheme; the
+      default keeps the drawables usable from XML previews and tests.
+    -->
+    <attr name="currentColor" format="color" />
+</resources>

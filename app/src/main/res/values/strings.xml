@@ -1,77 +1,347 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App identity. Also referenced from the manifest and the launch screen. -->
     <string name="app_name">Ace ID</string>
-    <string name="brand">Ace ID</string>
-    <string name="eyebrow_signin">Welcome back</string>
-    <string name="eyebrow_base">The Ace Base</string>
-    <string name="headline_signin">Sign in.</string>
-    <string name="subtitle_signin">Use your Ace ID to continue.</string>
-    <string name="headline_forgot">Reset password</string>
-    <string name="subtitle_forgot">Enter the email address associated with your Ace ID. We\'ll send you a link to reset your password.</string>
-    <string name="headline_register">Create Ace ID</string>
-    <string name="subtitle_register">Create your Ace ID and use it across supported Ace Base applications.</string>
-    <string name="label_email">Email or username</string>
-    <string name="label_email_only">Email</string>
-    <string name="label_password">Password</string>
-    <string name="label_confirm_password">Confirm password</string>
-    <string name="label_birth_date">Birth date</string>
-    <string name="label_display_name">Display name</string>
-    <string name="label_username">Username</string>
-    <string name="label_gender">Gender</string>
-    <string name="hint_email">you@example.com</string>
-    <string name="hint_birth_date">Select a date</string>
-    <string name="action_signin">Sign in</string>
-    <string name="action_forgot">Forgot password?</string>
-    <string name="action_create_account">Create Ace ID</string>
-    <string name="action_create">Create Ace ID</string>
-    <string name="action_send_link">Send reset link</string>
-    <string name="action_back_signin">Back to sign in</string>
-    <string name="action_have_id">Already have an Ace ID? Sign in</string>
-    <string name="action_show_password">Show password</string>
-    <string name="or_create_with">Or create with</string>
-    <string name="terms">By continuing you agree to the Ace ID Terms of Service and Privacy Policy.</string>
-    <string name="gender_prompt">Select an option</string>
-    <string name="gender_female">Female</string>
-    <string name="gender_male">Male</string>
-    <string name="gender_non_binary">Non-binary</string>
-    <string name="gender_other">Other</string>
-    <string name="gender_prefer_not">Prefer not to say</string>
-    <string name="error_email_required">Enter your email or username.</string>
-    <string name="error_email_invalid">Enter a valid email address.</string>
-    <string name="error_password_short">Password must be at least 8 characters.</string>
-    <string name="error_password_mismatch">Passwords do not match.</string>
-    <string name="error_birth_date">Select your birth date.</string>
-    <string name="error_display_name">Enter a display name.</string>
-    <string name="error_username">Username must be 3 to 20 letters, numbers, dots or underscores.</string>
-    <string name="error_gender">Select a gender option.</string>
-    <string name="notice_demo">Looks good. Backend is not connected yet.</string>
-    <string name="notice_reset_sent">If an ID exists for that email, a reset link is on its way. Check your inbox.</string>
-    <string name="notice_social">Social sign-up is not connected yet.</string>
-    <string name="eyebrow_account">Your account</string>
-    <string name="headline_account">Signed in.</string>
-    <string name="action_signout">Sign out</string>
-    <string name="row_profile">Profile</string>
-    <string name="row_security">Security</string>
-    <string name="row_devices">Devices</string>
-    <string name="row_activity">Activity</string>
-    <string name="notice_link_sent">If an ID exists for that email, a reset link is on its way. Check your inbox.</string>
-    <string name="or_continue_with">Or continue with</string>
-    <string name="hint_gender">Select an option</string>
-    <string name="action_close">Close</string>
-    <string name="action_done">Done</string>
-    <string name="action_cancel">Cancel</string>
-    <string name="signing_in">Signing in…</string>
-    <string name="opening_provider">Opening %1$s…</string>
-    <string name="social_title">Continue with %1$s</string>
-    <string name="password_title">Sign in</string>
-    <string name="signed_in_with">Signed in with %1$s</string>
-    <string name="err_social_cancelled">%1$s sign-in was cancelled.</string>
-    <string name="err_social_generic">Unable to sign in with %1$s. Please try again.</string>
-    <string name="err_social_unverified">An Ace ID with this email exists but isn’t verified. Sign in with your password and verify your email first, then you can use %1$s.</string>
-    <string name="err_social_timeout">%1$s took too long to respond. Check your connection and try again.</string>
-    <string name="err_social_config">%1$s sign-in is not configured correctly. Contact the Ace ID administrator.</string>
-    <string name="err_network">Could not reach Ace ID. Check your connection and try again.</string>
-    <string name="modal_signout_title">Sign out?</string>
-    <string name="modal_signout_body">You’ll need to sign in again to use your Ace ID on this device.</string>
-    <string name="notice_register_web">Details look good. Finish creating your Ace ID on the web: identity.ace-base.cc/register.</string>
+
+    <!--
+      Strings are added one screen at a time, keyed by the screen that owns them
+      (biometric_, sign_in_, home_, …). Moving them all at once would produce one
+      unreadable commit and one review that cannot be checked line by line.
+
+      Punctuation notes for translators:
+      - The app uses a typographic apostrophe (’) and en dash (–) in prose, not the
+        ASCII forms. Keep them.
+      - A leading “Couldn’t …” is deliberate: the app names what failed rather than
+        saying “An error occurred”.
+    -->
+
+    <!-- Biometric app lock (BiometricGate.kt). -->
+    <string name="biometric_prompt_title">Unlock Ace ID</string>
+    <string name="biometric_locked">Locked</string>
+    <string name="biometric_title">Unlock Ace ID</string>
+    <string name="biometric_body">Use your fingerprint or face to continue.</string>
+    <string name="biometric_cancelled">Unlock to continue to your Ace ID.</string>
+    <string name="biometric_failed">That didn’t work. Try again.</string>
+    <string name="biometric_unlock">Unlock</string>
+
+    <!--
+      Sign-in (SignInScreen.kt).
+
+      sign_in_misconfigured is developer-facing copy that only appears in a build with no
+      client id; it is here anyway, because leaving it inline would make it the one line
+      on the screen that does not follow the device language.
+    -->
+    <string name="sign_in_eyebrow">Sign in</string>
+    <string name="sign_in_title">Continue with Ace ID.</string>
+    <string name="sign_in_subtitle">Your profile, security settings and connected applications, on this device.</string>
+    <string name="sign_in_misconfigured_title">Configuration needed</string>
+    <string name="sign_in_misconfigured">Set aceid.clientId in gradle.properties (or pass -Paceid.clientId=…) and rebuild. A client id is public; a client secret must never ship in the app.</string>
+    <string name="sign_in_dismiss">Dismiss</string>
+    <string name="sign_in_email_label">Email or username</string>
+    <string name="sign_in_email_placeholder">you@example.com</string>
+    <string name="sign_in_waiting">Waiting for Ace ID…</string>
+    <string name="sign_in_continue">Continue with Ace ID</string>
+    <string name="sign_in_methods">Passkey, authenticator code or your Ace ID password — whichever this account uses.</string>
+    <string name="sign_in_next_screen">On the next screen</string>
+    <!-- %1$s is the provider name, which is a proper noun and is not translated. -->
+    <string name="sign_in_provider">Continue with %1$s</string>
+    <!-- Brand names: never translated, but kept here so no screen hard-codes them. -->
+    <string name="provider_github" translatable="false">GitHub</string>
+    <string name="provider_microsoft" translatable="false">Microsoft</string>
+    <string name="provider_discord" translatable="false">Discord</string>
+    <string name="sign_in_passkey">Passkey</string>
+    <string name="sign_in_code">Code</string>
+    <string name="sign_in_magic_link">Magic link</string>
+    <string name="sign_in_qr">QR code</string>
+    <string name="sign_in_browser_return">Ace ID verifies you in the browser and returns you here.</string>
+    <string name="sign_in_new_to_ace">New to Ace ID?</string>
+    <string name="sign_in_create">Create an Ace ID</string>
+    <string name="sign_in_create_label">Create an Ace ID in your browser</string>
+    <string name="sign_in_hint_prompt">Signing in to a specific account?</string>
+    <string name="sign_in_hint_chip">Add a hint</string>
+    <string name="sign_in_hint_action">Add a sign-in hint</string>
+    <string name="sign_in_security_note">Secure authentication by The Ace Base. OpenID Connect with PKCE; this app verifies every token, keeps it in the Android Keystore, and never sees your password.</string>
+    <string name="sign_in_privacy">Privacy</string>
+    <string name="sign_in_terms">Terms</string>
+    <!--
+      Overview (HomeScreen.kt). home_last_checked_* are parameterised: the number is the
+      elapsed time and is worded per unit, because "1 mins ago" is the classic symptom of
+      concatenating a count onto an English unit.
+    -->
+    <string name="home_eyebrow">Overview</string>
+    <string name="home_title">Your Ace ID</string>
+    <string name="home_supporting">Everything your identity is connected to, in one place.</string>
+    <string name="home_refresh">Refresh</string>
+    <string name="home_session_ended">Your session ended. Sign in again to load your account.</string>
+    <string name="home_signed_in">Signed in</string>
+    <string name="home_view_profile">View your profile</string>
+    <string name="home_view_profile_supporting">Claims this session was issued for</string>
+    <string name="home_service_label">Identity service</string>
+    <string name="home_service_operational">All systems operational</string>
+    <string name="home_service_degraded">Partially degraded</string>
+    <string name="home_service_unreachable">Unreachable</string>
+    <string name="home_service_not_checked">Not checked</string>
+    <string name="home_service_probe">Probe</string>
+    <string name="home_service_live_ready">Live · Ready</string>
+    <string name="home_service_live">Live</string>
+    <string name="home_service_no_answer">No answer</string>
+    <string name="home_security_row">Security status</string>
+    <string name="home_security_row_supporting">Session, token and service health</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_activity_label">Activity</string>
+    <string name="home_activity_body">Sign-ins, security changes and connected-app activity recorded against your Ace ID.</string>
+    <string name="home_activity_row">Recent activity</string>
+    <string name="home_activity_row_supporting">Newest first · sensitive metadata removed</string>
+    <string name="home_apps_label">Connected applications</string>
+    <string name="home_apps_empty_title">No connected applications yet</string>
+    <string name="home_apps_empty_body">Applications you allow to sign in with your Ace ID will appear here, with the access you granted.</string>
+    <string name="home_apps_no_scopes">No scopes granted</string>
+    <string name="home_apps_manage">Manage applications</string>
+    <string name="home_try_again">Try again</string>
+    <string name="action_retry_short">Retry</string>
+    <string name="home_checking">Checking Ace ID…</string>
+    <string name="home_not_checked_yet">Not checked yet</string>
+    <string name="home_checked_just_now">Checked just now</string>
+    <!--
+      Minutes are a plural resource, not a plain one: a counted noun's form depends on the
+      count, and English is the easy case ("1 min" / "4 min"); other languages are not.
+    -->
+    <plurals name="home_checked_minutes">
+        <item quantity="one">Checked %1$d min ago</item>
+        <item quantity="other">Checked %1$d min ago</item>
+    </plurals>
+    <!-- %1$d is a count in hours. -->
+    <string name="home_checked_hours">Checked %1$d h ago</string>
+    <!--
+      Activity (ActivityScreen.kt). activity_security is a chip on rows the service marks
+      as security-relevant; activity_removed_note is the line explaining that the service
+      strips metadata, which is the difference between "this is the log" and "this is the
+      whole audit record".
+    -->
+    <string name="activity_eyebrow">Activity</string>
+    <string name="activity_title">Recent activity</string>
+    <string name="activity_supporting">Sign-ins and changes recorded against your Ace ID.</string>
+    <string name="activity_session_ended">Your session ended. Sign in again to load your activity.</string>
+    <string name="activity_error_title">Couldn’t load activity</string>
+    <string name="activity_empty_title">No activity yet</string>
+    <string name="activity_empty_body">Sign-ins and security changes will appear here as they happen.</string>
+    <string name="activity_loading_older">Loading older activity</string>
+    <string name="activity_load_older">Load older activity</string>
+    <string name="activity_removed_note">Ace ID removes sensitive metadata from these entries before they reach this device.</string>
+    <string name="activity_web_title">Search and export on the web</string>
+    <string name="activity_web_supporting">Opens your Ace ID activity page</string>
+    <string name="activity_security_chip">Security</string>
+    <string name="activity_time_unreported">Time not reported</string>
+    <!--
+      Settings (SettingsScreen.kt).
+
+      settings_theme_* are the segmented control's options: one-word nouns, translated as
+      such. settings_environment_* are field labels beside values rendered in mono — the
+      label is copy, the value is data.
+    -->
+    <string name="settings_eyebrow">Settings</string>
+    <!-- Primary navigation labels. -->
+    <string name="nav_home">Home</string>
+    <string name="nav_identity">Identity</string>
+    <string name="nav_security">Security</string>
+    <string name="nav_applications">Apps</string>
+    <!-- Accessibility label for the settings affordance in the shell's top bar. -->
+    <string name="shell_open_settings">Settings</string>
+    <string name="settings_title">This device</string>
+    <string name="settings_supporting">Appearance and behaviour apply to this device only. Changing them never changes the security policy on your Ace ID.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_note">Ace ID follows your device theme by default.</string>
+    <string name="settings_behaviour">Behaviour</string>
+    <string name="settings_haptics">Haptic feedback</string>
+    <string name="settings_haptics_description">A short pulse when you complete an action.</string>
+    <string name="settings_biometric">Unlock with biometrics</string>
+    <string name="settings_biometric_available">Ask for your fingerprint or face when Ace ID opens.</string>
+    <string name="settings_biometric_unavailable">Set up a fingerprint or face unlock on this device first.</string>
+    <string name="settings_biometric_saved_notice">Biometric unlock is saved as on, but this device has no enrolled biometric. Ace ID will open normally until one is enrolled.</string>
+    <string name="settings_environment">Environment</string>
+    <string name="settings_client_id">Client ID</string>
+    <string name="settings_issuer">Issuer</string>
+    <string name="settings_redirect_uri">Redirect URI</string>
+    <string name="settings_no_client_id">No client id configured for this build.</string>
+    <string name="settings_session">Session</string>
+    <string name="settings_sign_out_body">Signing out clears this device’s session and revokes it with Ace ID where the issuer supports revocation. Other devices stay signed in.</string>
+    <string name="settings_sign_out">Sign out of this device</string>
+    <string name="settings_sign_out_supporting">Ends the session on this phone</string>
+    <string name="settings_about">About</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_terms">Terms of service</string>
+    <string name="settings_manage">Manage your Ace ID</string>
+    <string name="settings_delete">Delete my Ace ID</string>
+    <string name="settings_delete_supporting">Opens in your browser — deletion needs a signed-in browser session</string>
+    <string name="settings_platform_chip">Ace ID for Android</string>
+    <!--
+      Connected applications (ApplicationsScreen.kt).
+
+      These are grants, not registrations, and the copy says so: "No connected
+      applications yet" is a claim about what the account allowed, and the count label is
+      parameterised because the number is data and the frame around it is not.
+    -->
+    <string name="apps_eyebrow">Applications</string>
+    <string name="apps_title">Connected apps</string>
+    <string name="apps_supporting">Applications that use your Ace ID for sign-in.</string>
+    <string name="apps_session_ended">Your session ended. Sign in again to load your applications.</string>
+    <string name="apps_search_label">Search</string>
+    <string name="apps_search_placeholder">Filter by name, client or scope</string>
+    <string name="apps_refresh">Refresh</string>
+    <!-- The row that opens the full list. A counted noun, so it needs plural forms: "All 1
+         applications" is the kind of thing that ships when it is a plain string. -->
+    <plurals name="home_apps_all">
+        <item quantity="one">All %1$d application</item>
+        <item quantity="other">All %1$d applications</item>
+    </plurals>
+    <string name="apps_loading">Loading</string>
+    <!-- %1$d is the number of connected applications. -->
+    <plurals name="apps_count">
+        <item quantity="one">%1$d application</item>
+        <item quantity="other">%1$d applications</item>
+    </plurals>
+    <!-- %1$d is the number matching the filter, %2$d the total. -->
+    <string name="apps_count_filtered">%1$d of %2$d</string>
+    <string name="apps_error_title">Couldn’t load applications</string>
+    <string name="apps_empty_title">No connected applications yet</string>
+    <string name="apps_empty_body">Applications you allow to sign in with your Ace ID will be listed here, with the access you granted.</string>
+    <string name="apps_no_match_title">Nothing matches “%1$s”</string>
+    <string name="apps_no_match_body">Try a different name, client id or scope.</string>
+    <string name="apps_no_scopes">No scopes</string>
+    <!-- %1$d is how many further scopes are not shown; the first three are listed. -->
+    <string name="apps_more_scopes">+%1$d</string>
+    <!-- %1$s is a formatted date. -->
+    <string name="apps_expires">Access expires %1$s</string>
+    <string name="apps_client_id">Client ID</string>
+    <string name="apps_grant_id">Grant ID</string>
+    <!-- %1$s is the application's display name; used as an accessibility label. -->
+    <string name="apps_copy_client">Copy %1$s client ID</string>
+    <string name="apps_copy_grant">Copy %1$s grant ID</string>
+    <!--
+      Security (SecurityScreen.kt).
+
+      security_state_* describe the session's own state, which is the screen's subject;
+      security_signal_* describe the three public probes, and their supporting lines name
+      what each probe actually proves so a green dot is not mistaken for more than it is.
+    -->
+    <string name="security_eyebrow">Security</string>
+    <string name="security_title">Your session</string>
+    <string name="security_supporting">What this device can verify about your Ace ID right now.</string>
+    <string name="security_state_active">Session active</string>
+    <string name="security_state_needs_refresh">Session needs refreshing</string>
+    <string name="security_state_refresh_failed">Session could not be renewed</string>
+    <string name="security_state_signed_out">Not signed in</string>
+    <string name="security_transport">Bearer token · OpenID Connect</string>
+    <string name="security_verified">Verified</string>
+    <string name="security_attention">Attention</string>
+    <string name="security_issuer">Issuer</string>
+    <string name="security_email">Email</string>
+    <string name="security_email_verified">Email verification</string>
+    <string name="security_verified_yes">Verified</string>
+    <string name="security_verified_no">Not verified</string>
+    <string name="security_verified_unknown">Unknown</string>
+    <string name="security_devices">Devices</string>
+    <string name="security_devices_unavailable">Device list unavailable right now.</string>
+    <string name="security_devices_empty">No devices are listed for this account.</string>
+    <string name="security_devices_revoke_note">Remove a device’s access at Ace ID in your browser. Ace ID for Android cannot revoke a device from here.</string>
+    <string name="security_device_current">This device</string>
+    <string name="security_device_active_now">Active now</string>
+    <plurals name="security_device_last_seen_minutes">
+        <item quantity="one">Last seen %1$d minute ago</item>
+        <item quantity="other">Last seen %1$d minutes ago</item>
+    </plurals>
+    <plurals name="security_device_last_seen_hours">
+        <item quantity="one">Last seen %1$d hour ago</item>
+        <item quantity="other">Last seen %1$d hours ago</item>
+    </plurals>
+    <plurals name="security_device_last_seen_days">
+        <item quantity="one">Last seen %1$d day ago</item>
+        <item quantity="other">Last seen %1$d days ago</item>
+    </plurals>
+    <!-- Accessibility labels for the legal links on the sign-in screen. -->
+    <string name="sign_in_privacy_label">Open the Ace ID privacy policy</string>
+    <string name="sign_in_terms_label">Open the Ace ID terms of service</string>
+    <string name="security_device_revoked">Access revoked</string>
+    <string name="security_device_trusted">Trusted</string>
+    <string name="security_device_untrusted">Not trusted</string>
+    <string name="security_signals">Service signals</string>
+    <string name="security_signal_liveness">Liveness</string>
+    <string name="security_signal_liveness_body">The identity process is running</string>
+    <string name="security_signal_readiness">Readiness</string>
+    <string name="security_signal_readiness_body">The service can accept requests</string>
+    <string name="security_signal_application">Application health</string>
+    <string name="security_signal_application_body">Public /api/health response</string>
+    <string name="security_signal_ok">OK</string>
+    <string name="security_signal_failing">Failing</string>
+    <string name="security_signal_unknown">—</string>
+    <string name="security_recheck">Recheck now</string>
+    <string name="security_rechecking">Rechecking…</string>
+    <string name="security_reauthenticate">Sign in again</string>
+    <string name="security_reauthenticate_waiting">Waiting for Ace ID…</string>
+    <string name="security_reauthenticate_supporting">Prove your identity with a passkey, code or device approval</string>
+    <string name="security_managed">Managed by Ace ID</string>
+    <string name="security_managed_body">Passkeys, authenticator apps, recovery codes, trusted devices and connected sign-in providers are managed on the Ace ID service. Sign in again above to assert a factor on this device; change the factors themselves at the service, which stays the single source of truth.</string>
+    <string name="security_manage">Manage your Ace ID</string>
+    <string name="security_manage_supporting">Opens your Ace ID account</string>
+    <!--
+      Identity / profile (IdentityScreen.kt).
+
+      identity_claim_* are the labels for the claims the app knows how to name; any other
+      claim is shown under its wire name, which is data and is not translated — a claim
+      called `auth_time` is `auth_time` in every language.
+    -->
+    <string name="identity_eyebrow">Profile</string>
+    <string name="identity_title">Your identity</string>
+    <string name="identity_supporting">Claims from your Ace ID session, verified on this device.</string>
+    <string name="identity_unavailable">Profile unavailable</string>
+    <string name="identity_unavailable_body">We couldn’t load your profile.</string>
+    <string name="identity_refreshing">Refreshing your profile…</string>
+    <!-- %1$s is the account's username, without the leading @. -->
+    <string name="identity_handle">@%1$s</string>
+    <string name="identity_email_verified">Email verified</string>
+    <string name="identity_email_unverified">Email unverified</string>
+    <string name="identity_oidc_chip">OpenID Connect</string>
+    <string name="identity_claims_label">Session claims</string>
+    <string name="identity_extra_claims">Additional claims</string>
+    <plurals name="identity_claim_count">
+        <item quantity="one">%1$d claim</item>
+        <item quantity="other">%1$d claims</item>
+    </plurals>
+    <string name="identity_claim_subject">Subject</string>
+    <string name="identity_claim_username">Username</string>
+    <string name="identity_claim_display_name">Display name</string>
+    <string name="identity_claim_email">Email</string>
+    <string name="identity_claim_picture">Picture</string>
+    <!-- %1$s is the claim's label; used as an accessibility label. -->
+    <string name="identity_copy_claim">Copy %1$s</string>
+    <string name="identity_manage_note">Profile editing, passkeys, connected sign-in providers and ID deletion are managed on the Ace ID service. This app reads your identity; it does not duplicate those controls.</string>
+    <!--
+      Failure copy (FailureCopy.kt). These are the strings a user sees when something goes
+      wrong anywhere in the app, so they are deliberately specific: "Ace ID took too long to
+      respond" tells the user what happened, "An error occurred" does not.
+
+      The server's own message is shown instead for configuration failures (they name a
+      property to set) and for sanitised unknown failures (they may be more specific than
+      anything generic).
+    -->
+    <string name="failure_offline">You’re offline. Check your connection and try again.</string>
+    <string name="failure_timeout">Ace ID took too long to respond. Try again.</string>
+    <string name="failure_session_expired">Your session has ended. Sign in to continue.</string>
+    <string name="failure_not_permitted">Your Ace ID does not have access to this.</string>
+    <string name="failure_not_found">We couldn’t find that.</string>
+    <string name="failure_server_error">Ace ID is having trouble right now. Try again in a moment.</string>
+    <string name="failure_rate_limited">Too many requests. Wait a moment and try again.</string>
+    <string name="failure_unknown">Something went wrong. Try again.</string>
+
+    <!-- Confirmations (EventCopy.kt). A completed action gets its own wording; these are
+         never shown in place of a failure. -->
+    <string name="event_signed_in">Signed in to Ace ID.</string>
+    <string name="event_signed_in_again">Signed in again with Ace ID.</string>
+    <string name="event_signed_out">Signed out of Ace ID.</string>
+    <string name="event_finish_in_browser">Finish signing in from your browser.</string>
+    <string name="event_sign_in_abandoned">That sign-in wasn’t completed. Try again when you’re ready.</string>
+    <string name="event_redirect_rejected">The browser came back with a sign-in response Ace ID couldn’t accept. Try signing in again.</string>
 </resources>

@@ -1,0 +1,7 @@
+# Local machine configuration. Never commit this file (see .gitignore).
+# sdk.dir is required by the Android Gradle Plugin once an SDK is installed.
+#sdk.dir=/Users/you/Library/Android/sdk
+
+# Override the committed defaults from gradle.properties here if needed.
+#aceid.issuer=https://identity.ace-base.cc
+#aceid.clientId=your-public-client-id

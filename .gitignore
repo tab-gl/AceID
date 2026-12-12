@@ -1,6 +1,50 @@
+# --- Gradle / Android build output -------------------------------------------
+.gradle/
 build/
-.platform/
+*/build/
+.cxx/
+.externalNativeBuild/
+captures/
 *.apk
 *.aab
+*.ap_
+*.dex
+*.class
+output-metadata.json
+
+# --- Local configuration and secrets -----------------------------------------
+# Never commit a machine-specific SDK path or a locally injected client id.
 local.properties
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+!.env.example
+
+# --- The Ace ID SDK artifact --------------------------------------------------
+# Fetched and verified by tools/fetch-ace-id-sdk.sh; not a source file.
+libs/*.aar
+libs/SHA256SUMS
+
+# --- IDE ---------------------------------------------------------------------
+.idea/
+*.iml
 .DS_Store
+Thumbs.db
+
+# --- Tooling caches -----------------------------------------------------------
+.kotlin/
+**/.kotlin/
+node_modules/
+python/__pycache__/
+__pycache__/
+*.pyc
+
+# --- Test / analysis reports ---------------------------------------------------
+**/reports/
+**/test-results/
+lint-results*.xml
+lint-results*.html
+.arena/

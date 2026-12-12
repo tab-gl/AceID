@@ -1,16 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ace ID dark tokens -->
+    <!-- Dark mode: the product's dark page colour and launcher background. -->
     <color name="ace_bg">#121210</color>
-    <color name="ace_fg">#F3F3EE</color>
-    <color name="ace_muted">#B0B0A8</color>
-    <color name="ace_line">#E4E4DC</color>
-    <color name="ace_line_soft">#4A4A44</color>
-    <color name="ace_surface">#1B1B18</color>
-    <color name="ace_soft">#252521</color>
-    <color name="ace_danger">#FF6B5E</color>
-    <color name="ace_danger_bg">#2C1715</color>
-    <color name="ace_success">#4FD180</color>
-    <color name="ace_success_bg">#14281C</color>
-    <color name="ace_scrim">#B3000000</color>
+    <color name="ic_launcher_background">#121210</color>
 </resources>

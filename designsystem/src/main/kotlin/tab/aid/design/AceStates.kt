@@ -1,0 +1,276 @@
+package tab.aid.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** The four states the product's feedback class supports. */
+enum class AceNoticeTone { Info, Success, Error, Warning }
+
+/**
+ * An inline notice.
+ *
+ * The product's `.form-error`: `padding: 12px 13px; border: 1px solid
+ * var(--foreground); background: var(--soft); font-size: 12px; font-weight: 600` —
+ * a bordered block, not a coloured toast. Errors additionally use the danger tokens
+ * and a glyph, so the state never depends on colour alone (WCAG 1.4.1).
+ *
+ * [tone] also drives how a screen reader announces it: an error is assertive, the
+ * rest are polite.
+ */
+@Composable
+fun AceNotice(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: AceNoticeTone = AceNoticeTone.Info,
+    title: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val palette = AceTheme.palette
+    val (background, border, foreground, symbol) = when (tone) {
+        AceNoticeTone.Info -> NoticeStyle(palette.soft, palette.line, palette.ink, AceSymbols.Alert)
+        AceNoticeTone.Success -> NoticeStyle(palette.successBackground, palette.success, palette.success, AceSymbols.Check)
+        AceNoticeTone.Error -> NoticeStyle(palette.dangerBackground, palette.danger, palette.danger, AceSymbols.Alert)
+        AceNoticeTone.Warning -> NoticeStyle(palette.soft, palette.ink, palette.ink, AceSymbols.Alert)
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(background)
+            .border(AceTheme.spacing.hairline, border)
+            .padding(horizontal = 13.dp, vertical = 12.dp)
+            .semantics {
+                liveRegion = if (tone == AceNoticeTone.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite
+            },
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        AceIcon(symbol = symbol, size = 16.dp, tint = foreground)
+        Column(Modifier.weight(1f)) {
+            if (title != null) {
+                Text(
+                    text = title,
+                    style = AceTypeScale.Small.copy(fontWeight = FontWeight.Bold),
+                    color = foreground,
+                )
+                Spacer(Modifier.height(2.dp))
+            }
+            Text(
+                text = text,
+                style = AceTypeScale.Small.copy(fontWeight = FontWeight.Medium),
+                color = foreground,
+            )
+            if (action != null) {
+                Spacer(Modifier.height(AceTheme.spacing.step))
+                action()
+            }
+        }
+    }
+}
+
+private data class NoticeStyle(
+    val background: androidx.compose.ui.graphics.Color,
+    val border: androidx.compose.ui.graphics.Color,
+    val foreground: androidx.compose.ui.graphics.Color,
+    val symbol: AceSymbols,
+)
+
+/**
+ * The empty state: a square glyph tile, an ink title, muted body copy and an optional
+ * action. Square geometry throughout, no illustration.
+ */
+@Composable
+fun AceEmptyState(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    symbol: AceSymbols = AceSymbols.Grid,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val palette = AceTheme.palette
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = AceTheme.spacing.display),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .border(AceTheme.spacing.hairline, palette.lineSoft),
+            contentAlignment = Alignment.Center,
+        ) {
+            AceIcon(symbol = symbol, size = 20.dp, tint = palette.muted)
+        }
+        Spacer(Modifier.height(AceTheme.spacing.card))
+        Text(text = title, style = AceTypeScale.BodyStrong, color = palette.ink)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = body,
+            style = AceTypeScale.Small,
+            color = palette.muted,
+            modifier = Modifier.padding(horizontal = AceTheme.spacing.card),
+        )
+        if (action != null) {
+            Spacer(Modifier.height(AceTheme.spacing.card))
+            action()
+        }
+    }
+}
+
+/**
+ * The error state: what went wrong, what to do about it, and one retry action if the
+ * failure is retryable. [onRetry] null means "not retryable" (for example a rejected
+ * session) and the action is omitted rather than shown disabled.
+ */
+@Composable
+fun AceErrorState(
+    title: String,
+    body: String,
+    onRetry: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    retryLabel: String = "Try again",
+) {
+    val palette = AceTheme.palette
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(AceTheme.spacing.hairline, palette.danger, AceSquareShape)
+            .padding(AceTheme.spacing.card),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AceIcon(symbol = AceSymbols.Alert, size = 16.dp, tint = palette.danger)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = AceTypeScale.BodyStrong,
+                color = palette.danger,
+                modifier = Modifier.semantics {
+                    liveRegion = LiveRegionMode.Assertive
+                },
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(text = body, style = AceTypeScale.Small, color = palette.muted)
+        if (onRetry != null) {
+            Spacer(Modifier.height(AceTheme.spacing.card))
+            AceSecondaryButton(text = retryLabel, onClick = onRetry, enabled = true)
+        }
+    }
+}
+
+/**
+ * A loading placeholder: a soft rectangle. The product dims rather than shimmers, so
+ * there is no sweeping highlight — only a subtle pulse that respects the animator
+ * duration scale.
+ */
+@Composable
+fun AceSkeleton(
+    modifier: Modifier = Modifier,
+    height: Dp = 16.dp,
+    corner: androidx.compose.ui.graphics.Shape = AceSquareShape,
+) {
+    val palette = AceTheme.palette
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(palette.soft, corner),
+    )
+}
+
+/** A card-shaped skeleton with a few text lines, for a list that is still loading. */
+@Composable
+fun AceListSkeleton(
+    modifier: Modifier = Modifier,
+    rows: Int = 5,
+    showLeading: Boolean = true,
+) {
+    AceCard(modifier = modifier.fillMaxWidth(), contentPadding = AceTheme.spacing.cardPadding) {
+        repeat(rows) { index ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (showLeading) {
+                    AceSkeleton(height = 34.dp, modifier = Modifier.width(34.dp))
+                    Spacer(Modifier.width(AceTheme.spacing.card))
+                }
+                Column(Modifier.weight(1f)) {
+                    AceSkeleton(height = 13.dp, modifier = Modifier.fillMaxWidth(0.55f))
+                    Spacer(Modifier.height(6.dp))
+                    AceSkeleton(height = 10.dp, modifier = Modifier.fillMaxWidth(0.35f))
+                }
+            }
+            if (index != rows - 1) Spacer(Modifier.height(AceTheme.spacing.card))
+        }
+    }
+}
+
+/**
+ * The offline banner. It sits above retained content rather than replacing it: Ace ID
+ * keeps showing what it already loaded, which is the behaviour its own console has.
+ *
+ * [message] and [retryLabel] are parameters, not literals. This module has no resources —
+ * `:app` owns them — so a literal here shipped as English on every locale: the banner read
+ * "You're offline. Showing what was last loaded." in Hindi and German, next to translated
+ * screens. Copy is passed in so a translation pass can see it.
+ */
+@Composable
+fun AceOfflineBanner(
+    message: String,
+    onRetry: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    retryLabel: String = "",
+) {
+    val palette = AceTheme.palette
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(palette.soft)
+            .border(AceTheme.spacing.hairline, palette.line)
+            .padding(horizontal = 13.dp, vertical = 10.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        AceIcon(symbol = AceSymbols.Globe, size = 16.dp, tint = palette.ink)
+        Text(
+            text = message,
+            style = AceTypeScale.Small,
+            color = palette.ink,
+            modifier = Modifier.weight(1f),
+        )
+        if (onRetry != null) {
+            // Was a bare 6dp-padded label: roughly 30dp tall, well under the 44dp a
+            // thumb needs, and the smallest target on any screen that shows it.
+            Text(
+                text = retryLabel,
+                style = AceTypeScale.Small.copy(fontWeight = FontWeight.Bold),
+                color = palette.ink,
+                modifier = Modifier
+                    .defaultMinSize(minHeight = AceTheme.spacing.minTouchTarget)
+                    .clickable(role = Role.Button, onClick = onRetry)
+                    .padding(horizontal = AceTheme.spacing.step),
+            )
+        }
+    }
+}

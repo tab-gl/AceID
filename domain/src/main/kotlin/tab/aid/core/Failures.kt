@@ -1,0 +1,92 @@
+package tab.aid.core
+
+/**
+ * A failure the UI can act on.
+ *
+ * The data layer maps transport, HTTP and SDK exceptions onto this closed set, so screens
+ * never switch on raw exception types and server internals never reach the user. [message]
+ * is safe to display; it never contains tokens, request bodies or stack traces.
+ *
+ * [message] is *not* the app's copy. It is an English fallback carried for logs and for any
+ * consumer of this module that has no resources; the app composes its own wording from the
+ * failure's type (see `FailureCopy.kt`), so the text a user reads follows the device
+ * language even though this module cannot reach `res/values/strings.xml`.
+ *
+ * The distinction matters because it is the difference between translating a screen and
+ * translating an app: a view model that returns English here would put an untranslated
+ * sentence in a translated snackbar, which is worse than an untranslated screen — there is
+ * no context around it to guess from.
+ */
+sealed class AceFailure(override val message: String) : Exception(message) {
+
+    /** The kind of failure, independent of any wording. */
+    abstract val kind: FailureKind
+
+    /** No usable network connection (airplane mode, DNS failure, socket drop). */
+    class Offline(message: String = "You're offline. Check your connection and try again.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.Offline
+    }
+
+    /** The request exceeded the configured timeout. */
+    class Timeout(message: String = "Ace ID took too long to respond. Try again.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.Timeout
+    }
+
+    /**
+     * The session is no longer usable: the provider rejected the token or there is
+     * no session at all. The app must return to the sign-in screen.
+     */
+    class SessionExpired(message: String = "Your session has ended. Sign in to continue.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.SessionExpired
+    }
+
+    /** The provider refused the request (HTTP 403) even though the session is valid. */
+    class NotPermitted(message: String = "Your Ace ID does not have access to this.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.NotPermitted
+    }
+
+    /** The requested resource does not exist (HTTP 404). */
+    class NotFound(message: String = "We couldn't find that.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.NotFound
+    }
+
+    /** The identity service failed (5xx) or returned an unreadable body. */
+    class ServerError(message: String = "Ace ID is having trouble right now. Try again in a moment.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.ServerError
+    }
+
+    /** Rate limited (HTTP 429). */
+    class RateLimited(message: String = "Too many requests. Wait a moment and try again.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.RateLimited
+    }
+
+    /** Client-side configuration problem the user can usually fix by signing in again. */
+    class Configuration(message: String) : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.Configuration
+    }
+
+    /** Anything else, already sanitised by the mapper. */
+    class Unknown(message: String = "Something went wrong. Try again.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.Unknown
+    }
+}
+
+/**
+ * The failure's kind, with no wording attached.
+ *
+ * This is the value that crosses module boundaries. `:domain` has no resource context and
+ * should not pretend to; naming a kind lets the app, which does, decide what to say —
+ * and lets a server-supplied message (already sanitised by the mapper) be shown for the
+ * cases where the server's own words are more useful than a generic one.
+ */
+enum class FailureKind {
+    Offline,
+    Timeout,
+    SessionExpired,
+    NotPermitted,
+    NotFound,
+    ServerError,
+    RateLimited,
+    Configuration,
+    Unknown,
+}

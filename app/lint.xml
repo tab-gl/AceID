@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      api-ok markers in the launch themes.
+
+      windowLayoutInDisplayCutoutMode is API 27 and minSdk is 26. Lint reports NewApi for a
+      framework attribute used above the minimum. The attribute is ignored on API 26, so the
+      app behaves correctly there, and moving it into a values-v27 style would be a real
+      regression: a style in a qualifier directory *replaces* the style of the same name
+      instead of merging, so API 27+ would lose windowBackground and the transparent system
+      bars defined in values/themes.xml.
+
+      Scoped to this one id and message rather than disabling NewApi wholesale, so every
+      other API-level mistake in Kotlin or resources is still an error.
+    -->
+    <issue id="NewApi">
+        <ignore regexp="windowLayoutInDisplayCutoutMode" />
+    </issue>
+
+    <!--
+      The brand marks are Outlined Stroke Text converted to vector paths, so one glyph is
+      thousands of straight segments. VectorPath warns past 800 characters because a path is
+      parsed into a Path object on every draw of every frame.
+
+      Set aside deliberately, not overlooked: these three drawables are drawn once each -
+      the mark on the sign-in screen, the lockup nowhere (it is removed), the foreground in
+      the launcher's mask - and are never inside a scrolling list or an animation. Rasterising
+      or simplifying them would change the mark itself, which is not a lint decision to make.
+      Scoped to these files so a *new* long vector still reports.
+    -->
+    <issue id="VectorPath">
+        <ignore path="**/res/drawable/ic_ace_logo.xml" />
+        <ignore path="**/res/drawable/ic_ace_mark.xml" />
+        <ignore path="**/res/drawable/ic_launcher_foreground.xml" />
+    </issue>
+
+    <!--
+      Targeting a Preview SDK.
+
+      compileSdk/targetSdk are 36. Lint's advice - "not targeting the latest version of
+      Android" - is about the newest *stable* SDK at the time lint runs, so it fires whenever
+      the project tracks a preview. Moving to stable then back would be churn: an app that
+      wants to be ready for the next height/width changes and the new back-gesture defaults
+      has to target the preview. Recorded here so the warning reads as a decision.
+    -->
+    <issue id="OldTargetApi">
+        <ignore regexp="Not targeting the latest versions of Android" />
+    </issue>
+</lint>

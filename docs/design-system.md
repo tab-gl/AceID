@@ -1,292 +1,366 @@
-# Ace ID design system extraction
+# Ace ID design system for Android
 
-**Status:** Source-inspected extraction for the Android application  
-**Extracted:** 2026-12-07  
-**Primary source:** `aceyash-dev/ace-id`, branch `master` (existing web frontend; private repository)  
-**Secondary source:** `tab-gl/aid-sdk`, branch `main` (shared SDK and authentication sheet)
+**Status:** verified against the live product and its own source of truth
+**Verified:** 2026-12-07
+**Primary source:** the Ace ID web frontend as served in production —
+`https://identity.ace-base.cc` (sign-in page CSS, read in full) and the design-system
+extraction committed on `main` (`docs/design-system.md`), which records
+`public/css/tokens.css` and `public/js/ace-icons.js` values.
 
-This document records what is present in source code. It separates the main Ace ID product design system from the SDK's embedded sign-in sheet because their palettes are related but not identical. The Android app should use the main product system as its visual foundation and reuse the SDK sheet's distinct styling only where that exact authentication-sheet experience is intended.
+This document is a record of what the product actually is, followed by the decisions
+this app makes to express it natively. Every value below is traceable to a source.
 
-## 1. Design identity
+---
 
-The main web product describes its visual language as **Editorial Paper-and-Ink**. Its defining characteristics are:
+## 1. What Ace ID is, visually
 
-- Warm off-white paper backgrounds and near-black ink.
-- High-contrast, restrained monochrome surfaces.
-- Figtree for interface text and Instrument Serif for editorial display headings.
-- Square geometry: zero-radius corners, strong borders and stepped/pixel-notched silhouettes.
-- Hard offset shadows rather than soft, elevated Material-style cards.
-- Compact uppercase eyebrow labels and strong typographic hierarchy.
-- A real light/dark theme, not a separate dark redesign.
+Ace ID's visual language is **editorial paper-and-ink**:
 
-Do not translate this into a generic rounded Material dashboard. Material 3 may provide Android accessibility and behavior primitives, but its default shapes, colors, elevation and typography must be overridden.
+| Trait | Product rule |
+| --- | --- |
+| Background | Warm off-white paper (`--ace-bg: #F5F5F2`), not grey, not tinted |
+| Ink | Near-black (`--ace-fg: #111111`) used for text **and** borders **and** filled buttons |
+| Corners | `border-radius: 0` on cards, buttons, inputs, dialogs — **square**, always |
+| Borders | `1px solid var(--ace-line)`; `2px` for featured surfaces |
+| Shadow | Hard offset (`4px 4px 0`), plus one soft ambient shadow on the sign-in card |
+| Type | Figtree for UI, Instrument Serif for display headings |
+| Labels | Uppercase, 700–750, 9–12px, letter-spaced |
+| Accent | **There is none.** Ink on paper is the whole palette; colour appears only as semantic error/success |
 
-## 2. Main product color tokens
+There is no gradient hero, no pill button, no rounded card, no drop-shadowed floating
+action button, and no brand colour. A port that adds any of those is not Ace ID.
 
-Values below are copied from `public/css/tokens.css`.
+### The one thing that was wrong before this revision
 
-### Light
+An earlier pass of this app used a warm orange accent (`#e66f20`), stepped/notched
+corners at 16–18dp, and the SDK's lime `#c9f36b` as an accent. Those are **not** the
+product's system:
 
-| Token | Value | Use |
+- the orange belonged to a shared Ace Base marketing token set, not to Ace ID;
+- the 16–18dp staircase belongs to the SDK's *provider-selection sheet*, a different,
+  denser surface;
+- the lime accent also belongs to that sheet.
+
+They have been removed. The palette, geometry and components below are the product's.
+
+---
+
+## 2. Colour tokens
+
+Verbatim from `public/css/tokens.css`; the live sign-in page inlines the same custom
+properties and consumes them for every control.
+
+### Light (`:root`)
+
+| Token | Value | Where it is used |
 | --- | --- | --- |
-| `--ace-bg` | `#F5F5F2` | Main page/background |
-| `--ace-fg` | `#111111` | Primary text and ink |
-| `--ace-muted` | `#52524D` | Secondary text |
-| `--ace-line` | `#1F1F1C` | Strong borders |
-| `--ace-line-soft` | `#C8C8C2` | Subtle dividers/borders |
-| `--ace-surface` | `#FFFFFF` | Cards and raised surfaces |
-| `--ace-soft` | `#EAEAE4` | Secondary surface/highlight |
-| `--ace-danger` | `#B42318` | Destructive/error text |
+| `--ace-bg` | `#F5F5F2` | Page background |
+| `--ace-surface` | `#FFFFFF` | Cards, inputs, sheet dialogs |
+| `--ace-soft` | `#EAEAE4` | Secondary surface, hover/pressed fill, notice background |
+| `--ace-fg` | `#111111` | Text, 1px borders, filled buttons, hard shadows |
+| `--ace-muted` | `#52524D` | Supporting copy, labels, footnote text |
+| `--ace-line` | `#1F1F1C` | Strong border on inputs, cards, buttons |
+| `--ace-line-soft` | `#C8C8C2` | Dividers and quiet borders |
+| `--ace-danger` | `#B42318` | Error text |
 | `--ace-danger-bg` | `#FFF2F0` | Error background |
 | `--ace-success` | `#176B3A` | Success text |
 | `--ace-success-bg` | `#EEF8F1` | Success background |
 
-### Dark
+### Dark (`.dark`)
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--ace-bg` | `#121210` | Main page/background |
-| `--ace-fg` | `#F3F3EE` | Primary text and ink |
-| `--ace-muted` | `#B0B0A8` | Secondary text |
-| `--ace-line` | `#E4E4DC` | Strong borders |
-| `--ace-line-soft` | `#4A4A44` | Subtle dividers/borders |
-| `--ace-surface` | `#1B1B18` | Cards and raised surfaces |
-| `--ace-soft` | `#252521` | Secondary surface/highlight |
-| `--ace-danger` | `#FF6B5E` | Destructive/error text |
-| `--ace-danger-bg` | `#2C1715` | Error background |
-| `--ace-success` | `#4FD180` | Success text |
-| `--ace-success-bg` | `#14281C` | Success background |
-
-### Shared effects and geometry
-
-| Token / rule | Source value | Android interpretation |
-| --- | --- | --- |
-| Radius | `0` | Square corners by default |
-| Border | `2px solid var(--ace-line)` | 2dp strong outline |
-| Subtle border | `2px solid var(--ace-line-soft)` | 1-2dp secondary outline depending on component |
-| Pixel shadow | `4px 4px 0 var(--ace-fg)` | Hard 4dp offset shadow |
-| Small pixel shadow | `2px 2px 0 var(--ace-fg)` | Hard 2dp offset shadow |
-| Modal shadow | `6px 6px 0 var(--ace-fg)` | Hard 6dp offset shadow |
-| Base spacing step | `8px` | 8dp rhythm |
-| Small spacing step | `4px` | 4dp rhythm |
-| Focus ring | 2px inner gap + 4px outer ink ring | High-contrast native focus treatment |
-
-The CSS also defines stepped clipping paths at 3dp, 5dp and 8dp scales. Recreate these with reusable Compose shapes or paths rather than approximating them with rounded rectangles. Use them selectively for branded frames, marks and featured actions; not every container needs a notch.
-
-## 3. Typography
-
-The web source defines two local font families:
-
-| Role | Family | Source file | Weights |
-| --- | --- | --- | --- |
-| Interface/body/UI | Figtree | `public/fonts/Figtree-Variable.woff2` | Variable 300-900 |
-| Editorial display | Instrument Serif | `public/fonts/InstrumentSerif-Regular.woff2` | 400 |
-| Technical/monospace | System monospace stack | Platform fallback | Regular / platform-supported |
-
-### Usage
-
-- Figtree is the default for all application UI, navigation, buttons, form fields, metadata and body copy.
-- Instrument Serif is reserved for large editorial headings and selected display numerals. Do not use it for dense labels, controls or body paragraphs.
-- Use tabular numerals for IDs, verification codes, counters and other aligned numeric values.
-- Typical source sizes include 10-12px uppercase eyebrow/metadata, 12-14px compact supporting copy, 14-16px body/control text, and 18px section headings. Large display headings use Instrument Serif and scale with available width.
-- Figtree weights observed in the source include 300-900; common UI weights are 600, 650, 700, 750 and 800.
-
-**Licensing:** The SDK repository includes `FONT-LICENSE.txt` for Figtree (SIL Open Font License 1.1). Preserve that license when redistributing Figtree. The frontend also bundles Instrument Serif; verify and include its applicable font license when copying the font into this Android repository. Do not silently substitute either family with a system font.
-
-## 4. Iconography and brand assets
-
-The frontend uses a **local Ace ID icon pack**, not a general-purpose third-party icon font. The source comment says the glyphs are filled outlines traced from the Ace ID icon sheet, drawn in a 24×24 coordinate box, with even-odd fill behavior.
-
-Source: `public/js/ace-icons.js`
-
-Verified icon names:
-
-`user`, `shield`, `login`, `logout`, `grid`, `home`, `key`, `link`, `unlink`, `devices`, `gear`, `bell`, `mail`, `pencil`, `edit`, `trash`, `clock`, `eye`, `copy`, `clipboard`, `check`, `x`, `fingerprint`, `qr`, `external`, `refresh`, `download`, `upload`, `sun`, `moon`, `swap`, `lock`, `alert`, `location`, `calendar`, `globe`, `image`, `save`, `instagram`, `bluesky`, `cake`, `loading`.
-
-Implementation rules:
-
-- Port the actual path data from `ace-icons.js` into a typed Android vector/icon registry.
-- Preserve the 24×24 viewBox, filled silhouette, proportions and optical weight.
-- Use the source glyphs for matching actions; do not replace them with arbitrary Material Symbols, emoji or Lucide icons.
-- Keep provider logos (Google, Apple, Microsoft, GitHub, email, key) separate from the Ace icon family.
-- Inspect the source repository's `public/icon.png` and favicon assets for the app launcher/brand mark. Reuse the canonical logo asset rather than redrawing it from memory.
-
-The icon pack contains 42 glyphs in the inspected source version.
-
-## 5. Components and interaction language
-
-### Buttons
-
-The shared system button in `public/css/system.css` uses a square silhouette, ink foreground/background contrast, 1px border, 42px minimum height, 16px horizontal padding, 12px type and 750 weight. The landing-page button variant uses a stronger 2px border, 48px minimum height, 22px horizontal padding, 14px type and 700 weight.
-
-Android should expose a small set of named variants, such as primary, secondary, outline and destructive. Keep square geometry and strong contrast. Preserve a minimum 48dp interactive touch target even when the visual glyph or button is smaller.
-
-### Cards and panels
-
-- White/light or dark raised surface.
-- 1-2dp strong outline depending on component.
-- Square corners.
-- Hard offset shadow for featured cards and important panels.
-- Avoid default rounded Material cards and soft floating elevation.
-
-### Labels and hierarchy
-
-- Eyebrows are uppercase, bold (roughly 750-800), small (10-11px) and letter-spaced (roughly 0.12-0.16em).
-- Primary section titles use strong Figtree or Instrument Serif when editorial display treatment is appropriate.
-- Secondary copy uses the muted token.
-- Badges use compact text, a border and a soft surface; they are not pills by default.
-
-### Forms and focus
-
-- Form controls inherit Figtree.
-- Use clear, high-contrast borders and square shapes.
-- Focus must be visible and not rely on color alone.
-- Error and success messages use the semantic tokens and include text/icon cues.
-- Keep validation feedback adjacent to the affected field.
-
-### Motion
-
-The main token file defines stepped transitions: fast `.12s steps(3, end)` and standard `.16s steps(4, end)`. Some landing/account interactions use short easing transitions. Keep motion brief and purposeful, use stepped motion for pixel/brand interactions, and respect Android animator duration scale and reduced-motion preferences.
-
-### Loading and status
-
-The shared status treatment uses 12px text with 1.45 line height and semantic error/success colors. The global loading mark is a square, clipped outline rotating in eight stepped increments. Recreate it as a small branded progress indicator, but use native progress semantics and announce meaningful state changes to accessibility services.
-
-## 6. Theme behavior
-
-The frontend theme controller is in `public/js/theme.js`.
-
-Verified behavior:
-- Theme values are `light` and `dark`.
-- Stored preference key: `aceid-theme`.
-- If there is no valid saved preference, the web app follows `prefers-color-scheme`.
-- Applying a theme updates the root theme attribute and browser color scheme.
-- Theme changes are broadcast to other tabs.
-
-Android adaptation:
-- Use DataStore for the app's explicit theme preference.
-- Support System / Light / Dark as native settings; System should follow Android's system theme.
-- Map Light and Dark to the exact token sets above.
-- Keep the app, dialogs, sheets, status/navigation bars and launcher surfaces coherent.
-- Do not persist a hard-coded light/dark default that overrides the user's system preference.
-
-## 7. Existing SDK authentication-sheet visual language (separate palette)
-
-The shared SDK also contains a framework-agnostic sign-in sheet in `tab-gl/aid-sdk/src/ui/styles.ts`. This is a related but **distinct component palette**, not the main product's `--ace-*` palette.
-
-### SDK sheet colors
-
-| Token | Light | Dark |
-| --- | --- | --- |
-| Surface | `#FBFAF6` | `#151B23` |
-| Raised surface | `#FFFFFF` | `#1D2631` |
-| Text | `#18212B` | `#F3F4EE` |
-| Muted | `#5D6874` | `#AAB4C0` |
-| Border | `#202833` | `#D8E0D2` |
-| Subtle border | `#D7D9D2` | `#3A4653` |
-| Accent | `#C9F36B` | `#C9F36B` |
-| Accent text | `#19220E` | `#19220E` |
-| Danger | `#AA3434` | `#FF9292` |
-| Success | `#26704B` | `#93E0B4` |
-| Focus | `#4C6FFF` | `#A9C0FF` |
-
-### SDK sheet geometry and behavior
-
-- Figtree variable font, weights 300-900.
-- Sharp stepped frame/surface clipping, not rounded corners.
-- Frame max width 492px.
-- Provider buttons have 54px minimum height, 1px border and 3px hard offset shadow.
-- Brand mark is a 40px square stepped mark; wordmark and uppercase eyebrow sit beside it.
-- Kicker/eyebrow labels are uppercase, bold and letter-spaced.
-- Mobile layout becomes a bottom-aligned sheet with safe-area padding; provider buttons remain at least 52px tall.
-- Backdrop uses a dark translucent overlay, blur and subtle lime/blue radial glows.
-- The sheet exposes idle, loading, error, cancelled and success states.
-
-Use this visual language only if the Android sign-in screen is intentionally matching the SDK's provider-selection sheet. Do not spread its lime accent across the main Ace ID app unless the canonical frontend itself uses that accent in the relevant surface.
-
-## 8. Android implementation mapping
-
-| Web source concept | Android implementation |
+| Token | Value |
 | --- | --- |
-| CSS custom properties | Central `AceColors` light/dark palettes |
-| Figtree / Instrument Serif | Bundled `FontFamily` resources with verified licenses |
-| `ace-icons.js` path registry | Typed `ImageVector` / custom Path registry |
-| `--ace-step` spacing | 4dp and 8dp spacing scale |
-| `--ace-radius: 0` | Square Compose shapes |
-| Pixel shadow tokens | Reusable custom draw modifier / shadow shape |
-| Stepped clip-paths | Reusable Compose `Shape` implementations |
-| `aceid-theme` | DataStore theme preference with System option |
-| CSS focus ring | Compose focus indication and accessible semantics |
-| Status/error/success classes | Semantic state components with text and icons |
+| `--ace-bg` | `#121210` |
+| `--ace-surface` | `#1B1B18` |
+| `--ace-soft` | `#252521` |
+| `--ace-fg` | `#F3F3EE` |
+| `--ace-muted` | `#B0B0A8` |
+| `--ace-line` | `#E4E4DC` |
+| `--ace-line-soft` | `#4A4A44` |
+| `--ace-danger` | `#FF6B5E` |
+| `--ace-danger-bg` | `#2C1715` |
+| `--ace-success` | `#4FD180` |
+| `--ace-success-bg` | `#14281C` |
 
-Suggested design package structure:
+### Contrast (computed, WCAG 2.1)
+
+| Pair | Ratio | Use |
+| --- | --- | --- |
+| `#111111` on `#F5F5F2` | 18.0:1 | Body text |
+| `#52524D` on `#F5F5F2` | 7.4:1 | Supporting text — passes AA and AAA |
+| `#F5F5F2` on `#111111` | 18.0:1 | Primary button label |
+| `#B42318` on `#FFF2F0` | 5.6:1 | Error text |
+| `#176B3A` on `#EEF8F1` | 5.5:1 | Success text |
+| `#F3F3EE` on `#121210` | 16.2:1 | Dark body text |
+| `#B0B0A8` on `#121210` | 8.1:1 | Dark supporting text |
+
+The palette is exposed as `AcePalette` (`AceColors.kt`) and also mapped onto Material
+3's `ColorScheme`, with **ink as `primary`** — Material's "primary action" slot is the
+product's ink fill, so stock Material components inherit the right colour instead of a
+second brand colour that the product does not have.
+
+---
+
+## 3. Geometry
+
+### Radii
+
+`--ace-radius: 0`. Every Material shape slot is therefore `AceSquareShape`, and there
+is no rounded card, no pill, and no circular surface anywhere in app code.
+
+### One shape only
+
+The product has a single radius, and it is zero. `AceSquareShape` is therefore the only
+shape in the module — there is no notch preset, no circular surface and no rounded
+variant to reach for, which is what keeps an Android port from drifting back towards
+Material. `tools/verify-build.sh` fails on any non-zero `RoundedCornerShape`.
+
+### Borders and shadows
+
+| Rule | Value | Applied to |
+| --- | --- | --- |
+| Hairline | `1dp` `--ace-line` | Inputs, buttons, cards, icon boxes |
+| Quiet hairline | `1dp` `--ace-line-soft` | Dividers, secondary cards |
+| Featured border | `2dp` | Focused input |
+| Small shadow | `2dp 2dp 0` ink | Small pressable cards |
+| Shadow | `4dp 4dp 0` ink | Provider/action buttons |
+| Large shadow | `6dp 6dp 0` ink | Modals and sheets |
+| Ambient | `0 18px 55px rgba(17,17,17,.055)` | The single strong card per screen |
+
+`AceHardShadow` draws the offset shadow as a second copy of the surface behind the
+content, because Compose has no offset drop shadow — and that is exactly what the CSS
+paints, so the result matches.
+
+---
+
+## 4. Spacing
+
+`--ace-space: 8px` with a 4px half step. Measured paddings:
+
+| Source | Value | Android token |
+| --- | --- | --- |
+| `.page { padding: 14px 12px }` on phones | 16dp | `screenGutter` |
+| `.card { padding: 24px 16px }` on phones | 24dp / 16dp | `cardPadding` |
+| `button { min-height: 50px }` | 50dp | `buttonHeight` |
+| `.social-button`, `.passkey-button` | 52dp | `buttonHeightLarge` |
+| `input { height: 50px }` | 50dp | `inputHeight` |
+| `label { margin-bottom: 8px }` | 8dp | `step` |
+| `.brand img { width/height: 30px }` | 30dp | `markSize` |
+| Touch target (Android requirement) | 48dp | `minTouchTarget` |
+
+---
+
+## 5. Type
+
+Two families, both bundled:
+
+| Role | Family | Source | Weights |
+| --- | --- | --- | --- |
+| UI, body, buttons, labels | **Figtree** | `@font-face` → `/fonts/Figtree-Variable.woff2`, weight range 300–900 | 400 / 500 / 600 / 700 / 800 |
+| Editorial headings | **Instrument Serif** | `/fonts/InstrumentSerif-Regular.woff2` | 400 only |
+
+Binary sources: the Fontsource OFL releases of both families, converted from WOFF2 to
+TTF. Licences ship in `designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt` and
+`INSTRUMENT-SERIF-OFL.txt`, and are recorded in `THIRD-PARTY-NOTICES.md`.
+
+### Scale, measured from the sign-in page
+
+| Slot | Source rule | Android |
+| --- | --- | --- |
+| `Display` | `h1 { font-family:"Instrument Serif"; font-size:clamp(48px,8vw,60px); line-height:.9; letter-spacing:-.045em }` | 44sp / 46sp / −0.045em (the phone override is `clamp(44px,15vw,52px)`) |
+| `Title` | `.qr-dialog h2 { font-size:42px; letter-spacing:-.04em }` | 32sp / 34sp / −0.04em |
+| `Section` | `.account-suggestions-heading h2 { font-size:30px }` | 24sp / 28sp |
+| `Subtitle` | `.subtitle { font-size:14px; line-height:1.5 }` | 14sp / 21sp |
+| `Body` | `input { font-size:15px }` | 15sp / 22sp |
+| `Label` | `label { font-size:13px; font-weight:650 }` | 13sp / 18sp, semibold |
+| `Small` | `11–13px` helper copy | 13sp / 18sp |
+| `Eyebrow` | `.eyebrow { font-size:12px; font-weight:700; letter-spacing:.12em; uppercase }` | 12sp / 16sp / +0.12em |
+| `Chip` | `.passkey-button small { font-size:9px; font-weight:750; letter-spacing:.06em }` | 9sp / 12sp / +0.06em |
+| `Button` | `button { font-size:14px; font-weight:700 }` | 14sp / 18sp |
+| `Code` | `.qr-match strong { font-size:22px; letter-spacing:.12em }` | 22sp / 26sp, tabular figures |
+
+Eyebrows are uppercased by the component (`AceEyebrow`), not by the caller, so the
+transform can never be forgotten.
+
+---
+
+## 6. Icons and brand
+
+### The icon pack
+
+Ace ID ships its **own** glyphs: filled, even-odd, 24×24, traced from the product's
+icon sheet (`public/js/ace-icons.js`). The 42 glyphs used by this app are the product's
+exact path data, imported from `main` and reproduced unmodified in
+`designsystem/src/main/res/drawable/ic_ace_*.xml`; the only change is that fill/stroke
+is bound to `?attr/currentColor` so a `VectorDrawable` can be tinted.
+
+| Rule | Implementation |
+| --- | --- |
+| Never substitute Material Icons | No `material-icons-*` dependency exists; the strings `Icons.Default` / `Icons.Filled` appear nowhere |
+| Preserve the 24×24 box and silhouette | Path data is byte-identical to the source |
+| Provider logos stay separate | Provider marks are not in the Ace pack; the app does not fake them |
+
+`AceSymbols` names them with the product's own vocabulary (`User`, `Shield`, `Key`,
+`Qr`, `Devices`, `Gear`, …). The pack is single-weight, so `AceIcon` has no outline/bold
+switch to get wrong.
+
+### Brand
+
+- **Mark**: the fingerprint glyph cropped from the product's official logo path data
+  (`ic_ace_mark.xml`) — not a redrawn spiral.
+- **Lockup**: mark + "Ace ID" wordmark at 15sp/700/−0.035em with a 10dp gap, matching
+  `.brand`.
+- **Launcher icon**: the same official glyph inset into the adaptive-icon safe zone on
+  the paper background, with a monochrome layer for themed icons.
+
+---
+
+## 7. Components
+
+| Component | Maps to | Key measurements |
+| --- | --- | --- |
+| `AcePrimaryButton` | `button` | 50dp tall, square, ink fill, surface label, 14sp/700 |
+| `AceSecondaryButton` | `.qr-login-button`, `.qr-cancel` | 50dp, surface fill, 1dp line border |
+| `AceProviderButton` | `.social-button` | 52dp, left-aligned icon + label, 4dp hard shadow |
+| `AceTextField` | `label` + `input` | label 13sp/650 above 8dp; field 50dp, square, 1dp→2dp ink on focus |
+| `AceSegmented` | choice squares | bordered, selected cell inverts to ink |
+| `AceSwitchRow` | settings rows | 56dp row, square-track switch |
+| `AceListRow` | account rows | 56dp, leading glyph, chevron, one TalkBack node |
+| `AceActionTile` | sheet actions | square, hairline, icon + title + supporting; `destructive` and `enabled` states |
+| `AceTextButton` | `.textlink` | 12sp/700 inline action, ≥44dp target, optional hairline box |
+| `AceCopyableValue` | identifier rows | mono value + 40dp copy button, confirms as `Copied` for 2s |
+| `AceCard` | `.card` | 1dp border, square, `strong` adds the ink border + ambient shadow |
+| `AceNotice` | `.form-error` | bordered block, 13dp padding, icon + text, live region |
+| `AceEmptyState` | empty list | square glyph tile, ink title, muted body |
+| `AceErrorState` | failure | danger border, retry only when retryable |
+| `AceListSkeleton` | loading | soft blocks, no shimmer |
+| `AceOfflineBanner` | offline | soft strip above retained content |
+| `AceBottomBar` | navigation | ink strip, selected cell inverts, 1dp top border |
+| `AceIconButton` | `.qr-close` | 40dp square hairline box, 48dp target |
+| `AceSpinner` | `.ace-loading` | square outline, 8 stepped rotations |
+| `AceStatusChip` | badges | 3dp/6dp padding, 9sp uppercase, square, never a pill |
+| `AceAvatar` | `.account-suggestion-avatar` | **square**, 1dp ink border, initials |
+
+---
+
+## 8. Motion
+
+The product's timing tokens are `--ace-fast: .12s steps(3,end)` and
+`--ace-standard: .16s steps(4,end)` — discrete steps, matching the pixel shadows and
+square corners.
+
+- `AceMotion.FAST_MS` / `STANDARD_MS` carry those durations.
+- `SteppedEasing(count)` implements `steps(n, end)`.
+- Motion is suppressed when `Settings.Global.ANIMATOR_DURATION_SCALE` is 0, so the
+  system's "remove animations" setting is honoured.
+
+---
+
+## 9. Theme behaviour
+
+| Web behaviour | Android |
+| --- | --- |
+| `light` / `dark` values, stored under `aceid-theme` | `ThemeChoice.System / Light / Dark` in DataStore |
+| No stored value → follow `prefers-color-scheme` | `System` follows `isSystemInDarkTheme()` |
+| Root attribute + `color-scheme` updated | `AceIdTheme` sets the palette, Material scheme and system-bar icon appearance |
+| Broadcast to other tabs | Not applicable; one process reads one flow |
+
+The launch theme's window background is the same paper colour, so the launcher
+hand-off is not a white flash.
+
+---
+
+## 10. Accessibility
+
+- **Touch targets**: every interactive element is ≥48dp, including 40dp visual buttons.
+- **Contrast**: every text pair clears 4.5:1 (see §2); the palette has no low-contrast
+  brand colour to defend.
+- **Not colour alone**: focus adds a 2dp border *and* changes the label colour; errors
+  add a glyph, a border and text; status chips carry words.
+- **Screen readers**: icon-only buttons have `contentDescription`s; list rows merge into
+  one node with a `Button` role; nav items announce selection; errors are an assertive
+  live region and other notices are polite.
+- **Motion**: stepped animation respects the platform's duration scale.
+- **Text scaling**: the scale is in sp throughout; nothing is fixed-height where text
+  can grow (`defaultMinSize`, not `height`, on controls).
+
+---
+
+## 11. Why the sign-in surface has no password field
+
+The product's sign-in page is a **browser session** login: HTTP-only cookies, WebAuthn
+passkeys with conditional UI, TOTP, QR/device approval, and social OAuth callbacks. Its
+form posts to its own origin and sets its own cookie.
+
+A native app cannot participate in that without either
+
+1. collecting the password and posting it from the app — creating a credential-handling
+   path the product does not have and which no public API contract describes, or
+2. driving the web form inside a hidden WebView and scraping the session — the WebView
+   wrapper this project explicitly rules out, and unsafe besides (it would require
+   injecting credentials into a page script).
+
+So the app opens the identity service in a Custom Tab and receives the result through
+its registered redirect. The sign-in *surface* still matches the product — brand row,
+eyebrow, Instrument Serif heading, square card, method divider, security footnote — but
+its action is honest about where authentication happens.
+
+The social providers are the exception, and they are honest in a different way: the
+product's page accepts `GitHub`, `Microsoft` and `Discord` as a starting point, so those
+three render as the page's own `.social-button` controls and open `/login`. Passkey,
+code, magic link and QR are properties of that page's flow rather than entry points it
+can be handed, so they are presented as descriptions of the next screen — not as
+controls that would silently do nothing.
+
+---
+
+## 12. Mapping to code
 
 ```
-app/src/main/java/.../design/
-  AceTheme.kt
-  AceColors.kt
-  AceTypography.kt
-  AceShapes.kt
-  AceSpacing.kt
-  AceElevation.kt
-  AceIcons.kt
-  components/
-    AceButton.kt
-    AceCard.kt
-    AceTextField.kt
-    AceBadge.kt
-    AceStatus.kt
-    AceLoading.kt
+designsystem/src/main/kotlin/tab/aid/design/
+  AceColors.kt      AcePalette, AceLightPalette, AceDarkPalette, LocalAcePalette
+  AceTheme.kt       AceIdTheme, toColorScheme(), AceTheme, AceBackdrop, AceShapes
+  AceType.kt        FigtreeFamily, InstrumentSerifFamily, AceTypeScale, AceTypography
+  AceShape.kt       AceSquareShape (the only shape in the system)
+  AceDimens.kt      AceSpacing (measured values), LocalAceSpacing
+  AceSymbol.kt      AceSymbols (the product's 42 glyphs), AceIcon
+  AceBrand.kt       AceMark, AceBrandLockup
+  AceSurfaces.kt    AceCard, AceHardShadow, AcePageHeading, AceEyebrow, AceDivider,
+                    AceStatusChip, AceSectionLabel, AceAvatar, AceKeyValue
+  AceControls.kt    AcePrimaryButton, AceSecondaryButton, AceProviderButton, AceListRow,
+                    AceTextField, AceSwitchRow, AceSegmented, AceActionTile, AceSpinner,
+                    AceTextButton, AceCopyableValue
+  AceStates.kt      AceNotice, AceEmptyState, AceErrorState, AceSkeleton, AceListSkeleton,
+                    AceOfflineBanner
+  AceNavigation.kt  AceNavItem, AceBottomBar, AceIconButton, AceBackButton
+                    (icon buttons are a 40dp product box inside a 48dp target)
+  AceMotion.kt      AceMotion, SteppedEasing
+
+designsystem/src/main/res/
+  drawable/ic_ace_*.xml        the product's icon pack (+ ic_ace_mark, ic_ace_lockup)
+  font/*.ttf                   Figtree and Instrument Serif under OFL 1.1
+  assets/font-licences/*.txt   their OFL 1.1 texts
+  values/attrs.xml             currentColor, so the vector pack can be tinted
 ```
 
-This is a proposed Android mapping, not a claim that these files already exist.
+Every component in this module is used by a screen or by `DesignSystemTest`, and the
+two checks that looked like dead code were resolved in opposite directions on
+evidence: the notch/circle shapes had no consumer in either the product or the app,
+so they were **deleted**; `AceSpinner` and `AceProviderButton` were kept because the
+product's sign-in page really does show both (a stepped loader and the GitHub /
+Microsoft / Discord buttons), so the fix is to use them where they belong rather than
+to remove the capability.
 
-## 9. SDK and backend integration boundary
+---
 
-The shared SDK repository already contains an Android library module:
+## 13. How this is enforced
 
-- Repository: [tab-gl/aid-sdk](https://github.com/tab-gl/aid-sdk)
-- Module: `android/library`
-- Namespace: `tab.aid.sdk`
-- Maven coordinates declared by its build: `cc.ace-base:ace-id-android:0.2.5`
-- SDK module compile SDK: 36; minimum SDK: 23; Java compatibility: 17.
+The design system is not documentation that code drifts away from. `tools/verify-build.sh
+--static` (run before Gradle in CI) fails the build when:
 
-Use the existing SDK for supported authentication/session functionality where its published artifact and API fit the app. It is an authentication SDK, not a Compose design-system library. The app still needs its own Compose UI layer. Check the SDK's release checklist and Maven publication status before assuming the artifact is resolvable from Maven Central.
-
-The existing Ace ID web repository contains both its frontend and server-side implementation. Treat that repository and its API documentation as the source of truth for backend contracts. Do not create a new auth server, database, token format or parallel identity model for the Android client.
-
-## 10. Source references
-
-### Main frontend
-
-- [Design tokens](https://github.com/aceyash-dev/ace-id/blob/master/public/css/tokens.css)
-- [Shared system styles](https://github.com/aceyash-dev/ace-id/blob/master/public/css/system.css)
-- [Account styles](https://github.com/aceyash-dev/ace-id/blob/master/public/css/account.css)
-- [Landing styles](https://github.com/aceyash-dev/ace-id/blob/master/public/css/landing.css)
-- [Authentication styles](https://github.com/aceyash-dev/ace-id/blob/master/public/css/auth.css)
-- [Account navigation/dock](https://github.com/aceyash-dev/ace-id/blob/master/public/css/account-dock.css)
-- [Icon pack](https://github.com/aceyash-dev/ace-id/blob/master/public/js/ace-icons.js)
-- [Theme controller](https://github.com/aceyash-dev/ace-id/blob/master/public/js/theme.js)
-- [Figtree font asset](https://github.com/aceyash-dev/ace-id/tree/master/public/fonts)
-
-### Shared SDK
-
-- [SDK repository](https://github.com/tab-gl/aid-sdk)
-- [Authentication sheet styles](https://github.com/tab-gl/aid-sdk/blob/main/src/ui/styles.ts)
-- [Authentication sheet types](https://github.com/tab-gl/aid-sdk/blob/main/src/ui/types.ts)
-- [Bundled Figtree font source](https://github.com/tab-gl/aid-sdk/blob/main/src/ui/figtree-font.ts)
-- [Figtree font license](https://github.com/tab-gl/aid-sdk/blob/main/FONT-LICENSE.txt)
-- [Android SDK module](https://github.com/tab-gl/aid-sdk/tree/main/android/library)
-
-## 11. Implementation acceptance checklist
-
-- [ ] Main light/dark tokens match the values in this document.
-- [ ] Figtree is used for UI text; Instrument Serif is used only for display roles.
-- [ ] The real Ace ID icon paths are ported; no arbitrary icon substitutions.
-- [ ] Square corners, strong borders and hard offset shadows are preserved.
-- [ ] Stepped geometry is implemented as reusable Compose shapes.
-- [ ] System / Light / Dark theme behavior works and persists correctly.
-- [ ] Touch targets and accessibility semantics are Android-appropriate.
-- [ ] Font and icon assets retain required license/attribution files.
-- [ ] SDK authentication uses the existing Ace ID backend and registered OIDC client configuration.
-- [ ] No second backend, database, identity provider or mock production authentication is introduced.
+| Check | Catches |
+| --- | --- |
+| `DesignSystemTest` (Robolectric) | a palette, shape, spacing or type token drifting from the values in this document; a component losing its semantics |
+| `check-kotlin.py` | a component whose signature changed while a call site did not; a design symbol used without an import; a rounded radius or Material icon sneaking in |
+| `check-fonts.py` | a font binary that is truncated, or whose internal name/weight does not match the slot it is registered in |
+| `AceSymbols` ↔ `res/drawable` cross-check | an icon name with no glyph, or an untintable glyph that renders black in dark mode |

@@ -1,0 +1,274 @@
+package tab.aid.data
+
+import android.content.Context
+import androidx.core.net.toUri
+import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import tab.aid.core.Account
+import tab.aid.core.AceFailure
+import tab.aid.core.AceIdConfig
+import tab.aid.core.ClaimCache
+import tab.aid.core.ProfileProjector
+import tab.aid.core.SessionRepository
+import tab.aid.core.SessionStatus
+import tab.aid.core.SignInOptions
+import tab.aid.data.api.ApiFactory
+import tab.aid.data.api.AceIdApi
+import tab.aid.sdk.AceID
+import tab.aid.sdk.AidAuthorizationOptions
+import tab.aid.sdk.AidException
+import tab.aid.sdk.AidSession
+import tab.aid.sdk.AidSessionState
+import tab.aid.sdk.AidUser
+
+/**
+ * [SessionRepository] backed by the official Ace ID Android SDK.
+ *
+ * The SDK owns PKCE, state/nonce, the token exchange, ID-token verification,
+ * refresh serialisation and Keystore-backed token storage. This class only:
+ * - exposes the SDK's session state as a [Flow] in domain terms;
+ * - starts the browser handoff from the current Activity (the SDK needs one to
+ *   present a Custom Tab);
+ * - performs a best-effort RFC 7009 revocation on sign-out when the issuer
+ *   advertises a revocation endpoint.
+ *
+ * Tokens never leave this class: [accessToken] is the single accessor and it
+ * returns a value, never a persisted copy.
+ */
+class AceIdSdkSessionRepository(
+    private val appContext: Context,
+    /**
+     * Supplies the Activity used for the browser handoff. The Activity registry
+     * attaches/detaches it, so the repository never retains an Activity.
+     */
+    private val activityProvider: () -> FragmentActivity?,
+    override val config: AceIdConfig,
+    private val api: AceIdApi,
+    private val sdkFactory: (AceIdConfig) -> AceID = ::defaultSdk,
+    private val claims: ClaimCache? = null,
+) : SessionRepository {
+
+    private val sdk: AceID by lazy { sdkFactory(config) }
+
+    private val status = MutableStateFlow<SessionStatus>(SessionStatus.Loading)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    init {
+        // Mirror SDK state changes that happen outside our own calls (silent refresh
+        // during an API request, a rejected refresh token).
+        //
+        // `sdk` is touched inside the launch, not outside it: the SDK is built lazily and
+        // its constructor validates the redirect URI and client id, so an unconfigured or
+        // misconfigured build must fail where a screen can report it — not in the
+        // constructor of the session repository, which the whole graph depends on.
+        scope.launch {
+            try {
+                sdk.sessionState.collect { state ->
+                    val mapped = state.toStatus()
+                    if (mapped != null) status.value = mapped
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                // The status flow cannot report *why*: it carries session state, not failure
+                // kinds. SignedOut is the honest state — the session is unusable — and the
+                // screens word the consequence. Nothing English is created here.
+                status.value = SessionStatus.SignedOut
+            }
+        }
+    }
+
+    override val sessionStatus: Flow<SessionStatus> = status.asStateFlow()
+
+    override suspend fun restore(): SessionStatus = withContext(Dispatchers.IO) {
+        val restored = try {
+            sdk.restoreSession(appContext).toStatus() ?: SessionStatus.SignedOut
+        } catch (error: Throwable) {
+            // Restoring is an optimisation, not a promise: an unreadable stored session is
+            // simply a signed-out one, and the sign-in screen is the affordance. Throwing
+            // here would fail the launch for a user who can recover in one tap.
+            SessionStatus.SignedOut
+        }
+        // restoreSession() reports Authenticated from the user the SDK already stores
+        // locally. That object *is* the session's claim set, so it seeds the cache and
+        // the launch does not spend a round trip before the first frame. Only a session
+        // whose claims are empty needs UserInfo here.
+        if (restored is SessionStatus.SignedIn) {
+            // The stored account is what the SDK persisted, which can be older than a
+            // refresh that already landed. Seeding only fills a gap.
+            claims?.putIfAbsentAsync(restored.account)
+        }
+        val resolved = if (restored is SessionStatus.SignedIn && restored.account.subject.isBlank()) {
+            runCatching { loadProfile() }.getOrElse { restored }
+        } else {
+            restored
+        }
+        status.value = resolved
+        resolved
+    }
+
+    override suspend fun signIn(options: SignInOptions): SessionStatus {
+        val activity = activityProvider()
+            ?: throw AceFailure.Configuration("Open Ace ID from the app to sign in.")
+        val authorization = AidAuthorizationOptions(
+            loginHint = options.loginHint,
+            prompt = options.prompt,
+        )
+        return try {
+            val session = sdk.login(activity, authorization)
+            val signedIn = SessionStatus.SignedIn(ProfileProjector.project(session.user.claims))
+            // A sign-in can return a different person (the browser has its own session).
+            // Replace, not invalidate-then-put: a sign-in can return a different person
+            // (the browser has its own session), and anything already in flight for the
+            // previous account must not be able to land after this one.
+            claims?.replace(signedIn.account)
+            status.value = signedIn
+            signedIn
+        } catch (error: Throwable) {
+            throw mapSdkError(error)
+        }
+    }
+
+    override fun hasPendingAuthorization(): Boolean =
+        runCatching { sdk.hasPendingAuthorization(appContext) }.getOrDefault(false)
+
+    override suspend fun handleRedirect(uri: String): SessionStatus = withContext(Dispatchers.IO) {
+        // String.toUri() is the KTX spelling of Uri.parse() with the same null contract, and
+        // it moves the platform call behind the KTX androidx.core dependency the module
+        // already ships (so lint stops asking, and the call site reads as Kotlin).
+        val parsed = runCatching { uri.toUri() }.getOrNull()
+            ?: throw AceFailure.Unknown("That sign-in response couldn't be read.")
+        try {
+            val session: AidSession = sdk.handleCallbackAsync(appContext, parsed)
+            val signedIn = SessionStatus.SignedIn(ProfileProjector.project(session.user.claims))
+            // Same ordering as signIn(): the callback may belong to a different person
+            // than the one the cache holds, so the cache is replaced atomically.
+            claims?.replace(signedIn.account)
+            status.value = signedIn
+            signedIn
+        } catch (error: Throwable) {
+            val failure = mapSdkError(error)
+            if (failure is AceFailure.SessionExpired) {
+                status.value = SessionStatus.SignedOut
+            }
+            throw failure
+        }
+    }
+
+    override suspend fun refreshProfile(): Account = withContext(Dispatchers.IO) {
+        try {
+            // Coalesced: the profile screen's refresh and any concurrent screen mounting
+            // share one UserInfo call rather than stacking.
+            val account = claims?.get(force = true) { fetchProfile() } ?: fetchProfile()
+            status.value = SessionStatus.SignedIn(account)
+            account
+        } catch (error: Throwable) {
+            throw mapSdkError(error)
+        }
+    }
+
+    private suspend fun fetchProfile(): Account {
+        val user = sdk.getProfile(appContext, cache = false)
+            ?: throw AceFailure.SessionExpired()
+        return ProfileProjector.project(user.claims)
+    }
+
+    override suspend fun signOut() {
+        // Revoke the refresh token first: after signOut() the token is gone.
+        runCatching {
+            val endpoint = sdk.discover(appContext).revocationEndpoint
+            val session = sdk.getSession(appContext)
+            val refreshToken = session?.tokens?.refreshToken
+            if (!endpoint.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
+                withContext(Dispatchers.IO) {
+                    api.revoke(endpoint, refreshToken, "refresh_token", config.clientId)
+                }
+            }
+        }
+        withContext(Dispatchers.IO) { sdk.signOut(appContext) }
+        status.value = SessionStatus.SignedOut
+    }
+
+    override fun cancelSignIn() {
+        runCatching { sdk.cancelLogin() }
+    }
+
+    override suspend fun accessToken(): String = sdk.getValidAccessTokenAsync(appContext)
+        ?: throw AceFailure.SessionExpired()
+
+    private suspend fun loadProfile(): SessionStatus {
+        val user: AidUser = sdk.getAccount(appContext) ?: return SessionStatus.SignedOut
+        val account = ProfileProjector.project(user.claims)
+        // Await the write: this is called right after a refresh, and an async put could
+        // lose a race with the screen that the refresh was requested for.
+        claims?.put(account)
+        return SessionStatus.SignedIn(account)
+    }
+
+    private fun AidSessionState.toStatus(): SessionStatus? = when (this) {
+        AidSessionState.Unauthenticated -> SessionStatus.SignedOut
+        is AidSessionState.Authenticated -> SessionStatus.SignedIn(ProfileProjector.project(account.claims))
+        AidSessionState.Expired -> SessionStatus.NeedsRefresh
+        is AidSessionState.RefreshFailed -> SessionStatus.RefreshFailed(
+            AceFailure.Unknown("We couldn't renew your session.").message,
+        )
+    }
+
+    /**
+     * Maps SDK exceptions onto user-facing failures. SDK messages can contain
+     * provider error codes but never tokens; we still prefer our own copy for
+     * anything transport-related so wording stays consistent across screens.
+     */
+    private fun mapSdkError(error: Throwable): AceFailure = when (error) {
+        is AceFailure -> error
+        is AidException -> {
+            val code = error.message.orEmpty()
+            when {
+                code.contains("invalid_grant", ignoreCase = true) -> AceFailure.SessionExpired()
+                code.contains("HTTP 401") || code.contains("HTTP 403") -> AceFailure.SessionExpired()
+                code.contains("login is already in progress", ignoreCase = true) ->
+                    AceFailure.Unknown("A sign-in is already in progress.")
+                code.contains("timeout", ignoreCase = true) || code.contains("timed out", ignoreCase = true) ->
+                    AceFailure.Timeout()
+                code.contains("No authenticated", ignoreCase = true) -> AceFailure.SessionExpired()
+                code.contains("configuration", ignoreCase = true) -> AceFailure.Configuration(code)
+                else -> AceFailure.Unknown("We couldn't reach Ace ID. Try again.")
+            }
+        }
+        is java.net.UnknownHostException, is java.net.ConnectException, is java.io.IOException ->
+            AceFailure.Offline()
+        else -> AceFailure.Unknown()
+    }
+
+    companion object {
+        /** Builds the SDK client for an environment. Kept as a function for test injection. */
+        fun defaultSdk(config: AceIdConfig): AceID = AceID(
+            issuer = config.issuer,
+            clientId = config.clientId,
+            redirectUri = config.redirectUri,
+            scope = config.scopes,
+        )
+    }
+}
+
+/** Convenience for the composition root: build the repository from build configuration. */
+fun createSessionRepository(
+    context: Context,
+    config: AceIdConfig,
+    activityProvider: () -> FragmentActivity?,
+    debug: Boolean = false,
+): AceIdSdkSessionRepository = AceIdSdkSessionRepository(
+    appContext = context.applicationContext,
+    activityProvider = activityProvider,
+    config = config,
+    api = ApiFactory.create(config.issuer, ApiFactory.okHttpClient(debug)),
+)

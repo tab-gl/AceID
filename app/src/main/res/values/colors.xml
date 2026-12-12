@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ace ID light tokens (web: public/css/tokens.css) -->
+    <!--
+      Launch-theme and launcher colours, kept byte-identical to the Compose palette in
+      :designsystem so the window background hand-off is seamless.
+      ace_bg is the product's page colour, in light mode here and in values-night for dark
+      mode. The ink token is ace_fg; it stays declared because the launch theme sets
+      windowLightStatusBar from the same pair, but nothing else reads it from resources.
+    -->
     <color name="ace_bg">#F5F5F2</color>
-    <color name="ace_fg">#111111</color>
-    <color name="ace_muted">#52524D</color>
-    <color name="ace_line">#1F1F1C</color>
-    <color name="ace_line_soft">#C8C8C2</color>
-    <color name="ace_surface">#FFFFFF</color>
-    <color name="ace_soft">#EAEAE4</color>
-    <color name="ace_danger">#B42318</color>
-    <color name="ace_danger_bg">#FFF2F0</color>
-    <color name="ace_success">#176B3A</color>
-    <color name="ace_success_bg">#EEF8F1</color>
     <color name="ic_launcher_background">#F5F5F2</color>
-    <color name="ace_scrim">#8C111111</color>
 </resources>
