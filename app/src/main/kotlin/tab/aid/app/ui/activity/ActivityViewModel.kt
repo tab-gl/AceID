@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tab.aid.app.ui.failureState
+import tab.aid.app.ui.runCatchingCancellable
 import tab.aid.core.AccountRepository
 import tab.aid.core.AceFailure
 import tab.aid.core.ActivityEntry
@@ -61,7 +62,7 @@ class ActivityViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(loading = it.entries.isEmpty(), errorKind = null, errorDetail = null, sessionEnded = false) }
-            runCatching { accounts.activity(page = 0) }
+            runCatchingCancellable { accounts.activity(page = 0) }
                 .onSuccess { page ->
                     _state.update {
                         it.copy(
@@ -94,7 +95,7 @@ class ActivityViewModel(
             // Keyset paging: the cursor is opaque and goes back exactly as it arrived, with
             // the page number that cursor belongs to.
             val requestedPage = current.nextPage
-            runCatching { accounts.activity(page = requestedPage, cursor = cursor) }
+            runCatchingCancellable { accounts.activity(page = requestedPage, cursor = cursor) }
                 .onSuccess { page ->
                     _state.update {
                         it.copy(
@@ -124,7 +125,7 @@ class ActivityViewModel(
         if (current.refreshing || current.loading) return
         viewModelScope.launch {
             _state.update { it.copy(refreshing = true, errorKind = null, errorDetail = null) }
-            runCatching { accounts.activity(page = 0) }
+            runCatchingCancellable { accounts.activity(page = 0) }
                 .onSuccess { page ->
                     _state.update {
                         it.copy(

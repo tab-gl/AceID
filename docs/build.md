@@ -100,40 +100,46 @@ ACE_ID_LIVE_TESTS=1 ./gradlew :data:testDebugUnitTest --tests "*LiveIssuerTest"
 | `AceErrorMapperTest` | domain | Every status mapping; 5xx bodies withheld; unsafe message rejection |
 | `AccountTest`, `PreferencesTest` | domain | Label fallbacks, initials, preference parsing |
 | `RestoreSessionUseCaseTest` | domain | Misconfiguration, pending redirect precedence, restore |
-| `ClaimCacheTest` | domain | Coalescing of concurrent reads, TTL expiry, `force` bypass that still joins an in-flight fetch, failures never cached, invalidation, seeding |
-| `AceAccountRepositoryTest` | data | `/api/me`, `/api/me/connected-apps`, `/api/me/devices` and `/api/me/logs` contracts against MockWebServer (enveloped pages, verbatim cursor, page number and its depth clamp, page-size clamp, scope shapes, grant/device field mapping, unparseable log timestamps), bearer header, retries, token re-read, 401/403/429/5xx, unreadable body, health probes |
+| `ClaimCacheTest` | domain | Coalescing of concurrent reads, TTL expiry, `force` bypass that still joins an in-flight fetch, failures never cached, invalidation, seeding, replaced-account race protection |
+| `AceAccountRepositoryTest` | data | `/api/me`, `/api/me/connected-apps`, `/api/me/devices` and `/api/me/logs` contracts against MockWebServer (enveloped pages, verbatim cursor, page number and its depth clamp, page-size clamp, scope shapes, grant/device field mapping, unparseable log timestamps), bearer header, retries, token re-read, 401/403/429/5xx, unreadable body, health probes, rejected refresh-token mapping |
+| `ApiFactoryTest` | data | Streaming cap rejects oversized chunked responses without a `Content-Length` |
+| `SdkFailureMapperTest` | data | SDK/OAuth cancellation, safe provider-code mapping, network/status classification, cancellation propagation |
 | `EnvironmentTest` | data | Redirect-URI shape, scope set incl. `offline_access`, unconfigured client id, HTTPS issuer |
 | `SdkGatewaySourceTest` | data | SDK gateway never logs or persists tokens; revocation precedes session clear |
 | `LiveIssuerTest` | data | Real discovery + health (opt-in, `ACE_ID_LIVE_TESTS=1`) |
 | `DesignSystemTest` | designsystem | 48dp icon-button target, loading-button state description, merged tile semantics, token values (light+dark, spacing, type scale), square geometry, Material scheme mapping, stepped easing stops and motion constants, button enable/disable, copyable identifier, disabled action tile, accessible labels, error announcement, segmented control, nav selection |
-| `AppViewModelTest` | app | Launch restore, missing client id, login hint, cancelled handoff, an abandoned browser handoff detected on return, replayed messages, rejected and valid callbacks, expired/refreshable session, re-authentication (login prompt, failure keeps the session, never opens a browser unconfigured), sign-out and cache invalidation on sign-out and on a rejected token |
-| `HomeViewModelTest` | app | Concurrent loads, partial failure, offline retention, session expiry, retry, refresh, quiet re-check on returning to Overview |
+| `AppViewModelTest` | app | Launch restore, missing client id, login hint, cancelled/abandoned handoffs, replayed messages, callback-vs-login result ownership, cold-start callback races, rejected and valid callbacks, expired/refreshable session, re-authentication, sign-out and cache invalidation |
+| `CoroutineResultsTest` | app | Ordinary suspend failures are captured while coroutine cancellation propagates |
+| `HomeViewModelTest` | app | Concurrent loads, partial failure, offline retention, session expiry, retry, refresh, quiet re-check on returning to Overview and concurrent profile/grant reads |
 | `IdentityAndSecurityViewModelTest` | app | UserInfo preference and fallback, cached-first identity reads, non-blanking security recheck, session expiry, health labelling |
 | `ApplicationsViewModelTest` | app | Search semantics, session-ended vs error, empty state, date formatting |
 | `SettingsViewModelTest` | app | Preference round-trip, sign-out delegation |
 | `ScreenUiTest` | app | Home (success/offline/error+retry), Activity (list/empty/error+retry), sign-in (normal, configured error, message + dismiss, progress, social providers opening `/login`) |
+| `AppScreensUiTest` | app | Populated Identity, Applications, Security and Settings surfaces; copy, refresh, security actions, preferences, sign-out and external-link callbacks |
+| `AssetLoadTest` | app | Android inflation and pixel rendering of every Ace symbol, brand mark, launcher drawable/adaptive icon; all seven packaged typefaces load; light/night vector fallbacks |
 | `SecurityScreenTest` | app | Re-authenticate offered only with a live session, disabled while the browser is open, the linked page named correctly |
 | `ActivityViewModelTest` | app | First page with no cursor, the cursor returned verbatim for page two, de-duplication, offline keeps rows, 401 ends the session, server error is not an empty list |
 | `SignInInstrumentedTest` | app (androidTest) | On-device render of the sign-in surface |
 
 ## 5. Verification record for this change
 
-The sandbox that produced the source has **no JDK, no Android SDK and egress limited to the
-npm, PyPI and GitHub hosts**, so nothing below can be compiled there. Everything below is
-therefore verified by GitHub Actions (`.github/workflows/android.yml`), which runs the same
-commands on a JDK 17 runner with the Android SDK, and the results are the run logs, not a
-local claim.
+For this working tree, the static lane has been run locally; JVM/Android build and runtime
+checks have not. The Gradle test attempt stops before configuration because this sandbox has
+no Java runtime, and the static verifier reports the pinned SDK AAR is absent. The workflow
+below is configured to run the full suite in CI, but no CI result for these uncommitted edits
+has been observed. This record distinguishes checks that actually ran from checks that remain
+blocked or device-only.
 
-| Check | Status | Command |
+| Check | Status on this working tree | Command |
 | --- | --- | --- |
-| Static lane (`verify-build.sh --static`: Kotlin structure, reference checks, resources, translations, fonts, secrets) | **Executed and passing** — locally and in CI | `./tools/verify-build.sh --static` |
-| SDK artifact download/verify | **Executed and passing in CI** — not reachable from the authoring sandbox | `./tools/fetch-ace-id-sdk.sh` |
-| Domain, data, ViewModel and Compose tests | **Executed and passing in CI** | `./gradlew testDebugUnitTest` |
-| Android Lint, all four modules | **Executed and passing in CI**, zero errors | `./gradlew :app:lintDebug :data:lintDebug :designsystem:lintDebug :domain:lint` |
-| `assembleDebug` (APK uploaded as an artifact) | **Executed and passing in CI** | `./gradlew assembleDebug` |
-| `assembleRelease` (R8 minified, unsigned) | **Executed and passing in CI** | `./gradlew assembleRelease` |
-| Live issuer discovery and health | **Executed and passing in CI** — see the note below | `ACE_ID_LIVE_TESTS=1 ./gradlew :data:testDebugUnitTest --tests "*LiveIssuerTest"` |
-| Instrumented test on a device | **Not run anywhere yet** — needs hardware or an emulator, which no runner in this repository provides | `./gradlew connectedDebugAndroidTest` |
+| Static lane (`verify-build.sh --static`: Kotlin structure, references, resources, translations, fonts, secrets) | **Executed and passing**; verifier also reports the pinned SDK AAR missing | `./tools/verify-build.sh --static` |
+| SDK artifact download/verify | **Not run**; `libs/ace-id-sdk-android-0.2.5.aar` is absent | `./tools/fetch-ace-id-sdk.sh` |
+| Domain, data, ViewModel, asset and Compose/Robolectric tests | **Not run**; Gradle could not start because `JAVA_HOME` and `java` are unavailable | `./gradlew testDebugUnitTest` |
+| Compose and screen-test subset | **Not run** for the same missing-Java reason | workflow's `:designsystem:testDebugUnitTest` / `:app:testDebugUnitTest` patterns |
+| Android Lint, all four modules | **Not run**; requires Gradle/JDK and Android SDK | `./gradlew :app:lintDebug :data:lintDebug :designsystem:lintDebug :domain:lint` |
+| `assembleDebug` and `assembleRelease` | **Not run**; requires Gradle/JDK and Android SDK | `./gradlew assembleDebug assembleRelease` |
+| Live issuer discovery and health | **Not run**; requires Gradle/JDK and external issuer access | `ACE_ID_LIVE_TESTS=1 ./gradlew :data:testDebugUnitTest --tests "*LiveIssuerTest"` |
+| Instrumented test on a device | **Not run** — needs hardware or an emulator, which no runner in this repository provides | `./gradlew connectedDebugAndroidTest` |
 | Manual OAuth sign-in, refresh, logout and cross-instance revocation on a device | **Not run** — needs the identity service and a device | see the checklist in `docs/oauth-lifecycle.md` |
 
 Three things about that table are deliberate:
@@ -149,9 +155,10 @@ Three things about that table are deliberate:
   an empty report ("0 tests matched" is also success to Gradle). A green live job therefore
   means the OIDC document and the public health route were actually fetched, and the report
   says so: `2 test case(s) ran, none skipped`.
-- **The instrumented test and the on-device OAuth checks are the remaining gap.** `CI passes`
-  is not the same as `works on a phone`; those two rows need a device and are listed as not
-  run rather than implied by the green build.
+- **Runtime/device verification remains a gap.** Static checks and the new Robolectric asset
+  tests are not substitutes for Android resource compilation or a real device. The instrumented
+  sign-in test and manual OAuth lifecycle checks are listed as not run rather than inferred from
+  static validation.
 
 What *was* verified in the sandbox:
 
@@ -160,7 +167,7 @@ What *was* verified in the sandbox:
   error rule in this repo cites the file it came from (`docs/backend-integration.md`).
 - Font binaries were produced from the OFL Fontsource releases and inspected
   (names, weights, upright/italic).
-- The 42 icon drawables in `designsystem/src/main/res/drawable/` are the Ace ID
+- The 43 glyph drawables in `designsystem/src/main/res/drawable/` are the Ace ID
   icon pack (`ic_ace_*.xml`), imported unmodified from the first-party source and
   bound to `?attr/currentColor` for tinting. CI verifies every glyph is tintable.
 - `AceSymbols` references were cross-checked against the generated drawable

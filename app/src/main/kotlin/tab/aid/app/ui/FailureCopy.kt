@@ -46,6 +46,7 @@ fun failureMessage(kind: FailureKind?, detail: String? = null): String {
         FailureKind.NotFound -> stringResource(R.string.failure_not_found)
         FailureKind.ServerError -> stringResource(R.string.failure_server_error)
         FailureKind.RateLimited -> stringResource(R.string.failure_rate_limited)
+        FailureKind.SignInCancelled -> stringResource(R.string.event_sign_in_abandoned)
         // Handled above; listed so the compiler asks for a decision if a kind is added.
         FailureKind.Configuration, FailureKind.Unknown -> detail.orEmpty()
     }
@@ -77,18 +78,11 @@ fun failureState(failure: Throwable?): Pair<FailureKind?, String?> {
     val ace = failure as? AceFailure ?: return FailureKind.Unknown to null
     val detail = when (ace.kind) {
         FailureKind.Configuration -> ace.message
-        FailureKind.Unknown -> ace.message.takeIf { it != UNKNOWN_PLACEHOLDER }
+        FailureKind.Unknown -> ace.message.takeIf { it != AceFailure.Unknown.DEFAULT_MESSAGE }
         else -> null
     }
     return ace.kind to detail
 }
-
-/**
- * Matches `AceFailure.Unknown`'s default. It is a placeholder the UI replaces, not copy —
- * the two modules cannot share a constant without :domain depending on :app, so the value
- * is duplicated here and the test asserts they agree.
- */
-private const val UNKNOWN_PLACEHOLDER = "Something went wrong. Try again." // failure-ok: sentinel
 
 /**
  * The wording for a [FailureKind], for code that is not a composable — the event collector
@@ -102,6 +96,7 @@ data class FailureCopy(
     val notFound: String,
     val serverError: String,
     val rateLimited: String,
+    val signInCancelled: String,
     val unknown: String,
 ) {
     /** The message for [kind], or null when the kind carries its own text. */
@@ -113,6 +108,7 @@ data class FailureCopy(
         FailureKind.NotFound -> notFound
         FailureKind.ServerError -> serverError
         FailureKind.RateLimited -> rateLimited
+        FailureKind.SignInCancelled -> signInCancelled
         FailureKind.Unknown, FailureKind.Configuration -> null
     }
 
@@ -130,6 +126,7 @@ data class FailureCopy(
             notFound = stringResource(R.string.failure_not_found),
             serverError = stringResource(R.string.failure_server_error),
             rateLimited = stringResource(R.string.failure_rate_limited),
+            signInCancelled = stringResource(R.string.event_sign_in_abandoned),
             unknown = stringResource(R.string.failure_unknown),
         )
     }

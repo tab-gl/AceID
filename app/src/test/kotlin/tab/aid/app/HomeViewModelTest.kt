@@ -1,10 +1,12 @@
 package tab.aid.app
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -194,5 +196,32 @@ class HomeViewModelTest {
         assertEquals(2, state.applications.size)
         // A background check must not be able to turn a healthy screen into an error one.
         assertNull(state.applicationsErrorKind)
+    }
+
+    @Test
+    fun quietProfileAndApplicationRefreshesStartInParallel() = runTest(dispatcher) {
+        val accounts = FakeAccountRepository()
+        val viewModel = viewModel(accounts)
+        advanceUntilIdle()
+        val meCallsBefore = accounts.meCalls
+        val appCallsBefore = accounts.applicationsCalls
+        accounts.meGate = CompletableDeferred()
+        accounts.applicationsGate = CompletableDeferred()
+        accounts.meResult = { TestAccounts.yash.copy(displayName = "Returned from browser") }
+
+        viewModel.refreshQuietly()
+        runCurrent()
+
+        // Both requests reach their suspending boundary before either response is released.
+        assertEquals(meCallsBefore + 1, accounts.meCalls)
+        assertEquals(appCallsBefore + 1, accounts.applicationsCalls)
+        assertFalse(viewModel.state.value.loading)
+
+        accounts.meGate?.complete(Unit)
+        accounts.applicationsGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("Returned from browser", viewModel.state.value.account?.displayName)
+        assertFalse(viewModel.state.value.refreshing)
     }
 }

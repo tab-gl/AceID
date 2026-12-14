@@ -73,6 +73,12 @@ fun AceIdApp(
             // and once as a snackbar. Messages now land where the user is looking.
             val signedIn = appState.status is SessionStatus.SignedIn && !appState.misconfigured
             var signInMessage by remember { mutableStateOf<String?>(null) }
+            // A notice from an earlier signed-out state must not reappear after signing out
+            // later (for example a stale "finish in browser" prompt after a cold-start
+            // callback).
+            LaunchedEffect(signedIn) {
+                if (signedIn) signInMessage = null
+            }
             // The identity the shell's screens are allowed to show. Empty while signed out,
             // so the key changes on both sign-out and a switch to someone else.
             val signedInSubject = (appState.status as? SessionStatus.SignedIn)?.account?.subject.orEmpty()
@@ -99,7 +105,13 @@ fun AceIdApp(
                             ?: failureCopy.unknown
                         is AppEvent.Message -> event.text
                     }
-                    if (signedInNow) {
+                    val completionEvent = event is AppEvent.Done &&
+                        event != AppEvent.Done.FinishSignInInBrowser
+                    if (signedInNow || completionEvent) {
+                        // Completion events can arrive just before Compose observes the
+                        // StateFlow update. Their semantic destination is the snackbar,
+                        // not an inline notice that could reappear on the next sign-out.
+                        signInMessage = null
                         snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
                         appViewModel.clearMessage()
                     } else {

@@ -40,7 +40,7 @@ object AceErrorMapper {
     }
 
     /** Must match `FailureKind.Unknown`'s default so the app can recognise a placeholder. */
-    private const val DEFAULT_UNKNOWN_MESSAGE = "Something went wrong. Try again."
+    private const val DEFAULT_UNKNOWN_MESSAGE = AceFailure.Unknown.DEFAULT_MESSAGE
 
     /**
      * Keeps a server-authored message only when it is plausibly safe: bounded

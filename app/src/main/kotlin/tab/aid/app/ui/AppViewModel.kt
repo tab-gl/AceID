@@ -3,6 +3,7 @@ package tab.aid.app.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -53,6 +54,16 @@ class AppViewModel(
     /** When the current authorization handoff began, for [onReturnedToForeground]. */
     private var signInStartedAt: Long? = null
 
+    /**
+     * The SDK reports a callback result both from handleRedirect() and through the
+     * suspended login() call. This generation lets the callback path own one user-visible
+     * result instead of racing a second, often generic, failure from login().
+     */
+    private var redirectRevision: Long = 0
+
+    /** True while the callback's token exchange/profile projection is still running. */
+    private var redirectHandling: Boolean = false
+
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
@@ -90,13 +101,13 @@ class AppViewModel(
      * temporarily unreachable issuer from looking like a signed-out user.
      */
     private suspend fun normalise(status: SessionStatus): SessionStatus = when (status) {
-        SessionStatus.NeedsRefresh, is SessionStatus.RefreshFailed -> runCatching { sessions.refreshProfile() }
-            .fold(
-                onSuccess = { SessionStatus.SignedIn(it) },
-                onFailure = { error ->
-                    if (error is AceFailure.SessionExpired) SessionStatus.SignedOut else status
-                },
-            )
+        SessionStatus.NeedsRefresh, is SessionStatus.RefreshFailed -> try {
+            SessionStatus.SignedIn(sessions.refreshProfile())
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            if (error is AceFailure.SessionExpired) SessionStatus.SignedOut else status
+        }
         else -> status
     }
 
@@ -141,21 +152,38 @@ class AppViewModel(
     /** Called once from the Activity's or navigation host's first composition. */
     fun launch() {
         if (!_state.value.launching) return
+        val redirectAtLaunch = redirectRevision
         viewModelScope.launch {
-            when (val launchState = runCatching { restoreSession() }.getOrElse { LaunchState.Ready(SessionStatus.SignedOut) }) {
+            val launchState = try {
+                restoreSession()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                LaunchState.Ready(SessionStatus.SignedOut)
+            }
+            // MainActivity can receive a cold-start callback before this asynchronous
+            // restore finishes. In that case handleRedirect() owns the state transition;
+            // an older restore must not overwrite the accepted callback with SignedOut.
+            if (redirectRevision != redirectAtLaunch) return@launch
+            when (launchState) {
                 LaunchState.Misconfigured -> {
                     _state.value = UiState(launching = false, misconfigured = true, status = SessionStatus.SignedOut)
                 }
                 LaunchState.AwaitingRedirect -> {
                     // A callback is on its way; show the sign-in surface with a hint
                     // instead of starting a second authorization request.
+                    signInStartedAt = clock()
                     _state.value = UiState(launching = false, status = SessionStatus.SignedOut)
                     _messages.tryEmit(AppEvent.Done.FinishSignInInBrowser)
                 }
                 is LaunchState.Ready -> {
+                    val status = normalise(launchState.status)
+                    // normalise() may refresh over the network. A callback that arrived
+                    // during that refresh is newer than the launch snapshot and owns state.
+                    if (redirectRevision != redirectAtLaunch) return@launch
                     _state.value = UiState(
                         launching = false,
-                        status = normalise(launchState.status),
+                        status = status,
                     )
                 }
             }
@@ -168,76 +196,129 @@ class AppViewModel(
             _state.value = _state.value.copy(misconfigured = true)
             return
         }
+        val redirectAtStart = redirectRevision
         viewModelScope.launch {
             signInStartedAt = clock()
             _state.value = _state.value.copy(signingIn = true)
             try {
                 val status = sessions.signIn(SignInOptions(loginHint = loginHint))
-                _state.value = _state.value.copy(signingIn = false, status = status)
+                // A real SDK callback also resumes this suspended login. Once
+                // handleRedirect() has claimed that result, it is the sole state owner.
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(launching = false, signingIn = false, status = status)
+                    signInStartedAt = null
+                }
+            } catch (cancellation: CancellationException) {
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(signingIn = false)
+                    signInStartedAt = null
+                }
+                throw cancellation
             } catch (failure: AceFailure) {
-                _state.value = _state.value.copy(signingIn = false)
-                _messages.tryEmit(eventFor(failure))
+                // handleRedirect() reports the same SDK callback through a second path.
+                // Once that path has started it owns the result, including its more
+                // useful callback-specific explanation.
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(signingIn = false)
+                    signInStartedAt = null
+                    _messages.tryEmit(eventFor(failure))
+                }
             } catch (error: Throwable) {
-                _state.value = _state.value.copy(signingIn = false)
-                _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(signingIn = false)
+                    signInStartedAt = null
+                    _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
+                }
             }
         }
     }
 
     /** Forwarded from the Activity when the identity provider redirects back. */
     fun handleRedirect(uri: String) {
+        // A duplicate intent must not race the first callback's one-time code exchange.
+        if (redirectHandling) return
+        redirectHandling = true
+        val launchWasInProgress = _state.value.launching
+        val callbackRevision = ++redirectRevision
+        if (signInStartedAt == null) signInStartedAt = clock()
+        val current = _state.value
+        _state.value = current.copy(
+            launching = false,
+            status = if (current.status == SessionStatus.Loading) SessionStatus.SignedOut else current.status,
+            signingIn = true,
+        )
+
         viewModelScope.launch {
-            _state.value = _state.value.copy(signingIn = true)
             try {
                 val status = sessions.handleRedirect(uri)
-                _state.value = _state.value.copy(signingIn = false, status = status)
+                _state.value = _state.value.copy(launching = false, signingIn = false, status = status)
+                signInStartedAt = null
                 _messages.tryEmit(AppEvent.Done.SignedIn)
-            } catch (failure: AceFailure) {
-                // A callback the SDK rejected is an answered sign-in that did not work, not
-                // a sentence left over from the browser. It gets its own wording so the user
-                // is not told "something went wrong" immediately after finishing a sign-in,
-                // and the detail is dropped rather than shown: it describes the transaction,
-                // not anything the user can act on.
-                _state.value = _state.value.copy(signingIn = false)
-                if (failure.kind == FailureKind.Configuration) {
-                    _messages.tryEmit(AppEvent.Message(failure.message))
-                } else {
-                    _messages.tryEmit(AppEvent.RedirectRejected)
+            } catch (cancellation: CancellationException) {
+                if (callbackRevision == redirectRevision) {
+                    _state.value = _state.value.copy(signingIn = false)
+                    signInStartedAt = null
                 }
+                throw cancellation
+            } catch (failure: AceFailure) {
+                if (callbackRevision == redirectRevision) recordRedirectFailure(failure, launchWasInProgress)
             } catch (error: Throwable) {
-                // A callback that arrives but cannot be parsed is its own failure: the
-                // user completed a sign-in and the app could not use the answer.
-                _state.value = _state.value.copy(signingIn = false)
-                _messages.tryEmit(AppEvent.RedirectRejected)
+                if (callbackRevision == redirectRevision) recordRedirectFailure(null, launchWasInProgress)
+            } finally {
+                if (callbackRevision == redirectRevision) redirectHandling = false
             }
+        }
+    }
+
+    /** One callback owner emits one safe, appropriately classified outcome. */
+    private fun recordRedirectFailure(failure: AceFailure?, launchWasInProgress: Boolean) {
+        val pending = runCatching { sessions.hasPendingAuthorization() }.getOrDefault(false)
+        val keepWaiting = _state.value.signingIn && pending
+        _state.value = _state.value.copy(launching = false, signingIn = keepWaiting)
+        if (!keepWaiting) signInStartedAt = null
+
+        val event = if (failure == null) AppEvent.RedirectRejected else when (failure.kind) {
+            FailureKind.Configuration -> AppEvent.Message(failure.message)
+            FailureKind.SignInCancelled -> AppEvent.SignInAbandoned
+            FailureKind.Offline,
+            FailureKind.Timeout,
+            FailureKind.NotPermitted,
+            FailureKind.NotFound,
+            FailureKind.ServerError,
+            FailureKind.RateLimited -> eventFor(failure)
+            // Protocol failures are not actionable through the exception text. Give the
+            // user a safe explanation instead of leaking provider data or showing a generic
+            // transport error.
+            FailureKind.SessionExpired, FailureKind.Unknown -> AppEvent.RedirectRejected
+        }
+        _messages.tryEmit(event)
+
+        // A callback can race cold-start restoration. If it was rejected without a
+        // still-pending authorization, the launch snapshot is no longer trustworthy:
+        // retry restore so a stale/deep-linked callback cannot hide a valid session.
+        if (launchWasInProgress && !keepWaiting) {
+            _state.value = _state.value.copy(launching = true, status = SessionStatus.Loading)
+            launch()
         }
     }
 
     /** Abandon an authorization the user walked away from. */
     fun cancelSignIn() {
         sessions.cancelSignIn()
+        signInStartedAt = null
         _state.value = _state.value.copy(signingIn = false)
     }
 
     /**
      * Called every time the app returns to the foreground.
      *
-     * A sign-in hands the user to a Custom Tab and they can come back without finishing.
-     * This bounds how long the app is willing to wait for an authorization nobody is
-     * completing, and — unlike a plain cancel — it always reaches a state the user can
-     * act on.
-     *
-     * It deliberately does **not** treat "no pending authorization" as abandonment. The
-     * SDK persists the transaction for ten minutes (`DEFAULT_TRANSACTION_TTL_MS`) and only
-     * clears it on a completed callback, so `hasPendingAuthorization()` stays true across a
-     * Back press; `cancelLogin()` nulls the in-memory callback without resuming the
-     * suspended `login()`, so cancelling on that signal would leave the button waiting
-     * anyway. What the app can promise is a deadline.
+     * A handoff can return before the SDK has persisted its transaction, and a real callback
+     * consumes that transaction before its token exchange finishes. Neither value of
+     * hasPendingAuthorization() is therefore a safe signal to cancel. The deadline is the
+     * reliable bound; while a callback is actively being exchanged, let that result finish.
      */
     fun onReturnedToForeground() {
-        if (!_state.value.signingIn) return
-        val outstanding = runCatching { sessions.hasPendingAuthorization() }.getOrDefault(false)
-        if (outstanding && !waitedLongEnough()) return
+        if (!_state.value.signingIn || redirectHandling || !waitedLongEnough()) return
         cancelSignIn()
         _messages.tryEmit(AppEvent.SignInAbandoned)
     }
@@ -259,6 +340,7 @@ class AppViewModel(
             _state.value = _state.value.copy(misconfigured = true)
             return
         }
+        val redirectAtStart = redirectRevision
         viewModelScope.launch {
             signInStartedAt = clock()
             _state.value = _state.value.copy(signingIn = true)
@@ -267,14 +349,29 @@ class AppViewModel(
                 // authorization produced. Re-reading UserInfo afterwards spent a second
                 // round trip to learn what the first one had just said.
                 val status = sessions.signIn(SignInOptions(prompt = "login"))
-                _state.value = _state.value.copy(signingIn = false, status = status)
-                _messages.tryEmit(AppEvent.Done.SignedInAgain)
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(launching = false, signingIn = false, status = status)
+                    signInStartedAt = null
+                    _messages.tryEmit(AppEvent.Done.SignedInAgain)
+                }
+            } catch (cancellation: CancellationException) {
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(signingIn = false)
+                    signInStartedAt = null
+                }
+                throw cancellation
             } catch (failure: AceFailure) {
-                _state.value = _state.value.copy(signingIn = false)
-                _messages.tryEmit(eventFor(failure))
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(signingIn = false)
+                    signInStartedAt = null
+                    _messages.tryEmit(eventFor(failure))
+                }
             } catch (error: Throwable) {
-                _state.value = _state.value.copy(signingIn = false)
-                _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
+                if (redirectAtStart == redirectRevision) {
+                    _state.value = _state.value.copy(signingIn = false)
+                    signInStartedAt = null
+                    _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
+                }
             }
         }
     }
@@ -296,7 +393,7 @@ class AppViewModel(
             // No invalidate() here: refreshProfile() already fetches with force = true,
             // so it replaces the entry. Clearing first would only open a window where a
             // concurrent reader misses the cache.
-            runCatching { sessions.refreshProfile() }
+            runCatchingCancellable { sessions.refreshProfile() }
                 .onSuccess { account: Account ->
                     _state.value = _state.value.copy(status = SessionStatus.SignedIn(account))
                 }
@@ -341,15 +438,18 @@ class AppViewModel(
     }
 
     /**
-     * The event for a failure.
-     *
-     * Two kinds keep the failure's own message: a `Configuration` failure names a property
-     * to set, and the mapper has already sanitised an `Unknown` message that may be more
-     * specific than a generic one. Everything else is named by kind and worded by the UI.
+     * The event for a failure. Configuration and specific, sanitised unknown details keep
+     * their text; a default unknown placeholder is resolved from localized resources. A
+     * provider cancellation is an expected outcome, not a generic error.
      */
     private fun eventFor(failure: AceFailure): AppEvent = when (failure.kind) {
-        FailureKind.Configuration, FailureKind.Unknown ->
+        FailureKind.Configuration -> AppEvent.Message(failure.message)
+        FailureKind.Unknown -> if (failure.message == AceFailure.Unknown.DEFAULT_MESSAGE) {
+            AppEvent.Failed(FailureKind.Unknown)
+        } else {
             AppEvent.Message(failure.message)
+        }
+        FailureKind.SignInCancelled -> AppEvent.SignInAbandoned
         else -> AppEvent.Failed(failure.kind)
     }
 

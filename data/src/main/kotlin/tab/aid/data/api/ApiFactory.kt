@@ -3,7 +3,12 @@ package tab.aid.data.api
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.buffer
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.io.IOException
@@ -36,16 +41,18 @@ object ApiFactory {
     const val MAX_RESPONSE_BYTES: Long = 512L * 1024
 
     fun okHttpClient(debug: Boolean): OkHttpClient = OkHttpClient.Builder()
-        // Caps what any single response may buffer. Declared length is checked by OkHttp
-        // for fixed-length bodies; a chunked body is still bounded by the read timeout.
+        // Check declared length before parsing, then enforce the same cap while streaming.
+        // Transfer-encoded and otherwise unknown-length bodies cannot rely on Content-Length.
         .addInterceptor { chain ->
             val response = chain.proceed(chain.request())
-            val declared = response.body?.contentLength() ?: -1L
-            if (declared > MAX_RESPONSE_BYTES) {
+            val body = response.body ?: return@addInterceptor response
+            if (body.contentLength() > MAX_RESPONSE_BYTES) {
                 response.close()
-                throw IOException("Response body exceeds ${MAX_RESPONSE_BYTES} bytes")
+                throw ResponseBodyTooLargeException(MAX_RESPONSE_BYTES)
             }
-            response
+            response.newBuilder()
+                .body(LimitedResponseBody(body, MAX_RESPONSE_BYTES))
+                .build()
         }
         // Account responses are private data and the guide asks clients to honour
         // `Cache-Control: no-store`. Saying so on every request keeps any intermediary
@@ -85,4 +92,42 @@ object ApiFactory {
             .build()
             .create(AceIdApi::class.java)
     }
+}
+
+/** An HTTP response exceeded the memory-safety limit imposed by the account client. */
+internal class ResponseBodyTooLargeException(maxBytes: Long) :
+    IOException("Response body exceeds the $maxBytes-byte limit")
+
+/** Enforces a byte cap even when the server streams a response without Content-Length. */
+private class LimitedResponseBody(
+    private val delegate: ResponseBody,
+    private val maxBytes: Long,
+) : ResponseBody() {
+
+    private val boundedSource: BufferedSource by lazy {
+        object : ForwardingSource(delegate.source()) {
+            private var totalRead = 0L
+
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                if (byteCount == 0L) return 0L
+                if (totalRead == maxBytes) {
+                    val probe = Buffer()
+                    val extra = super.read(probe, 1L)
+                    if (extra == -1L) return -1L
+                    delegate.close()
+                    throw ResponseBodyTooLargeException(maxBytes)
+                }
+                val permitted = minOf(byteCount, maxBytes - totalRead)
+                val read = super.read(sink, permitted)
+                if (read > 0L) totalRead += read
+                return read
+            }
+        }.buffer()
+    }
+
+    override fun contentType() = delegate.contentType()
+
+    override fun contentLength() = delegate.contentLength()
+
+    override fun source(): BufferedSource = boundedSource
 }

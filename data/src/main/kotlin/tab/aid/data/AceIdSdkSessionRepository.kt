@@ -24,7 +24,6 @@ import tab.aid.data.api.ApiFactory
 import tab.aid.data.api.AceIdApi
 import tab.aid.sdk.AceID
 import tab.aid.sdk.AidAuthorizationOptions
-import tab.aid.sdk.AidException
 import tab.aid.sdk.AidSession
 import tab.aid.sdk.AidSessionState
 import tab.aid.sdk.AidUser
@@ -92,6 +91,8 @@ class AceIdSdkSessionRepository(
     override suspend fun restore(): SessionStatus = withContext(Dispatchers.IO) {
         val restored = try {
             sdk.restoreSession(appContext).toStatus() ?: SessionStatus.SignedOut
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (error: Throwable) {
             // Restoring is an optimisation, not a promise: an unreadable stored session is
             // simply a signed-out one, and the sign-in screen is the affordance. Throwing
@@ -108,7 +109,13 @@ class AceIdSdkSessionRepository(
             claims?.putIfAbsentAsync(restored.account)
         }
         val resolved = if (restored is SessionStatus.SignedIn && restored.account.subject.isBlank()) {
-            runCatching { loadProfile() }.getOrElse { restored }
+            try {
+                loadProfile()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                restored
+            }
         } else {
             restored
         }
@@ -133,8 +140,10 @@ class AceIdSdkSessionRepository(
             claims?.replace(signedIn.account)
             status.value = signedIn
             signedIn
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (error: Throwable) {
-            throw mapSdkError(error)
+            throw SdkFailureMapper.map(error)
         }
     }
 
@@ -155,8 +164,10 @@ class AceIdSdkSessionRepository(
             claims?.replace(signedIn.account)
             status.value = signedIn
             signedIn
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (error: Throwable) {
-            val failure = mapSdkError(error)
+            val failure = SdkFailureMapper.map(error)
             if (failure is AceFailure.SessionExpired) {
                 status.value = SessionStatus.SignedOut
             }
@@ -171,8 +182,10 @@ class AceIdSdkSessionRepository(
             val account = claims?.get(force = true) { fetchProfile() } ?: fetchProfile()
             status.value = SessionStatus.SignedIn(account)
             account
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (error: Throwable) {
-            throw mapSdkError(error)
+            throw SdkFailureMapper.map(error)
         }
     }
 
@@ -202,8 +215,13 @@ class AceIdSdkSessionRepository(
         runCatching { sdk.cancelLogin() }
     }
 
-    override suspend fun accessToken(): String = sdk.getValidAccessTokenAsync(appContext)
-        ?: throw AceFailure.SessionExpired()
+    override suspend fun accessToken(): String = try {
+        sdk.getValidAccessTokenAsync(appContext) ?: throw AceFailure.SessionExpired()
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (error: Throwable) {
+        throw SdkFailureMapper.map(error)
+    }
 
     private suspend fun loadProfile(): SessionStatus {
         val user: AidUser = sdk.getAccount(appContext) ?: return SessionStatus.SignedOut
@@ -221,32 +239,6 @@ class AceIdSdkSessionRepository(
         is AidSessionState.RefreshFailed -> SessionStatus.RefreshFailed(
             AceFailure.Unknown("We couldn't renew your session.").message,
         )
-    }
-
-    /**
-     * Maps SDK exceptions onto user-facing failures. SDK messages can contain
-     * provider error codes but never tokens; we still prefer our own copy for
-     * anything transport-related so wording stays consistent across screens.
-     */
-    private fun mapSdkError(error: Throwable): AceFailure = when (error) {
-        is AceFailure -> error
-        is AidException -> {
-            val code = error.message.orEmpty()
-            when {
-                code.contains("invalid_grant", ignoreCase = true) -> AceFailure.SessionExpired()
-                code.contains("HTTP 401") || code.contains("HTTP 403") -> AceFailure.SessionExpired()
-                code.contains("login is already in progress", ignoreCase = true) ->
-                    AceFailure.Unknown("A sign-in is already in progress.")
-                code.contains("timeout", ignoreCase = true) || code.contains("timed out", ignoreCase = true) ->
-                    AceFailure.Timeout()
-                code.contains("No authenticated", ignoreCase = true) -> AceFailure.SessionExpired()
-                code.contains("configuration", ignoreCase = true) -> AceFailure.Configuration(code)
-                else -> AceFailure.Unknown("We couldn't reach Ace ID. Try again.")
-            }
-        }
-        is java.net.UnknownHostException, is java.net.ConnectException, is java.io.IOException ->
-            AceFailure.Offline()
-        else -> AceFailure.Unknown()
     }
 
     companion object {

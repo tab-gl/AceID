@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import tab.aid.app.ui.failureState
+import tab.aid.app.ui.runCatchingCancellable
 import tab.aid.core.AccountDevice
 import tab.aid.core.FailureKind
 import tab.aid.core.AccountRepository
@@ -68,9 +69,9 @@ class SecurityViewModel(
             val status = sessions.sessionStatus.first()
             // The two reads are independent; running them together halves the time the
             // screen spends in its loading state on a cold network.
-            val meDeferred = async { runCatching { accounts.me() } }
-            val healthDeferred = async { runCatching { accounts.serviceStatus() } }
-            val devicesDeferred = async { runCatching { accounts.devices() } }
+            val meDeferred = async { runCatchingCancellable { accounts.me() } }
+            val healthDeferred = async { runCatchingCancellable { accounts.serviceStatus() } }
+            val devicesDeferred = async { runCatchingCancellable { accounts.devices() } }
             val me = meDeferred.await()
             val health = healthDeferred.await()
             val devices = devicesDeferred.await()
@@ -100,9 +101,9 @@ class SecurityViewModel(
             _state.update { it.copy(refreshing = true, errorKind = null, errorDetail = null) }
             // sessionStatus is a cold Flow: first() reads the current emission.
             val status = sessions.sessionStatus.first()
-            val meDeferred = async { runCatching { accounts.me(fresh = true) } }
-            val healthDeferred = async { runCatching { accounts.serviceStatus() } }
-            val devicesDeferred = async { runCatching { accounts.devices() } }
+            val meDeferred = async { runCatchingCancellable { accounts.me(fresh = true) } }
+            val healthDeferred = async { runCatchingCancellable { accounts.serviceStatus() } }
+            val devicesDeferred = async { runCatchingCancellable { accounts.devices() } }
             val me = meDeferred.await()
             val health = healthDeferred.await()
             val devices = devicesDeferred.await()

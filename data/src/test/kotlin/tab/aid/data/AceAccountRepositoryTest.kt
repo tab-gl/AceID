@@ -15,6 +15,7 @@ import tab.aid.core.AceFailure
 import tab.aid.core.ProfileProjector
 import tab.aid.core.ServiceHealth
 import tab.aid.data.api.ApiFactory
+import tab.aid.sdk.AidTokenEndpointException
 
 /**
  * Contract tests for the account API client.
@@ -159,6 +160,22 @@ class AceAccountRepositoryTest {
     }
 
     @Test
+    fun rejectedRefreshTokenIsMappedBeforeTheAccountRequestIsSent() = runTest {
+        val repository = AceAccountRepository(
+            api = ApiFactory.create(server.url("/").toString(), ApiFactory.okHttpClient(debug = false)),
+            tokenProvider = {
+                throw AidTokenEndpointException("invalid_grant", "OIDC token request failed: HTTP 400")
+            },
+            retryDelaysMillis = listOf(1L, 1L),
+        )
+
+        val failure = runCatching { repository.me() }.exceptionOrNull()
+
+        assertTrue(failure is AceFailure.SessionExpired)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
     fun forbiddenBecomesNotPermitted() = runTest {
         server.enqueue(MockResponse.Builder().code(403).build())
         val failure = runCatching { repository().connectedApps() }.exceptionOrNull()
@@ -267,7 +284,8 @@ class AceAccountRepositoryTest {
 
         val failure = runCatching { repository().me() }.exceptionOrNull()
 
-        assertTrue("was $failure", failure is AceFailure)
+        assertTrue("was $failure", failure is AceFailure.ServerError)
+        assertEquals("oversized responses are deterministic; do not fetch the same payload again", 1, server.requestCount)
     }
 
     @Test

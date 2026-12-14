@@ -8,6 +8,31 @@ All notable changes to Ace ID for Android. The format follows
 
 ### Fixed
 
+- **Resource checks could not prove that packaged UI assets actually render.** The Android
+  launch themes now provide light/dark `currentColor` values for the vector icon pack, and
+  Robolectric smoke tests inflate and draw every Ace symbol and launcher icon plus load all
+  bundled typefaces. Populated-state screen tests now exercise Identity, Applications, Security
+  and Settings; Overview's independent background reads also run concurrently instead of
+  serializing a profile check and a grants check.
+- **A normal provider cancellation could show "Something went wrong" after returning to the app.**
+  The SDK reports a callback failure through both `handleRedirect()` and its waiting `login()`
+  call. The app now gives the callback one owner, maps safe OAuth/network codes to actionable
+  localized messages, treats `access_denied` as an unfinished sign-in, maps rejected refresh
+  tokens before an account request is sent, and propagates coroutine cancellation instead of
+  converting it into an error. A malformed callback also leaves a pending authorization
+  alone, and a cold-start callback can no longer be overwritten by the
+  launch-time restore. The foreground timeout now waits for its full two-minute grace period;
+  it no longer cancels a login just because discovery has not persisted the transaction yet.
+- **The response-size limit did not apply to chunked bodies.** Unknown-length account responses
+  now pass through a streaming byte cap as well as the early `Content-Length` check. This closes
+  the path where a fast chunked response could exhaust the phone's heap despite the 512 KiB limit.
+- **A generic SDK failure bypassed the device language.** The default placeholder is now carried
+  as a failure kind and resolved from localized resources, while provider text and protocol
+  details remain untrusted and are never shown verbatim.
+- **An account switch could erase the cache entry it just installed.** A cancelled old fetch
+  could reach its failure cleanup after `replace()` had stored the new person's claims. Cache
+  mutations now share one lock and generation; invalidation detaches old work, and replacement
+  cancels it without allowing stale cleanup to clear the new entry.
 - **Sign-out could be followed by the account it was meant to drop.** `ClaimCache.invalidate()`
   dispatched its clear onto a background scope, so a read immediately afterwards — the next
   screen, or the next sign-in — could still be served the account that had just been dropped.

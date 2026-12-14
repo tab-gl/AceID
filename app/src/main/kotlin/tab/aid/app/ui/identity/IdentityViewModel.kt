@@ -2,6 +2,7 @@ package tab.aid.app.ui.identity
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.launch
 import tab.aid.core.Account
 import tab.aid.core.AccountRepository
 import tab.aid.app.ui.failureState
+import tab.aid.app.ui.runCatchingCancellable
 import tab.aid.core.AceFailure
 import tab.aid.core.FailureKind
 import tab.aid.core.ProfileProjector
@@ -69,8 +71,13 @@ class IdentityViewModel(
                 return@launch
             }
 
-            val resolved = runCatching { sessions.refreshProfile() }
-                .recoverCatching { accounts.me(fresh = false) }
+            val resolved = try {
+                Result.success(sessions.refreshProfile())
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                runCatchingCancellable { accounts.me(fresh = false) }
+            }
             val account = resolved.getOrNull()
             _state.value = UiState(
                 loading = false,
@@ -94,7 +101,7 @@ class IdentityViewModel(
         if (_state.value.refreshing) return
         viewModelScope.launch {
             _state.update { it.copy(refreshing = true) }
-            val result = runCatching { sessions.refreshProfile() }
+            val result = runCatchingCancellable { sessions.refreshProfile() }
             _state.update { current ->
                 val account = result.getOrNull() ?: current.account
                 current.copy(
