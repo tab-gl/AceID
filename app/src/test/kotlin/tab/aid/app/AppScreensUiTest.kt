@@ -1,5 +1,6 @@
 package tab.aid.app
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +23,7 @@ import tab.aid.app.ui.security.SecurityViewModel
 import tab.aid.app.ui.settings.SettingsScreen
 import tab.aid.core.AppPreferences
 import tab.aid.core.AceIdConfig
+import tab.aid.core.AccountDevice
 import tab.aid.core.ServiceHealth
 import tab.aid.core.ServiceStatus
 import tab.aid.core.SessionStatus
@@ -136,7 +138,7 @@ class AppScreensUiTest {
         assertReachable("DEVICES")
         assertReachable("Pixel 9")
         assertReachable("THIS DEVICE")
-        assertReachable("Trusted", substring = true)
+        assertReachable("TRUSTED", substring = true)
         assertReachable("Access revoked", substring = true)
         assertReachable("Unnamed device")
         assertReachable("Recheck now")
@@ -150,6 +152,26 @@ class AppScreensUiTest {
         assertEquals(1, refreshes)
         assertEquals(1, reauthentications)
         assertEquals(1, manageActions)
+    }
+
+    @Test
+    fun securityDistinguishesUnavailableFromAnEmptyDeviceList() {
+        val devices = mutableStateOf<List<AccountDevice>?>(null)
+        compose.setContent {
+            AceIdTheme(darkTheme = false) {
+                SecurityScreen(
+                    state = SecurityViewModel.UiState(loading = false, devices = devices.value),
+                    issuer = "https://identity.ace-base.cc",
+                    onRefresh = {},
+                    onOpenIdentityWeb = {},
+                    onReauthenticate = {},
+                )
+            }
+        }
+
+        assertReachable("Device list unavailable right now.")
+        compose.runOnIdle { devices.value = emptyList() }
+        assertReachable("No devices are listed for this account.")
     }
 
     @Test

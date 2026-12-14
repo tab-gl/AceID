@@ -10,10 +10,14 @@ All notable changes to Ace ID for Android. The format follows
 
 - **Resource checks could not prove that packaged UI assets actually render.** The Android
   launch themes now provide light/dark `currentColor` values for the vector icon pack, and
-  Robolectric smoke tests inflate and draw every Ace symbol and launcher icon plus load all
+  pixel-render tests use Robolectric's native graphics because its legacy vector shadow does
+  not draw paths. The tests inflate and draw every Ace symbol and launcher icon plus load all
   bundled typefaces. Populated-state screen tests now exercise Identity, Applications, Security
   and Settings; Overview's independent background reads also run concurrently instead of
   serializing a profile check and a grants check.
+- **Security fetched device records without displaying them.** The `/api/me/devices` card is now
+  part of the screen, including its current, trusted/revoked, and last-seen details. It keeps the
+  distinction between an unavailable list and a confirmed empty list.
 - **A normal provider cancellation could show "Something went wrong" after returning to the app.**
   The SDK reports a callback failure through both `handleRedirect()` and its waiting `login()`
   call. The app now gives the callback one owner, maps safe OAuth/network codes to actionable

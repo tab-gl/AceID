@@ -38,7 +38,7 @@ Every endpoint below is taken from a first-party client (CLI or AIDC), with base
 | `GET /api/me/logs` | `docs/backend-integration.md`, `identity.ace-base.cc/llms.txt` | the account activity log; native clients use keyset cursor paging (`limit` + `page` + `cursor`, the cursor returned verbatim), the public product page describes offset filters, and the native contract governs. Sensitive metadata is stripped server-side and the response schema is undocumented |
 | `POST <revocation_endpoint>` | `revocation_endpoint` in OIDC discovery (RFC 7009) | best-effort refresh-token revocation at sign-out; skipped when discovery does not advertise it |
 
-Deliberately **not** implemented, because no public contract exists for them: passkeys, TOTP enrolment, device/session management, connected-app grants, activity history, profile editing, freeze/delete. The app links to the identity service for those instead of inventing endpoints or faking state. This is recorded in `docs/backend-integration.md` and enforced by the absence of code.
+Read surfaces are separate from account-management actions. The app reads account claims, connected-app grants, device records (`/api/me/devices`), and activity; it deliberately offers no passkey/TOTP management, device or session revocation, grant revocation (the documented destructive call requires a recently authenticated token), activity mutation, profile editing, freeze, or delete. Where the service owns those actions, the app links to its browser experience rather than inventing controls. The contract and step-up requirements are recorded in `docs/backend-integration.md`.
 
 ## 3. Android architecture
 

@@ -24,11 +24,10 @@ import tab.aid.core.SessionStatus
  * Security state.
  *
  * What this screen may and may not claim is dictated by the backend contract:
- * the public API exposes the account (`/me`) and service health, but no
- * passkey, authenticator, device or session-list endpoints. So the screen shows
- * verifiable signals only — session state, token freshness, issuer configuration
- * and service health — and links to the identity service for factor management
- * instead of inventing switches that would do nothing.
+ * the public API exposes the account (`/me`), its device records (`/me/devices`),
+ * and service health, but no factor-management endpoints. The screen shows those
+ * verifiable values and links to the identity service for passkey, authenticator,
+ * and recovery management instead of inventing switches that would do nothing.
  */
 class SecurityViewModel(
     private val sessions: SessionRepository,
