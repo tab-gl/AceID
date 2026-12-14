@@ -138,7 +138,7 @@ class AppScreensUiTest {
         assertReachable("DEVICES")
         assertReachable("Pixel 9")
         assertReachable("THIS DEVICE")
-        assertReachable("TRUSTED", substring = true)
+        assertReachable("Trusted", substring = true)
         assertReachable("Access revoked", substring = true)
         assertReachable("Unnamed device")
         assertReachable("Recheck now")
