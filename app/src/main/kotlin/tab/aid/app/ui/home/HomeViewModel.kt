@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import tab.aid.core.Account
 import tab.aid.core.AccountRepository
 import tab.aid.app.ui.failureState
+import tab.aid.app.ui.runCatchingCancellable
 import tab.aid.core.ConnectedApp
 import tab.aid.core.FailureKind
 import tab.aid.core.AceFailure
@@ -69,9 +70,9 @@ class HomeViewModel(
             // read: the current emission is taken explicitly. It used to be named
             // `account`, which also shadowed the `account` in UiState below.
             val session = sessions.sessionStatus.first()
-            val accountDeferred = async { runCatching { accounts.me() } }
-            val appsDeferred = async { runCatching { accounts.connectedApps() } }
-            val statusDeferred = async { runCatching { accounts.serviceStatus() } }
+            val accountDeferred = async { runCatchingCancellable { accounts.me() } }
+            val appsDeferred = async { runCatchingCancellable { accounts.connectedApps() } }
+            val statusDeferred = async { runCatchingCancellable { accounts.serviceStatus() } }
 
             val accountResult = accountDeferred.await()
             val appsResult = appsDeferred.await()
@@ -131,9 +132,9 @@ class HomeViewModel(
             _state.update { it.copy(refreshing = true) }
             // Concurrent, exactly like load(): three independent reads should cost one
             // round trip's latency, not three.
-            val accountDeferred = async { runCatching { accounts.me(fresh = true) } }
-            val appsDeferred = async { runCatching { accounts.connectedApps() } }
-            val statusDeferred = async { runCatching { accounts.serviceStatus() } }
+            val accountDeferred = async { runCatchingCancellable { accounts.me(fresh = true) } }
+            val appsDeferred = async { runCatchingCancellable { accounts.connectedApps() } }
+            val statusDeferred = async { runCatchingCancellable { accounts.serviceStatus() } }
             val accountResult = accountDeferred.await()
             val appsResult = appsDeferred.await()
             val statusResult = statusDeferred.await()
@@ -169,8 +170,12 @@ class HomeViewModel(
     fun refreshQuietly() {
         if (_state.value.loading || _state.value.refreshing) return
         viewModelScope.launch {
-            val account = runCatching { accounts.me() }
-            val apps = runCatching { accounts.connectedApps() }
+            // These reads are independent, so returning from the browser should cost one
+            // round trip's latency rather than serialising profile and grant checks.
+            val accountDeferred = async { runCatchingCancellable { accounts.me() } }
+            val appsDeferred = async { runCatchingCancellable { accounts.connectedApps() } }
+            val account = accountDeferred.await()
+            val apps = appsDeferred.await()
             _state.update { current ->
                 current.copy(
                     account = account.getOrNull() ?: current.account,
@@ -189,7 +194,7 @@ class HomeViewModel(
     fun retryApplications() {
         viewModelScope.launch {
             _state.update { it.copy(applicationsErrorKind = null, applicationsErrorDetail = null) }
-            runCatching { accounts.connectedApps() }
+            runCatchingCancellable { accounts.connectedApps() }
                 .onSuccess { apps -> _state.update { it.copy(applications = apps) } }
                 .onFailure { error ->
                     val (kind, detail) = failureState(error)

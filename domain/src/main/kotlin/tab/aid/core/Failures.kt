@@ -60,14 +60,24 @@ sealed class AceFailure(override val message: String) : Exception(message) {
         override val kind: FailureKind get() = FailureKind.RateLimited
     }
 
+    /** The person declined or cancelled the provider's authorization prompt. */
+    class SignInCancelled(message: String = "That sign-in wasn’t completed. Try again when you’re ready.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.SignInCancelled
+    }
+
     /** Client-side configuration problem the user can usually fix by signing in again. */
     class Configuration(message: String) : AceFailure(message) {
         override val kind: FailureKind get() = FailureKind.Configuration
     }
 
     /** Anything else, already sanitised by the mapper. */
-    class Unknown(message: String = "Something went wrong. Try again.") : AceFailure(message) {
+    class Unknown(message: String = DEFAULT_MESSAGE) : AceFailure(message) {
         override val kind: FailureKind get() = FailureKind.Unknown
+
+        companion object {
+            /** Placeholder copy; the app replaces this with the current locale's resource. */
+            const val DEFAULT_MESSAGE = "Something went wrong. Try again."
+        }
     }
 }
 
@@ -87,6 +97,7 @@ enum class FailureKind {
     NotFound,
     ServerError,
     RateLimited,
+    SignInCancelled,
     Configuration,
     Unknown,
 }

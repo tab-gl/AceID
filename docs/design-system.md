@@ -189,7 +189,7 @@ transform can never be forgotten.
 ### The icon pack
 
 Ace ID ships its **own** glyphs: filled, even-odd, 24×24, traced from the product's
-icon sheet (`public/js/ace-icons.js`). The 42 glyphs used by this app are the product's
+icon sheet (`public/js/ace-icons.js`). The 43 glyphs used by this app are the product's
 exact path data, imported from `main` and reproduced unmodified in
 `designsystem/src/main/res/drawable/ic_ace_*.xml`; the only change is that fill/stroke
 is bound to `?attr/currentColor` so a `VectorDrawable` can be tinted.
@@ -323,7 +323,7 @@ designsystem/src/main/kotlin/tab/aid/design/
   AceType.kt        FigtreeFamily, InstrumentSerifFamily, AceTypeScale, AceTypography
   AceShape.kt       AceSquareShape (the only shape in the system)
   AceDimens.kt      AceSpacing (measured values), LocalAceSpacing
-  AceSymbol.kt      AceSymbols (the product's 42 glyphs), AceIcon
+  AceSymbol.kt      AceSymbols (the product's 43 glyphs), AceIcon
   AceBrand.kt       AceMark, AceBrandLockup
   AceSurfaces.kt    AceCard, AceHardShadow, AcePageHeading, AceEyebrow, AceDivider,
                     AceStatusChip, AceSectionLabel, AceAvatar, AceKeyValue

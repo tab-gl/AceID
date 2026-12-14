@@ -1,5 +1,7 @@
 package tab.aid.core
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -183,6 +185,29 @@ class ClaimCacheTest {
 
         cache.replace(other)
 
+        assertEquals(other, cache.peek())
+    }
+
+    @Test
+    fun aCancelledOldFetchCannotClearTheAccountInstalledByReplace() = runTest {
+        val other = account.copy(subject = "subject-2", displayName = "Someone else")
+        val cache = ClaimCache(scope = backgroundScope)
+        val started = CompletableDeferred<Unit>()
+        val neverCompletes = CompletableDeferred<Account>()
+        val oldFetch = async {
+            runCatching {
+                cache.get(force = true) {
+                    started.complete(Unit)
+                    neverCompletes.await()
+                }
+            }
+        }
+        started.await()
+
+        cache.replace(other)
+
+        val outcome = oldFetch.await()
+        assertTrue(outcome.exceptionOrNull() is CancellationException)
         assertEquals(other, cache.peek())
     }
 }

@@ -38,6 +38,8 @@ class FakeSessionRepository(
     private val status = MutableStateFlow(initial)
     override val sessionStatus: StateFlow<SessionStatus> = status
 
+    var restoreGate: CompletableDeferred<Unit>? = null
+    var restoreCalls = 0
     var signInResult: () -> SessionStatus = { SessionStatus.SignedIn(TestAccounts.yash) }
     /**
      * When set, [signIn] suspends on it after recording its options — the browser handoff
@@ -48,6 +50,7 @@ class FakeSessionRepository(
     var redirectResult: () -> SessionStatus = { SessionStatus.SignedIn(TestAccounts.yash) }
     var redirectError: Throwable? = null
     var refreshProfileResult: () -> Account = { TestAccounts.yash }
+    var refreshProfileGate: CompletableDeferred<Unit>? = null
     var refreshProfileError: Throwable? = null
     var signOutCalls = 0
     var refreshProfileCalls = 0
@@ -56,6 +59,8 @@ class FakeSessionRepository(
     var lastRedirectUri: String? = null
 
     override suspend fun restore(): SessionStatus {
+        restoreCalls += 1
+        restoreGate?.await()
         val result = restoreResult?.invoke() ?: status.value
         status.value = result
         return result
@@ -78,6 +83,7 @@ class FakeSessionRepository(
 
     override suspend fun refreshProfile(): Account {
         refreshProfileCalls += 1
+        refreshProfileGate?.await()
         refreshProfileError?.let { throw it }
         val account = refreshProfileResult()
         status.value = SessionStatus.SignedIn(account)
@@ -117,8 +123,11 @@ class FakeAccountRepository : AccountRepository {
      * resume the awaiter and hangs the build instead of failing it.
      */
     var activityGate: CompletableDeferred<Unit>? = null
+    var meGate: CompletableDeferred<Unit>? = null
+    var applicationsGate: CompletableDeferred<Unit>? = null
     var devicesCalls = 0
     var meCalls = 0
+    var applicationsCalls = 0
     /** How many of the [meCalls] arrived with `fresh = true`. */
     var meFreshCalls = 0
     /** `(limit, page, cursor)` for every activity call, in order. */
@@ -127,10 +136,15 @@ class FakeAccountRepository : AccountRepository {
     override suspend fun me(fresh: Boolean): Account {
         meCalls += 1
         if (fresh) meFreshCalls += 1
+        meGate?.await()
         return meResult()
     }
 
-    override suspend fun connectedApps(): List<ConnectedApp> = applicationsResult()
+    override suspend fun connectedApps(): List<ConnectedApp> {
+        applicationsCalls += 1
+        applicationsGate?.await()
+        return applicationsResult()
+    }
 
     override suspend fun devices(): List<AccountDevice> {
         devicesCalls += 1

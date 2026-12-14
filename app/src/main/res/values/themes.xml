@@ -14,6 +14,7 @@
     -->
     <style name="Theme.AceId" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ace_bg</item>
+        <item name="currentColor">@color/ace_fg</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>

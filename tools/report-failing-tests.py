@@ -5,20 +5,30 @@ Gradle's console output for a failed test is one line — `AssertionError at
 File.kt:263` — and that line number is the declaration of the test function
 (`fun foo() = runTest {`), not the assertion that failed. The actual message
 lives in the JUnit XML, which by default is only visible inside the uploaded
-artifact zip. Neither is readable from a CI log, so a red run cannot be
-diagnosed without downloading a zip.
-
-This prints the XML that matters. It never fails the build: it is a reporter for
-an already-failing run.
+artifact zip. The reporter prints the useful details and emits GitHub check
+annotations on Actions runs, so a red run can be diagnosed without opening the
+artifact. It never fails the build: it reports an already-failing run.
 """
 
 from __future__ import annotations
 
 import glob
+import os
 import sys
 import xml.etree.ElementTree as ET
 
 BODY_LINES = 15
+
+
+def github_escape(value: str) -> str:
+    """Escape a workflow-command property/data value for an Actions annotation."""
+    return (
+        value.replace("%", "%25")
+        .replace("\r", "%0D")
+        .replace("\n", "%0A")
+        .replace(":", "%3A")
+        .replace(",", "%2C")
+    )
 
 
 def main() -> int:
@@ -54,6 +64,10 @@ def main() -> int:
                         print(f"    {line.strip()}")
                     if len(body) > BODY_LINES:
                         print(f"    … {len(body) - BODY_LINES} more line(s)")
+                if os.environ.get("GITHUB_ACTIONS") == "true":
+                    title = f"JUnit failure: {case.get('classname')} > {case.get('name')}"
+                    detail = message or "\n".join(body[:BODY_LINES]) or "No failure message was recorded."
+                    print(f"::error title={github_escape(title)}::{github_escape(detail[:2_000])}")
     print(f"\n{total} failing test(s) reported")
     if require_no_skips:
         if skipped:

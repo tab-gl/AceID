@@ -49,10 +49,10 @@ import tab.aid.design.AceTypeScale
 /**
  * Security.
  *
- * Two honest columns: what this session can prove (a live, verified OIDC session
- * against a healthy issuer) and what must be managed on the identity service
- * (passkeys, authenticator, devices, recovery). Nothing here pretends to toggle
- * a server-side factor, because the public API exposes no endpoint for it.
+ * Two honest groups: what this client can read (the verified OIDC session, account device
+ * records, and service health) and what must be managed on the identity service (passkeys,
+ * authenticators, recovery). The public API has no factor-management endpoints, so this
+ * screen links to the service rather than pretending to offer local toggles.
  */
 @Composable
 fun SecurityScreen(
@@ -88,6 +88,8 @@ fun SecurityScreen(
             Spacer(Modifier.height(AceTheme.spacing.card))
             // A recheck updates in place; only a first load is allowed to blank the card.
             SignalsCard(state, onRefresh, onReauthenticate, reauthenticating)
+            Spacer(Modifier.height(AceTheme.spacing.card))
+            DevicesCard(state, lastSeenAgeMinutes)
             Spacer(Modifier.height(AceTheme.spacing.card))
             ManageCard(onOpenIdentityWeb)
             if (state.errorKind != null) {

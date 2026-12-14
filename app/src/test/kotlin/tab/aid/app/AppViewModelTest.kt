@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
@@ -99,6 +100,148 @@ class AppViewModelTest {
         assertEquals("yash@example.test", sessions.signInOptions?.loginHint)
         assertTrue(viewModel.state.value.status is SessionStatus.SignedIn)
         assertFalse(viewModel.state.value.signingIn)
+    }
+
+    @Test
+    fun foregroundReturnDoesNotCancelWhileTheSdkIsStillStarting() = runTest(dispatcher) {
+        // The SDK discovers the issuer before it writes its encrypted transaction. A quick
+        // foreground callback can therefore observe no transaction even though login() is
+        // actively starting; that must not be treated as an abandoned handoff.
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut, pendingAuthorization = false)
+        var now = 10_000L
+        val viewModel = AppViewModel(sessions, clock = { now })
+        advanceUntilIdle()
+
+        sessions.signInGate = CompletableDeferred()
+        viewModel.signIn()
+        advanceUntilIdle()
+        now += 1
+        viewModel.onReturnedToForeground()
+
+        assertTrue(viewModel.state.value.signingIn)
+        assertEquals(0, sessions.cancelSignInCalls)
+    }
+
+    @Test
+    fun aCallbackFailureIsNotOverwrittenByTheSuspendedLoginFailure() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut).apply {
+            signInGate = CompletableDeferred()
+            signInError = AceFailure.Unknown("Duplicate SDK callback failure")
+            redirectError = AceFailure.SessionExpired()
+        }
+        val viewModel = AppViewModel(sessions)
+        advanceUntilIdle()
+
+        viewModel.signIn()
+        advanceUntilIdle()
+        viewModel.handleRedirect("tab.aid.app:/oauth/callback?error=access_denied")
+        advanceUntilIdle()
+        sessions.signInGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(AppViewModel.AppEvent.RedirectRejected), replayed(viewModel))
+        assertFalse(viewModel.state.value.signingIn)
+    }
+
+    @Test
+    fun aMismatchedCallbackDoesNotCancelAnAuthorizationStillInProgress() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(
+            initial = SessionStatus.SignedOut,
+            pendingAuthorization = true,
+        ).apply {
+            signInGate = CompletableDeferred()
+            redirectError = AceFailure.Unknown("Authorization state does not match")
+        }
+        val viewModel = AppViewModel(sessions)
+        advanceUntilIdle()
+
+        viewModel.signIn()
+        advanceUntilIdle()
+        viewModel.handleRedirect("tab.aid.app:/oauth/callback?code=forged&state=forged")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.signingIn)
+        assertEquals(listOf(AppViewModel.AppEvent.RedirectRejected), replayed(viewModel))
+        assertEquals(0, sessions.cancelSignInCalls)
+    }
+
+    @Test
+    fun aColdStartCallbackCannotBeOverwrittenBySessionRestore() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(
+            initial = SessionStatus.SignedOut,
+            pendingAuthorization = true,
+        )
+        val viewModel = AppViewModel(sessions)
+
+        // onCreate consumes the callback before the scheduled restore runs.
+        viewModel.handleRedirect("tab.aid.app:/oauth/callback?code=abc&state=xyz")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.launching)
+        assertTrue(viewModel.state.value.status is SessionStatus.SignedIn)
+        assertEquals(listOf(AppViewModel.AppEvent.Done.SignedIn), replayed(viewModel))
+    }
+
+    @Test
+    fun aRejectedColdStartCallbackDoesNotSuppressAnExistingSessionRestore() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedIn(TestAccounts.yash)).apply {
+            restoreGate = CompletableDeferred()
+            redirectError = AceFailure.Unknown("No pending authorization transaction")
+        }
+        val viewModel = AppViewModel(sessions)
+        runCurrent()
+        assertEquals(1, sessions.restoreCalls)
+
+        // The callback races the first restore and is rejected. A second restore must
+        // recover the valid session rather than letting an untrusted deep link sign it out.
+        viewModel.handleRedirect("tab.aid.app:/oauth/callback?code=orphan&state=orphan")
+        advanceUntilIdle()
+        assertEquals(2, sessions.restoreCalls)
+
+        sessions.restoreGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.launching)
+        assertTrue(viewModel.state.value.status is SessionStatus.SignedIn)
+        assertEquals("user-1", (viewModel.state.value.status as SessionStatus.SignedIn).account.subject)
+    }
+
+    @Test
+    fun aCallbackDuringLaunchNormalizationWinsOverTheOlderRestore() = runTest(dispatcher) {
+        val callbackAccount = TestAccounts.yash.copy(subject = "user-2", displayName = "Callback account")
+        val sessions = FakeSessionRepository(initial = SessionStatus.NeedsRefresh).apply {
+            refreshProfileGate = CompletableDeferred()
+            refreshProfileError = AceFailure.Offline()
+            redirectResult = { SessionStatus.SignedIn(callbackAccount) }
+        }
+        val viewModel = AppViewModel(sessions)
+
+        // Restore has completed, but normalise() is waiting for the old profile refresh.
+        runCurrent()
+        assertEquals(1, sessions.refreshProfileCalls)
+        viewModel.handleRedirect("tab.aid.app:/oauth/callback?code=abc&state=xyz")
+        advanceUntilIdle()
+        assertEquals(callbackAccount, (viewModel.state.value.status as SessionStatus.SignedIn).account)
+
+        // Let the older restore finish last. It must not replace the callback's account.
+        sessions.refreshProfileGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(callbackAccount, (viewModel.state.value.status as SessionStatus.SignedIn).account)
+    }
+
+    @Test
+    fun coroutineCancellationIsNotReportedAsASignInFailure() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository().apply {
+            signInError = kotlinx.coroutines.CancellationException("ViewModel cleared")
+        }
+        val viewModel = AppViewModel(sessions)
+        advanceUntilIdle()
+
+        viewModel.signIn()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.signingIn)
+        assertTrue(viewModel.messages.replayCache.isEmpty())
     }
 
     @Test
@@ -386,11 +529,16 @@ class AppViewModelTest {
     }
 
     @Test
-    fun returningFromAnAbandonedBrowserHandoffStopsWaiting() = runTest(dispatcher) {
-        // The user pressed the primary button, went to the Custom Tab, and came back with
-        // Back. Nothing else clears signingIn, so the button used to wait forever.
-        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
-        val viewModel = AppViewModel(sessions)
+    fun aHandoffWithoutAPersistedTransactionWaitsForTheGracePeriod() = runTest(dispatcher) {
+        // Discovery can still be running when the app briefly returns to the foreground.
+        // Absence of the encrypted transaction is not enough evidence that the person
+        // abandoned the browser; wait the full patience window before retiring the flow.
+        val sessions = FakeSessionRepository(
+            initial = SessionStatus.SignedOut,
+            pendingAuthorization = false,
+        )
+        var now = 0L
+        val viewModel = AppViewModel(sessions, clock = { now })
         advanceUntilIdle()
 
         sessions.signInGate = CompletableDeferred()
@@ -398,7 +546,11 @@ class AppViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.signingIn)
 
-        sessions.pendingAuthorization = false
+        viewModel.onReturnedToForeground()
+        assertTrue(viewModel.state.value.signingIn)
+        assertEquals(0, sessions.cancelSignInCalls)
+
+        now = AppViewModel.SIGN_IN_PATIENCE_MILLIS + 1
         viewModel.onReturnedToForeground()
 
         assertFalse(viewModel.state.value.signingIn)

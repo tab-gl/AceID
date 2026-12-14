@@ -1,5 +1,6 @@
 package tab.aid.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -34,6 +35,7 @@ import tab.aid.data.api.DeviceDto
 import tab.aid.data.api.DevicesResponse
 import tab.aid.data.api.MeResponse
 import tab.aid.data.api.ApiFactory
+import tab.aid.data.api.ResponseBodyTooLargeException
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -150,9 +152,9 @@ class AceAccountRepository(
     override suspend fun serviceStatus(): ServiceStatus = withContext(Dispatchers.IO) {
         // Three independent probes, run together: sequential probes made the dashboard's
         // health card take three timeouts to say "unreachable" instead of one.
-        val liveDeferred = async { runCatching { api.live().isSuccessful }.getOrNull() }
-        val readyDeferred = async { runCatching { api.ready().isSuccessful }.getOrNull() }
-        val applicationDeferred = async { runCatching { api.health() } }
+        val liveDeferred = async { probe { api.live().isSuccessful }.getOrNull() }
+        val readyDeferred = async { probe { api.ready().isSuccessful }.getOrNull() }
+        val applicationDeferred = async { probe { api.health() } }
         val live = liveDeferred.await()
         val ready = readyDeferred.await()
         val application = applicationDeferred.await()
@@ -169,6 +171,15 @@ class AceAccountRepository(
             ready = ready,
             checkedAtEpochMillis = now(),
         )
+    }
+
+    /** Keeps expected probe failures as values without turning coroutine cancellation into data. */
+    private suspend fun <T> probe(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (error: Throwable) {
+        Result.failure(error)
     }
 
     /**
@@ -189,12 +200,27 @@ class AceAccountRepository(
         // the inclusive bound below is obviously right.
         val maxAttempts = retryDelaysMillis.size + 1
         for (attempt in 0 until maxAttempts) {
-            val token = tokenProvider()
+            // The SDK may need to refresh a token here. Map that separate boundary before
+            // making an account request so an SDK/OAuth exception cannot escape raw into
+            // screens, and do not retry a one-time refresh-token exchange in this layer.
+            val token = try {
+                tokenProvider()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                throw SdkFailureMapper.map(error)
+            }
             val response = try {
                 call(token)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (error: Throwable) {
                 val mapped = mapTransport(error)
-                if (!isTransient(mapped) || attempt == maxAttempts - 1) throw mapped
+                // This is a deterministic response-contract violation, not a transient
+                // transport failure: retrying the same oversized payload repeats the
+                // memory risk without changing the outcome.
+                val retryable = error !is ResponseBodyTooLargeException && isTransient(mapped)
+                if (!retryable || attempt == maxAttempts - 1) throw mapped
                 lastFailure = mapped
                 delay(retryDelaysMillis[attempt])
                 continue
@@ -223,6 +249,7 @@ class AceAccountRepository(
 
     private fun mapTransport(error: Throwable): AceFailure = when (error) {
         is AceFailure -> error
+        is ResponseBodyTooLargeException -> AceFailure.ServerError("Ace ID returned a response this app couldn't read.")
         is SocketTimeoutException -> AceFailure.Timeout()
         is UnknownHostException, is ConnectException -> AceFailure.Offline()
         is SerializationException -> AceFailure.ServerError("Ace ID returned a response this app couldn't read.")

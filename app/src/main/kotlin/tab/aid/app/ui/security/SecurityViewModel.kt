@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import tab.aid.app.ui.failureState
+import tab.aid.app.ui.runCatchingCancellable
 import tab.aid.core.AccountDevice
 import tab.aid.core.FailureKind
 import tab.aid.core.AccountRepository
@@ -23,11 +24,10 @@ import tab.aid.core.SessionStatus
  * Security state.
  *
  * What this screen may and may not claim is dictated by the backend contract:
- * the public API exposes the account (`/me`) and service health, but no
- * passkey, authenticator, device or session-list endpoints. So the screen shows
- * verifiable signals only — session state, token freshness, issuer configuration
- * and service health — and links to the identity service for factor management
- * instead of inventing switches that would do nothing.
+ * the public API exposes the account (`/me`), its device records (`/me/devices`),
+ * and service health, but no factor-management endpoints. The screen shows those
+ * verifiable values and links to the identity service for passkey, authenticator,
+ * and recovery management instead of inventing switches that would do nothing.
  */
 class SecurityViewModel(
     private val sessions: SessionRepository,
@@ -68,9 +68,9 @@ class SecurityViewModel(
             val status = sessions.sessionStatus.first()
             // The two reads are independent; running them together halves the time the
             // screen spends in its loading state on a cold network.
-            val meDeferred = async { runCatching { accounts.me() } }
-            val healthDeferred = async { runCatching { accounts.serviceStatus() } }
-            val devicesDeferred = async { runCatching { accounts.devices() } }
+            val meDeferred = async { runCatchingCancellable { accounts.me() } }
+            val healthDeferred = async { runCatchingCancellable { accounts.serviceStatus() } }
+            val devicesDeferred = async { runCatchingCancellable { accounts.devices() } }
             val me = meDeferred.await()
             val health = healthDeferred.await()
             val devices = devicesDeferred.await()
@@ -100,9 +100,9 @@ class SecurityViewModel(
             _state.update { it.copy(refreshing = true, errorKind = null, errorDetail = null) }
             // sessionStatus is a cold Flow: first() reads the current emission.
             val status = sessions.sessionStatus.first()
-            val meDeferred = async { runCatching { accounts.me(fresh = true) } }
-            val healthDeferred = async { runCatching { accounts.serviceStatus() } }
-            val devicesDeferred = async { runCatching { accounts.devices() } }
+            val meDeferred = async { runCatchingCancellable { accounts.me(fresh = true) } }
+            val healthDeferred = async { runCatchingCancellable { accounts.serviceStatus() } }
+            val devicesDeferred = async { runCatchingCancellable { accounts.devices() } }
             val me = meDeferred.await()
             val health = healthDeferred.await()
             val devices = devicesDeferred.await()
