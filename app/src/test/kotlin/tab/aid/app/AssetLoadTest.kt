@@ -14,12 +14,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import tab.aid.design.AceSymbols
 import tab.aid.design.R as DesignR
 
-/** Runtime inflation checks for packaged brand assets, not just file-presence checks. */
+/**
+ * Runtime inflation checks for packaged brand assets, not just file-presence checks.
+ *
+ * Robolectric's legacy vector drawable shadow does not render paths. Native graphics is required
+ * here so these pixel assertions exercise the same vector rendering path Android uses.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AssetLoadTest {
 
     private fun themedContext(): Context = ContextThemeWrapper(
