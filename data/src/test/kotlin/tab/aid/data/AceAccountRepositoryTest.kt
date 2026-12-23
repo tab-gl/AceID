@@ -1,5 +1,6 @@
 package tab.aid.data
 
+import java.io.Closeable
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -311,16 +312,19 @@ class AceAccountRepositoryTest {
         // A device that is offline stays offline for the next two attempts, so retrying
         // would only delay the honest "You're offline" by a few seconds. The server is
         // stopped mid-test to produce a real connection failure.
-        val repository = AceAccountRepository(
-            api = ApiFactory.create(server.url("/").toString(), ApiFactory.okHttpClient(false)),
-            tokenProvider = { "access-token" },
-            retryDelaysMillis = listOf(1L, 1L),
-        )
-        server.close()
+        // A closed MockWebServer is not a dropped connection on every runner: its port can
+        // still accept and then never answer, which the client reports as a timeout.
+        DroppingListener().use { drop ->
+            val repository = AceAccountRepository(
+                api = ApiFactory.create(drop.url, ApiFactory.okHttpClient(false)),
+                tokenProvider = { "access-token" },
+                retryDelaysMillis = listOf(1L, 1L),
+            )
 
-        val failure = runCatching { repository.me() }.exceptionOrNull()
+            val failure = runCatching { repository.me() }.exceptionOrNull()
 
-        assertTrue("was $failure", failure is AceFailure.Offline)
+            assertTrue("was $failure", failure is AceFailure.Offline)
+        }
     }
 
     @Test
@@ -644,25 +648,9 @@ class AceAccountRepositoryTest {
      */
     @Test
     fun connectionFailureIsAttemptedOnceNotAmplified() = runTest {
-        // A plain loopback listener that accepts each connection and closes it at once: a
-        // deterministic dropped connection on every runner. (A closed port is not: some runners
-        // report it as a timeout, which is a different outcome.) Counting accepts counts the
-        // attempts that reached the wire.
-        val accepts = AtomicInteger(0)
-        ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { listener ->
-            thread(isDaemon = true) {
-                while (true) {
-                    val socket = try {
-                        listener.accept()
-                    } catch (closed: IOException) {
-                        return@thread
-                    }
-                    accepts.incrementAndGet()
-                    socket.close()
-                }
-            }
+        DroppingListener().use { drop ->
             val repository = AceAccountRepository(
-                api = ApiFactory.create("http://127.0.0.1:${listener.localPort}/", ApiFactory.okHttpClient(false)),
+                api = ApiFactory.create(drop.url, ApiFactory.okHttpClient(false)),
                 tokenProvider = { "access-token" },
                 retryDelaysMillis = listOf(1L, 1L),
             )
@@ -670,7 +658,7 @@ class AceAccountRepositoryTest {
             val failure = runCatching { repository.me() }.exceptionOrNull()
             assertTrue("was $failure", failure is AceFailure.Offline)
             // One attempt on the wire: OkHttp's own retry is off and the app does not retry Offline.
-            assertEquals(1, accepts.get())
+            assertEquals(1, drop.accepts.get())
         }
     }
 
@@ -723,5 +711,33 @@ class AceAccountRepositoryTest {
                 responses[request.target.substringBefore('?')]
                     ?: MockResponse.Builder().code(404).build()
         }
+    }
+}
+
+/**
+ * A loopback port that accepts every connection and closes it at once: a deterministic dropped
+ * connection. [accepts] counts the attempts that reached the wire.
+ */
+private class DroppingListener : Closeable {
+    val accepts = AtomicInteger(0)
+    private val listener = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+    val url: String get() = "http://127.0.0.1:${listener.localPort}/"
+
+    init {
+        thread(isDaemon = true) {
+            while (true) {
+                val socket = try {
+                    listener.accept()
+                } catch (closed: IOException) {
+                    return@thread
+                }
+                accepts.incrementAndGet()
+                socket.close()
+            }
+        }
+    }
+
+    override fun close() {
+        listener.close()
     }
 }
