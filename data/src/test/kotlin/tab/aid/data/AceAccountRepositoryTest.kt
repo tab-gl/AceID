@@ -5,6 +5,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -644,15 +645,20 @@ class AceAccountRepositoryTest {
             tokenProvider = { "access-token" },
             retryDelaysMillis = listOf(1L, 1L),
         )
-        server.close()
+        // The connection is dropped after the request is read. This is a deterministic network
+        // drop on every runner; a closed port is not, since some runners report it as a timeout.
+        server.enqueue(MockResponse.Builder().socketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST).build())
 
         val failure = runCatching { repository.me() }.exceptionOrNull()
         assertTrue("was $failure", failure is AceFailure.Offline)
+        // One attempt on the wire: OkHttp's own retry is off and the app does not retry Offline.
+        assertEquals(1, server.requestCount)
     }
 
     /**
-     * AND-04 — the committed contract fixtures (captured from the service) must parse to
-     * non-empty, named domain objects. This is the guard against the fixtures drifting from
+     * AND-04 — the committed contract fixtures must parse to non-empty, named domain objects.
+     * They are NOT yet captured from the service (see tools/capture-contract.sh), so this proves
+     * the parser agrees with the fixtures, not that the fixtures agree with the service. This is the guard against the fixtures drifting from
      * the server: if a key changes upstream, this fails instead of the app reading blanks.
      */
     @Test
