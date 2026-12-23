@@ -40,6 +40,13 @@ class ActivityViewModel(
         val offline: Boolean = false,
         val sessionEnded: Boolean = false,
         val refreshing: Boolean = false,
+        /** The service's total row count, when it reports one (AND-09: "x of y"). */
+        val total: Int? = null,
+        /**
+         * The service refused a page past its depth cap. Older rows exist but only on the
+         * web, so this is informational, not an error to retry.
+         */
+        val depthLimited: Boolean = false,
     ) {
         /** Same rule as Applications: only an answer from the service can be empty. */
         val isEmpty: Boolean get() = !loading && !offline && errorKind == null && entries.isEmpty()
@@ -49,7 +56,7 @@ class ActivityViewModel(
          * footer spinner that spins forever.
          */
         val hasMore: Boolean
-            get() = nextCursor != null && nextPage < AccountRepository.MAX_ACTIVITY_PAGE_DEPTH
+            get() = nextCursor != null && nextPage < AccountRepository.MAX_ACTIVITY_PAGE_DEPTH && !depthLimited
     }
 
     private val _state = MutableStateFlow(UiState())
@@ -70,6 +77,8 @@ class ActivityViewModel(
                             entries = page.entries,
                             nextCursor = page.nextCursor,
                             nextPage = 1,
+                            total = page.total,
+                            depthLimited = false,
                             errorKind = null,
                             errorDetail = null,
                             offline = false,
@@ -109,13 +118,23 @@ class ActivityViewModel(
                             // app ask for page 1 forever: two pages looked right, and the
                             // third was a duplicate request the tests never made.
                             nextPage = requestedPage + 1,
+                            total = page.total,
                             errorKind = null,
                             errorDetail = null,
                             offline = false,
                         )
                     }
                 }
-                .onFailure { error -> _state.update { it.copy(loadingMore = false).afterFailure(error) } }
+                .onFailure { error ->
+                    _state.update {
+                        if (error is AceFailure.ActivityPageLimit) {
+                            // Not a failure to retry: stop asking and say where the rest is.
+                            it.copy(loadingMore = false, nextCursor = null, depthLimited = true)
+                        } else {
+                            it.copy(loadingMore = false).afterFailure(error)
+                        }
+                    }
+                }
         }
     }
 
@@ -133,6 +152,8 @@ class ActivityViewModel(
                             entries = page.entries,
                             nextCursor = page.nextCursor,
                             nextPage = 1,
+                            total = page.total,
+                            depthLimited = false,
                             errorKind = null,
                             errorDetail = null,
                             offline = false,

@@ -220,6 +220,11 @@
     <string name="failure_server_error">Ace ID को इस समय परेशानी हो रही है। थोड़ी देर में फिर कोशिश करें।</string>
     <string name="failure_rate_limited">बहुत ज़्यादा अनुरोध। थोड़ी देर रुककर फिर कोशिश करें।</string>
     <string name="failure_unknown">कुछ गड़बड़ हो गई। फिर कोशिश करें।</string>
+    <string name="failure_secure_connection">Ace ID से सुरक्षित कनेक्शन नहीं जुड़ पा रहा। कोई और नेटवर्क आज़माएँ या अपनी कनेक्शन सेटिंग जाँचें।</string>
+    <string name="failure_response_rejected">Ace ID ने एक ऐसा जवाब भेजा जिसे यह ऐप पढ़ नहीं सका। फिर कोशिश करें, और अगर ऐसा बार-बार हो तो साइन आउट करके फिर साइन इन करें।</string>
+    <string name="failure_activity_cursor_invalid">गतिविधि सूची बदल गई है। फिर से लोड करने के लिए नीचे खींचें।</string>
+    <string name="failure_activity_page_limit">पुरानी गतिविधि आपके Ace ID खाते पर वेब पर उपलब्ध है।</string>
+    <string name="activity_count_of">%2$d में से %1$d गतिविधियाँ</string>
     <string name="event_signed_in">Ace ID में साइन इन हो गया।</string>
     <string name="event_signed_in_again">Ace ID से फिर साइन इन हो गया।</string>
     <string name="event_signed_out">Ace ID से साइन आउट हो गया।</string>

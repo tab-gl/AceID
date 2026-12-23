@@ -220,6 +220,11 @@
     <string name="failure_server_error">Ace ID está teniendo problemas ahora mismo. Inténtalo de nuevo en un momento.</string>
     <string name="failure_rate_limited">Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.</string>
     <string name="failure_unknown">Algo salió mal. Inténtalo de nuevo.</string>
+    <string name="failure_secure_connection">No podemos establecer una conexión segura con Ace ID. Prueba con otra red o revisa la configuración de tu conexión.</string>
+    <string name="failure_response_rejected">Ace ID envió una respuesta que esta app no pudo leer. Inténtalo de nuevo y, si sigue pasando, cierra sesión y vuelve a entrar.</string>
+    <string name="failure_activity_cursor_invalid">La lista de actividad ha cambiado. Desliza hacia abajo para volver a cargarla.</string>
+    <string name="failure_activity_page_limit">La actividad anterior está disponible en tu cuenta de Ace ID en la web.</string>
+    <string name="activity_count_of">%1$d de %2$d eventos</string>
     <string name="event_signed_in">Sesión iniciada en Ace ID.</string>
     <string name="event_signed_in_again">Sesión iniciada de nuevo con Ace ID.</string>
     <string name="event_signed_out">Has cerrado la sesión de Ace ID.</string>

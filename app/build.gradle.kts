@@ -22,7 +22,13 @@ val aceIdProperties = Properties().apply {
 
 fun aceIdProperty(name: String, default: String = ""): String =
     (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
-        ?: aceIdProperties.getProperty(name, default).orEmpty()
+        // A property that is present but blank (e.g. `aceid.issuer=`) must be treated as
+        // absent, not as the empty string: getProperty(name, default) returns the blank
+        // value and would otherwise hand an empty issuer to Retrofit, which then throws a
+        // cryptic IllegalArgumentException at first API use. Treat blank as absent so the
+        // default (or BuildConfig) applies and the app routes to configuration, not a crash.
+        ?: aceIdProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: default
 
 val aceIdIssuer = aceIdProperty("aceid.issuer", "https://identity.ace-base.cc")
 val aceIdClientId = aceIdProperty("aceid.clientId", "")
@@ -213,4 +219,28 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
+}
+
+// Robolectric resolves its Android runtime (android-all-instrumented) at test time, outside
+// Gradle's repositories and cache. Pinning it as a test-only dependency makes Gradle fetch and
+// cache it, and points Robolectric at that copy, so a test run does not depend on a separate
+// download. The coordinate is the one Robolectric 4.16 requests for this suite (SDK 34).
+val robolectricRuntime by configurations.creating {
+    isTransitive = false
+}
+
+dependencies {
+    robolectricRuntime("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+}
+
+val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
+
+val resolveRobolectricRuntime by tasks.registering(Copy::class) {
+    from(robolectricRuntime)
+    into(robolectricRuntimeDir)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(resolveRobolectricRuntime)
+    systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
 }

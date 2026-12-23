@@ -1,0 +1,25 @@
+{
+  "devices": [
+    {
+      "device_id": "dev-aa",
+      "session_name": "Yash's Pixel 9",
+      "ip_address": "198.51.100.7",
+      "user_agent": "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36",
+      "created_at": "2026-01-01T00:00:00Z",
+      "last_seen_at": "2026-12-07T09:00:00Z",
+      "current": true,
+      "trusted": true,
+      "trusted_label": "This phone",
+      "trustable": true
+    },
+    {
+      "device_id": "dev-bb",
+      "session_name": "Work MacBook",
+      "created_at": "2025-11-01T00:00:00Z",
+      "last_seen_at": "2026-11-20T12:00:00Z",
+      "current": false,
+      "trusted": false,
+      "trustable": false
+    }
+  ]
+}

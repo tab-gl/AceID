@@ -8,6 +8,8 @@ on:
   schedule:
     # Weekly live-issuer check (Mondays, 04:00 UTC).
     - cron: "0 4 * * 1"
+    # Nightly contract capture vs the committed fixtures (AND-04).
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,8 @@ concurrency:
 jobs:
   build:
     name: Build, test and lint
+    # Not on the nightly cron: that slot runs only the contract capture (AND-04).
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -52,7 +56,27 @@ jobs:
         run: python3 tools/write-translations.py --check
 
       - name: Unit tests (domain, data, design system, app)
-        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
+        # Gradle's output is kept so that a failure with no test report (a compile error, or a
+        # dependency that cannot be fetched) is still visible: the step below surfaces it.
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest --stacktrace 2>&1 | tee gradle-unit.log
+
+      - name: Surface Gradle errors when the unit-test step failed
+        if: failure()
+        run: |
+          if [ -f gradle-unit.log ]; then
+            grep -E '^e: |What went wrong|Could not |Failed to |FAILURE:' gradle-unit.log | head -40 | while IFS= read -r line; do
+              printf '::error title=Gradle::%s\n' "$(printf '%s' "$line" | sed 's/%/%25/g')"
+            done
+          fi
+
+      - name: Robolectric runtime is pinned (AND-12 test-runtime pin)
+        if: always()
+        run: |
+          for dir in app/build/robolectric-runtime designsystem/build/robolectric-runtime; do
+            echo "::notice title=Robolectric runtime::$dir: $(ls "$dir" 2>/dev/null | tr '\n' ' ')"
+          done
 
       - name: Compose and screen tests (Robolectric, JVM)
         # Explicit patterns: the screen tests are named for the surface they cover
@@ -77,6 +101,30 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon assembleDebug --stacktrace
 
+      - name: Report merged-manifest permissions (AND-12)
+        # Evidence, not policy: lists what the merged debug manifest actually requests, so a
+        # library-contributed permission (e.g. USE_FINGERPRINT from androidx.biometric) is
+        # visible in the run rather than assumed absent from the source manifest.
+        run: |
+          MANIFEST=$(find app/build/intermediates -path '*debug*' -name AndroidManifest.xml | grep -i merged | head -1)
+          if [ -z "$MANIFEST" ]; then
+            echo "::warning title=Merged manifest not found::could not locate the merged debug manifest"
+            exit 0
+          fi
+          {
+            echo "### Merged manifest permissions (debug)"
+            echo ""
+            grep -o 'uses-permission[^>]*' "$MANIFEST" | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # The same facts as an annotation, so they are visible without opening the run summary.
+          if grep -q 'android.permission.USE_FINGERPRINT' "$MANIFEST"; then
+            echo "::notice title=AND-12 merged manifest::USE_FINGERPRINT is present in the merged debug manifest"
+          else
+            echo "::notice title=AND-12 merged manifest::USE_FINGERPRINT is absent from the merged debug manifest"
+          fi
+          echo "::notice title=AND-12 merged manifest::$(grep -o 'android:allowBackup="[^"]*"\|android:hasFragileUserData="[^"]*"' "$MANIFEST" | tr '\n' ' ')"
+          # The element itself, so a maxSdkVersion (or its absence) is visible.
+          echo "::notice title=AND-12 USE_FINGERPRINT element::$(grep -o '<uses-permission[^>]*USE_FINGERPRINT[^>]*>' "$MANIFEST" | head -1 | tr -d '\n')"
       - name: Assemble unsigned release bundle
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
@@ -158,3 +206,44 @@ jobs:
       - name: Fail if any live check was skipped
         if: success()
         run: python3 tools/report-failing-tests.py --require-no-skips
+
+  contract-capture:
+    name: Contract capture vs live (nightly)
+    runs-on: ubuntu-latest
+    # Re-captures the four authenticated endpoints from staging and fails if the live
+    # contract has drifted from the committed fixtures (AND-04). Runs nightly and on manual
+    # dispatch. When ACE_ID_CONTRACT_TOKEN is not configured the job is NOT RED and NOT
+    # silently skipped: the capture steps are skipped and a visible "not configured"
+    # warning is written to the run annotations and the job summary.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check for a contract token
+        id: token
+        env:
+          TOKEN: ${{ secrets.ACE_ID_CONTRACT_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Contract capture not configured::ACE_ID_CONTRACT_TOKEN is not set, so the live contract was NOT checked. Add a staging session token as a repository secret to enable this job."
+            {
+              echo "### Contract capture: NOT CONFIGURED"
+              echo ""
+              echo "\`ACE_ID_CONTRACT_TOKEN\` is not set. The live contract was not captured or compared. This is a skip, not a pass."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Re-capture and diff against committed fixtures
+        if: steps.token.outputs.configured == 'true'
+        env:
+          ACE_ID_ISSUER: ${{ vars.ACE_ID_ISSUER || 'https://identity.ace-base.cc' }}
+          ACE_ID_CONTRACT_TOKEN: ${{ secrets.ACE_ID_CONTRACT_TOKEN }}
+        run: ./tools/capture-contract.sh --check

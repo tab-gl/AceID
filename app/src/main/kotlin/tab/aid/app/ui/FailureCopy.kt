@@ -47,6 +47,10 @@ fun failureMessage(kind: FailureKind?, detail: String? = null): String {
         FailureKind.ServerError -> stringResource(R.string.failure_server_error)
         FailureKind.RateLimited -> stringResource(R.string.failure_rate_limited)
         FailureKind.SignInCancelled -> stringResource(R.string.event_sign_in_abandoned)
+        FailureKind.SecureConnection -> stringResource(R.string.failure_secure_connection)
+        FailureKind.ResponseRejected -> stringResource(R.string.failure_response_rejected)
+        FailureKind.ActivityCursorInvalid -> stringResource(R.string.failure_activity_cursor_invalid)
+        FailureKind.ActivityPageLimit -> stringResource(R.string.failure_activity_page_limit)
         // Handled above; listed so the compiler asks for a decision if a kind is added.
         FailureKind.Configuration, FailureKind.Unknown -> detail.orEmpty()
     }
@@ -97,6 +101,10 @@ data class FailureCopy(
     val serverError: String,
     val rateLimited: String,
     val signInCancelled: String,
+    val secureConnection: String,
+    val responseRejected: String,
+    val activityCursorInvalid: String,
+    val activityPageLimit: String,
     val unknown: String,
 ) {
     /** The message for [kind], or null when the kind carries its own text. */
@@ -109,6 +117,10 @@ data class FailureCopy(
         FailureKind.ServerError -> serverError
         FailureKind.RateLimited -> rateLimited
         FailureKind.SignInCancelled -> signInCancelled
+        FailureKind.SecureConnection -> secureConnection
+        FailureKind.ResponseRejected -> responseRejected
+        FailureKind.ActivityCursorInvalid -> activityCursorInvalid
+        FailureKind.ActivityPageLimit -> activityPageLimit
         FailureKind.Unknown, FailureKind.Configuration -> null
     }
 
@@ -127,6 +139,10 @@ data class FailureCopy(
             serverError = stringResource(R.string.failure_server_error),
             rateLimited = stringResource(R.string.failure_rate_limited),
             signInCancelled = stringResource(R.string.event_sign_in_abandoned),
+            secureConnection = stringResource(R.string.failure_secure_connection),
+            responseRejected = stringResource(R.string.failure_response_rejected),
+            activityCursorInvalid = stringResource(R.string.failure_activity_cursor_invalid),
+            activityPageLimit = stringResource(R.string.failure_activity_page_limit),
             unknown = stringResource(R.string.failure_unknown),
         )
     }

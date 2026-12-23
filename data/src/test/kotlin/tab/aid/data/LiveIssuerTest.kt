@@ -1,6 +1,10 @@
 package tab.aid.data
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -32,12 +36,16 @@ class LiveIssuerTest {
         assumeTrue("Set ACE_ID_LIVE_TESTS=1 to run live issuer checks", enabled)
 
         val document = fetch("$issuer/.well-known/openid-configuration")
-        assertTrue("authorization_endpoint missing", document.contains("authorization_endpoint"))
-        assertTrue("token_endpoint missing", document.contains("token_endpoint"))
-        assertTrue("userinfo_endpoint missing", document.contains("userinfo_endpoint"))
-        assertTrue("jwks_uri missing", document.contains("jwks_uri"))
-        assertTrue("issuer mismatch", document.contains("\"issuer\""))
-        assertTrue("PKCE S256 not advertised", document.contains("S256"))
+        // Parse the document instead of grepping raw text: a substring match would pass even
+        // for an error page that happens to mention these words.
+        val discovery = DISCOVERY_JSON.decodeFromString(OidcDiscovery.serializer(), document)
+        assertTrue("authorization_endpoint missing", discovery.authorizationEndpoint.isNotBlank())
+        assertTrue("token_endpoint missing", discovery.tokenEndpoint.isNotBlank())
+        assertTrue("userinfo_endpoint missing", discovery.userinfoEndpoint.isNotBlank())
+        assertTrue("jwks_uri missing", discovery.jwksUri.isNotBlank())
+        // The discovered issuer must equal the configured one byte for byte.
+        assertEquals("issuer mismatch", issuer, discovery.issuer)
+        assertTrue("PKCE S256 not advertised", discovery.codeChallengeMethods.contains("S256"))
     }
 
     @Test
@@ -65,3 +73,17 @@ class LiveIssuerTest {
         return connection.inputStream.bufferedReader().use { it.readText() }.also { connection.disconnect() }
     }
 }
+
+/** Minimal OIDC discovery shape; only the fields this test asserts on. */
+@Serializable
+private data class OidcDiscovery(
+    @SerialName("issuer") val issuer: String = "",
+    @SerialName("authorization_endpoint") val authorizationEndpoint: String = "",
+    @SerialName("token_endpoint") val tokenEndpoint: String = "",
+    @SerialName("userinfo_endpoint") val userinfoEndpoint: String = "",
+    @SerialName("jwks_uri") val jwksUri: String = "",
+    @SerialName("code_challenge_methods_supported") val codeChallengeMethods: List<String> = emptyList(),
+)
+
+/** Shared tolerant parser (the production client uses the same lenient Json instance). */
+private val DISCOVERY_JSON: Json = ApiFactory.json

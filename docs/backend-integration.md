@@ -4,6 +4,12 @@ The Ace ID backend is authoritative. This document lists **every** network call
 the app makes, the contract it relies on, and the calls that were deliberately
 not implemented because no public contract exists.
 
+> **Verified against `aceyash-dev/ace-id` on 2026-12-23.** The wire shapes below for
+> `/api/me/logs` and `/api/me/devices` were corrected on that date to match the service
+> source (`src/server.js`, `src/trusted-devices.js`) — the previous text described the
+> doc the DTOs were written from, which had drifted from the server. The captured
+> fixtures in `data/src/test/resources/contract/` are the contract of record for tests.
+
 ## Authentication: OpenID Connect, Authorization Code + PKCE
 
 | Item | Value | Evidence |
@@ -103,8 +109,8 @@ not depend on it.
 | --- | --- | --- |
 | `GET /api/me` | Account object; `sub`, `name`, `preferred_username`/`username`, `email`, `email_verified`, `picture`, `zoneinfo`, `locale`. Unknown fields ignored. | Overview, Profile, Security |
 | `GET /api/me/connected-apps` | `{ "connectedApps": [...] }`, each entry `grantId`, `clientId`, `clientName`, `clientUri`, `scopes`, `expiresAt`. These are **grants**, not registrations: an entry can be revoked, and its id is per-grant. | Overview, Applications |
-| `GET /api/me/devices` | `{ "devices": [...] }`. The guide names the envelope but not the entry fields, so the model requires only an identifier and carries a label, platform and timestamps when the server sends them. Nothing about a device is inferred. | Security |
-| `GET /api/me/logs` | Activity log, newest first, **keyset cursor** pagination with both a page number and a cursor. Query `limit` (default 25, maximum 100), `page` (default 0, depth capped at 500) and `cursor`, which is opaque and returned verbatim as `nextCursor`. Both `page` and `cursor` are sent: the cursor says where to resume, the page number says how deep into the sequence that resume is, and the depth cap counts pages. **Response schema is not published**, so every field is read as optional and several names are accepted per concept (`created_at`/`occurred_at`/`timestamp`, `action`/`event`/`type`, `detail`/`description`). The server strips sensitive metadata before returning a row. | Activity |
+| `GET /api/me/devices` | `{ "devices": [...] }`. Each entry uses **snake_case** keys the app maps onto its model: `device_id`, `session_name`, `ip_address`, `user_agent`, `created_at`, `last_seen_at`, `expires_at`, `current`, `trusted`, `trusted_label`, `trustable`, `trusted_at`, `trusted_expires_at`. The camelCase names are tolerated as aliases. A device is identified by `device_id` and shown by `session_name`; a missing `last_seen_at` renders as "not seen recently". | Security |
+| `GET /api/me/logs` | Activity log, newest first, **keyset cursor** pagination. The response envelope uses the key **`log`** (not `logs`) for the rows, alongside `total`, `limit`, `page`, `has_more`, `next_cursor`. Query `limit` (default 25, maximum 100), `page` (default 0, depth capped at 500) and `cursor` (opaque, returned verbatim as `nextCursor`). Each row: `id`, `category`, `event_type`, `name`, `icon`, `ip_address`, `browser`, `os`, `device_type`, `location`, `description`, `metadata` (object), `created_at`. The app derives the title from `name` and the detail from `description`; the camelCase aliases (`action`/`event`/`type`/`title`/`detail`) are tolerated for older shapes. The server strips sensitive metadata before returning a row. | Activity |
 | `GET /health/live`, `GET /health/ready` | Liveness and readiness; status code only. Public. | Overview, Security |
 | `GET /api/health` | Application health object (`ok`). Public. | Overview, Security |
 
@@ -134,8 +140,10 @@ and the SDK gateway:
 | 5xx | `ServerError` | "Ace ID is having trouble right now…" — **body never shown** |
 | 4xx with `{"error": "…"}` | keep the message if it is ≤200 chars, single-line and URL-free | as written (developer-facing) |
 | `UnknownHostException` / `ConnectException` | `Offline` | "You're offline. Check your connection…" |
-| Unparseable JSON | `ServerError` | "Ace ID returned a response this app couldn't read." |
-| Body over 512 KiB | `Unknown` | refused before parsing, matching the SDK's `DEFAULT_MAX_RESPONSE_BYTES` |
+| `SSLHandshakeException` / `SSLException` | `SecureConnection` | "We can't establish a secure connection to Ace ID. Check the time and date on this device and your network, then try again." |
+| `ProtocolException` (bad HTTP framing) | `ServerError` | "Ace ID is having trouble right now…" |
+| Unparseable JSON (`SerializationException`) | `ResponseRejected` | "Ace ID returned a response this app couldn't read." |
+| Body over 512 KiB (`ResponseBodyTooLargeException`) | `ResponseRejected` | refused before parsing, matching the SDK's `DEFAULT_MAX_RESPONSE_BYTES` |
 
 Retry policy: authenticated GETs only, two retries, 400 ms then 1200 ms, honouring
 `Retry-After` up to 2 s, and **only** for 408, 425, 429 and 5xx except 501 and 505 — the
@@ -147,9 +155,17 @@ retried (single-use code, rotating refresh token), which is the SDK's documented
 
 ### Activity log mapping
 
-`GET /api/me/logs` is the one account route whose response shape is undocumented, so
-the client is deliberately permissive rather than assuming a schema:
+The service contract for `GET /api/me/logs` is now published and captured in
+`data/src/test/resources/contract/logs.json`. The client still tolerates older aliases,
+but the authoritative shape is:
 
+- the rows arrive under the envelope key **`log`** (not `logs`), with `total`, `limit`,
+  `page`, `has_more` and `next_cursor`. `next_cursor` is the opaque cursor; its absence
+  (or `has_more: false`) ends the log;
+- each row carries `id`, `category`, `event_type`, `name`, `description`, `metadata`,
+  `created_at` plus optional `icon`, `ip_address`, `browser`, `os`, `device_type`,
+  `location`. The title is the row's `name`; the detail is its `description`. The
+  server strips sensitive metadata before returning a row;
 - every field is optional; a row with only a category still renders;
 - timestamps accept RFC 3339, epoch seconds or epoch milliseconds, and an unparseable
   value becomes `null` — the row then says "Time not reported" instead of inventing one;

@@ -42,19 +42,36 @@ data class ConnectedAppsResponse(
 /**
  * One entry of `GET /api/me/devices`, which returns `{ "devices": [...] }`.
  *
- * The guide names the envelope but not the entry fields, so nothing beyond an identifier
- * and a display name is required; the rest is carried when the server sends it.
+ * The service's row shape (`src/trusted-devices.js:346-360`, surfaced at
+ * `src/server.js:3948`) is
+ * `{ device_id, session_name, ip_address, user_agent, created_at, last_seen_at,
+ *   expires_at, current, trusted, trusted_label, trusted_at, trusted_expires_at,
+ *   trustable }`. The original camelCase names (`id`, `name`, `label`, `platform`,
+ * `userAgent`, `lastSeenAt`, `createdAt`) are kept as tolerated aliases, but the
+ * snake_case keys the service actually sends are primary so a device is never nameless
+ * or timestamp-less.
  */
 @Serializable
 data class DeviceDto(
     @SerialName("id") val id: String? = null,
     @SerialName("deviceId") val deviceId: String? = null,
+    @SerialName("device_id") val deviceIdSnake: String? = null,
     @SerialName("name") val name: String? = null,
+    @SerialName("session_name") val sessionName: String? = null,
     @SerialName("label") val label: String? = null,
+    @SerialName("trusted_label") val trustedLabel: String? = null,
     @SerialName("platform") val platform: String? = null,
     @SerialName("userAgent") val userAgent: String? = null,
-    @SerialName("lastSeenAt") val lastSeenAt: String? = null,
+    @SerialName("user_agent") val userAgentSnake: String? = null,
+    @SerialName("ip_address") val ipAddress: String? = null,
     @SerialName("createdAt") val createdAt: String? = null,
+    @SerialName("created_at") val createdAtSnake: String? = null,
+    @SerialName("lastSeenAt") val lastSeenAt: String? = null,
+    @SerialName("last_seen_at") val lastSeenAtSnake: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("trustable") val trustable: Boolean? = null,
+    @SerialName("trusted_at") val trustedAt: String? = null,
+    @SerialName("trusted_expires_at") val trustedExpiresAt: String? = null,
     @SerialName("current") val current: Boolean? = null,
     @SerialName("trusted") val trusted: Boolean? = null,
     @SerialName("revoked") val revoked: Boolean? = null,
@@ -95,10 +112,16 @@ data class MeResponse(
 /**
  * One row of `GET /api/me/logs`.
  *
- * The guide documents keyset cursor pagination and says sensitive metadata is stripped
- * before the response is built, but it does not publish the row schema. Every field is
- * therefore optional and several names are accepted per concept; nothing is invented for
- * a row, and a row with no identifier gets one derived from its own values.
+ * The server's row shape (`src/server.js:3218-3231`) is:
+ * `{ id, category, event_type, name, icon, ip_address, browser, os, device_type,
+ *   location, description, metadata, created_at }`. `metadata` is a JSON *object* the
+ * server strips to scalars (`sanitizeActivityMetadata`), so it is modelled as [JsonElement]
+ * and projected to `Map<String, String>` in the domain layer — it is never re-typed to a
+ * String, which would throw a SerializationException on the object.
+ *
+ * The camelCase aliases (`type`, `title`, `detail`, `message`, `action`, `event`) are kept
+ * for tolerance, but the three fields the contract actually sends — `event_type`, `name`,
+ * `description` — are primary.
  */
 @Serializable
 data class ActivityLogDto(
@@ -107,15 +130,25 @@ data class ActivityLogDto(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("occurred_at") val occurredAt: String? = null,
     val category: String? = null,
+    // Primary, contract-sent fields.
+    @SerialName("event_type") val eventType: String? = null,
+    @SerialName("name") val name: String? = null,
+    val description: String? = null,
+    @SerialName("icon") val icon: String? = null,
+    @SerialName("ip_address") val ipAddress: String? = null,
+    @SerialName("browser") val browser: String? = null,
+    @SerialName("os") val os: String? = null,
+    @SerialName("device_type") val deviceType: String? = null,
+    @SerialName("location") val location: String? = null,
+    // Tolerated aliases — kept so a historical shape still parses.
     val action: String? = null,
     val event: String? = null,
     val type: String? = null,
     val title: String? = null,
     val detail: String? = null,
-    val description: String? = null,
     val message: String? = null,
-    /** Legacy alias the product documents for the log row's detail text. */
-    @SerialName("metadata") val metadata: String? = null,
+    /** Server-stripped metadata as a raw object; never coerced to String. */
+    @SerialName("metadata") val metadata: JsonElement? = null,
 )
 
 /**
@@ -127,6 +160,11 @@ data class ActivityLogDto(
  */
 @Serializable
 data class ActivityLogPageDto(
+    // Primary envelope key: the service returns the rows under `log` (src/server.js:3217),
+    // alongside total, limit, page, has_more, next_cursor. The aliases below are kept for
+    // tolerance — the service has used several shapes historically — but `log` is the one
+    // the contract actually sends, and it must be tried first.
+    @SerialName("log") val log: List<ActivityLogDto>? = null,
     @SerialName("logs") val logs: List<ActivityLogDto>? = null,
     @SerialName("items") val items: List<ActivityLogDto>? = null,
     @SerialName("data") val data: List<ActivityLogDto>? = null,
@@ -134,14 +172,16 @@ data class ActivityLogPageDto(
     @SerialName("entries") val entries: List<ActivityLogDto>? = null,
     @SerialName("total") val total: Int? = null,
     @SerialName("count") val count: Int? = null,
+    @SerialName("limit") val limit: Int? = null,
+    @SerialName("page") val page: Int? = null,
     @SerialName("has_more") val hasMore: Boolean? = null,
     @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("nextCursor") val nextCursorCamel: String? = null,
     @SerialName("cursor") val cursor: String? = null,
 ) {
-    /** The rows, whichever key carried them. */
+    /** The rows, whichever key carried them, with `log` (the contract's key) tried first. */
     val rows: List<ActivityLogDto>
-        get() = logs ?: items ?: data ?: results ?: entries ?: emptyList()
+        get() = log ?: logs ?: items ?: data ?: results ?: entries ?: emptyList()
 }
 
 /** The backend's error envelope: `{ "error": "code", "message": "..." }`. */

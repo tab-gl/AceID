@@ -5,6 +5,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!--
+      USE_FINGERPRINT is NOT declared here. It is contributed by androidx.biometric (an api
+      dependency of :data) and appears in the merged manifest with no maxSdkVersion. That is
+      intentional (AND-12): minSdk is 26, and API 26-27 need USE_FINGERPRINT for biometric unlock.
+      It is a normal install-time permission with no runtime prompt on any level, and API 28+
+      ignores it. Overriding it with maxSdkVersion would add a silent failure mode on every
+      library bump. The merged result is recorded by the build job's "AND-12" notice annotations.
+    -->
 
     <!--
       Custom Tabs is the OIDC browser handoff. Without it the SDK falls back to a

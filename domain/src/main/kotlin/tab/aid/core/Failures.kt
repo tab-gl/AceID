@@ -55,6 +55,26 @@ sealed class AceFailure(override val message: String) : Exception(message) {
         override val kind: FailureKind get() = FailureKind.ServerError
     }
 
+    /**
+     * The TLS handshake with Ace ID failed (bad/expired certificate, MITM proxy, captive
+     * portal presenting a self-signed cert). This is *not* "no internet": the network is
+     * there, it just cannot be trusted. The difference matters — retrying does nothing, but
+     * switching networks or checking a corporate proxy's certificate might.
+     */
+    class SecureConnection(message: String = "We can’t establish a secure connection to Ace ID. Try a different network or check your connection settings.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.SecureConnection
+    }
+
+    /**
+     * The response arrived but broke the wire contract — a body this app could not read, or
+     * a shape it does not recognise (a schema drift). Unlike [ServerError] this is not the
+     * service being busy; it is the contract having moved, and retrying the same request
+     * will fail the same way.
+     */
+    class ResponseRejected(message: String = "Ace ID sent a response this app couldn’t read. Try again, and if it keeps happening, sign out and back in.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.ResponseRejected
+    }
+
     /** Rate limited (HTTP 429). */
     class RateLimited(message: String = "Too many requests. Wait a moment and try again.") : AceFailure(message) {
         override val kind: FailureKind get() = FailureKind.RateLimited
@@ -79,6 +99,27 @@ sealed class AceFailure(override val message: String) : Exception(message) {
             const val DEFAULT_MESSAGE = "Something went wrong. Try again."
         }
     }
+
+    /**
+     * The activity cursor is stale or was issued for a different page set. Recoverable by
+     * dropping the cursor and reloading page 0; its own kind so the app composes the wording
+     * from resources rather than showing the English fallback this module carries for logs.
+     */
+    class ActivityCursorInvalid(
+        message: String = "The activity list has changed. Pull to refresh to reload it.",
+    ) : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.ActivityCursorInvalid
+    }
+
+    /**
+     * The activity log has been read to its depth cap. Older entries exist but only on the
+     * web account; informational, not an error to retry.
+     */
+    class ActivityPageLimit(
+        message: String = "Older activity is available in your Ace ID account on the web.",
+    ) : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.ActivityPageLimit
+    }
 }
 
 /**
@@ -99,5 +140,20 @@ enum class FailureKind {
     RateLimited,
     SignInCancelled,
     Configuration,
+    /** A TLS handshake or certificate problem — not a connectivity failure. */
+    SecureConnection,
+    /** The response broke the wire contract (unreadable body, wrong shape). */
+    ResponseRejected,
+    /**
+     * The activity cursor is stale or was issued for a different page set. Recoverable by
+     * dropping the cursor and reloading page 0; surfaced as its own kind so the app words it
+     * from resources rather than leaking an English sentence into a translated card.
+     */
+    ActivityCursorInvalid,
+    /**
+     * The activity log has been read to its depth cap. Older entries exist but only on the
+     * web account; informational, not an error to retry.
+     */
+    ActivityPageLimit,
     Unknown,
 }

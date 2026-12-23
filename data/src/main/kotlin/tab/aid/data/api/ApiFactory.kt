@@ -69,7 +69,10 @@ object ApiFactory {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
+        // Connection-failure retries live in the repository layer (the retry budget honours
+        // Retry-After and distinguishes status codes), so OkHttp must not retry here too:
+        // stacking the two would send up to six connection attempts for one user action.
+        .retryOnConnectionFailure(false)
         .apply {
             if (debug) {
                 addInterceptor(
@@ -84,6 +87,13 @@ object ApiFactory {
         .build()
 
     fun create(baseUrl: String, client: OkHttpClient): AceIdApi {
+        // Fail fast with a typed, legible message instead of letting Retrofit throw its
+        // "Expected URL scheme 'http' or 'https'" IllegalArgumentException deep inside the
+        // first API call. A blank or relative issuer is a configuration problem, not a
+        // transport one, and must be surfaced as misconfigured before any request is made.
+        require(baseUrl.isNotBlank() && (baseUrl.startsWith("https://") || baseUrl.startsWith("http://"))) {
+            "Ace ID issuer must be an http(s) URL; was '${if (baseUrl.isBlank()) "<blank>" else baseUrl}'"
+        }
         val normalized = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
         return Retrofit.Builder()
             .baseUrl(normalized)
