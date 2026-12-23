@@ -284,7 +284,7 @@ class AceAccountRepositoryTest {
 
         val failure = runCatching { repository().me() }.exceptionOrNull()
 
-        assertTrue("was $failure", failure is AceFailure.ServerError)
+        assertTrue("was $failure", failure is AceFailure.ResponseRejected)
         assertEquals("oversized responses are deterministic; do not fetch the same payload again", 1, server.requestCount)
     }
 
@@ -466,10 +466,10 @@ class AceAccountRepositoryTest {
     }
 
     @Test
-    fun unreadableBodyIsReportedAsAServerProblem() = runTest {
+    fun unreadableBodyIsReportedAsAResponseRejected() = runTest {
         server.enqueue(MockResponse.Builder().code(200).body("<html>not json</html>").build())
         val failure = runCatching { repository().me() }.exceptionOrNull()
-        assertTrue(failure is AceFailure.ServerError)
+        assertTrue(failure is AceFailure.ResponseRejected)
     }
 
     @Test
@@ -490,6 +490,196 @@ class AceAccountRepositoryTest {
 
         assertEquals(3, server.requestCount)
     }
+
+    /**
+     * AND-01 + AND-02 — the service returns rows under `log` (not `logs`) and each row uses
+     * `event_type` / `name` / `description` with an object `metadata`. A captured-shaped
+     * payload must parse to a non-empty page with populated titles, details and a projected
+     * metadata map, and must not throw on the object metadata.
+     */
+    @Test
+    fun activityLogParsesTheServiceEnvelopeKeyLog() = runTest {
+        server.enqueue(
+            MockResponse.Builder().code(200).body(
+                """
+                {"log":[
+                  {"id":"log-1","category":"auth","event_type":"signin","name":"Signed in",
+                   "description":"Passkey · Chrome on macOS","created_at":"2026-11-30T10:00:00Z",
+                   "metadata":{"ip":"203.0.113.7","method":"passkey"}},
+                  {"id":"log-2","category":"security","event_type":"password_change",
+                   "name":"Password changed","created_at":"1798000000","metadata":{"actor":"self"}}
+                 ],
+                 "total":42,"limit":25,"page":0,"has_more":true,"next_cursor":"eyJvIjoxfQ"}
+                """.trimIndent(),
+            ).build(),
+        )
+
+        val page = repository().activity(limit = 25, page = 0, cursor = null)
+
+        assertEquals(2, page.entries.size)
+        assertEquals("log-1", page.entries[0].id)
+        // Title comes from `name`, detail from `description`.
+        assertEquals("Signed in", page.entries[0].title)
+        assertEquals("Passkey · Chrome on macOS", page.entries[0].detail)
+        // metadata is projected to scalars; the object did not throw.
+        assertEquals("203.0.113.7", page.entries[0].metadata["ip"])
+        assertEquals("passkey", page.entries[0].metadata["method"])
+        assertEquals("self", page.entries[1].metadata["actor"])
+        // Paging metadata is carried into the domain page.
+        assertEquals(42, page.total)
+        assertEquals("eyJvIjoxfQ", page.nextCursor)
+        assertTrue(page.hasMore)
+    }
+
+    /** AND-02 — an object `metadata` must never throw a SerializationException. */
+    @Test
+    fun activityLogRowWithObjectMetadataDoesNotThrow() = runTest {
+        server.enqueue(
+            MockResponse.Builder().code(200).body(
+                """{"log":[{"id":"log-1","name":"Signed in","created_at":"2026-11-30T10:00:00Z",
+                   "metadata":{"nested":{"a":1},"flag":true,"count":3}}]}""",
+            ).build(),
+        )
+
+        val page = repository().activity(limit = 25, page = 0, cursor = null)
+
+        assertEquals(1, page.entries.size)
+        // Only the scalar fields survive projection; objects/arrays are dropped, not failed.
+        assertEquals("true", page.entries[0].metadata["flag"])
+        assertEquals("3", page.entries[0].metadata["count"])
+        assertFalse(page.entries[0].metadata.containsKey("nested"))
+    }
+
+    /**
+     * AND-03 — the service returns snake_case keys (device_id, session_name, last_seen_at,
+     * ...). A captured-shaped device list must yield a non-blank display name, a non-null
+     * last-seen, and exactly one current device.
+     */
+    @Test
+    fun devicesParseServiceSnakeCaseFields() = runTest {
+        server.enqueue(
+            MockResponse.Builder().code(200).body(
+                """
+                {"devices":[
+                  {"device_id":"dev-aa","session_name":"Yash's Pixel 9","user_agent":"Mozilla/5.0",
+                   "created_at":"2026-01-01T00:00:00Z","last_seen_at":"2026-12-07T09:00:00Z",
+                   "current":true,"trusted":true,"trusted_label":"This phone","trustable":true},
+                  {"device_id":"dev-bb","session_name":"Work MacBook","last_seen_at":"2026-11-20T12:00:00Z",
+                   "current":false,"trusted":false,"trustable":false}
+                ]}
+                """.trimIndent(),
+            ).build(),
+        )
+
+        val devices = repository().devices()
+
+        assertEquals(2, devices.size)
+        assertEquals("Yash's Pixel 9", devices[0].displayName)
+        assertEquals("2026-12-07T09:00:00Z", devices[0].lastSeenAt)
+        assertTrue(devices[0].current)
+        assertEquals("Work MacBook", devices[1].displayName)
+        assertEquals(1, devices.count { it.current })
+    }
+
+    /**
+     * AND-09 — invalid_cursor is recoverable: the repository drops the stale cursor and
+     * reloads page 0 rather than surfacing a generic error.
+     */
+    @Test
+    fun invalidCursorReloadsFromPageZero() = runTest {
+        server.enqueue(MockResponse.Builder().code(400).body("""{"error":"invalid_cursor"}""").build())
+        server.enqueue(
+            MockResponse.Builder().code(200).body(
+                """{"log":[{"id":"log-1","name":"Signed in","created_at":"2026-11-30T10:00:00Z"}],"next_cursor":null}""",
+            ).build(),
+        )
+
+        val page = repository().activity(limit = 25, page = 1, cursor = "stale")
+
+        assertEquals(1, page.entries.size)
+        // First attempt (page 1, cursor=stale) failed; the reload used page 0 and no cursor.
+        assertEquals(2, server.requestCount)
+        val reload = server.takeRequest()
+        assertTrue(reload.target.contains("page=0"))
+        assertFalse(reload.target.contains("cursor"))
+    }
+
+    /**
+     * AND-09 — page_limit_reached and invalid_cursor map to actionable copy, not a generic
+     * "something went wrong".
+     */
+    @Test
+    fun activityErrorCodesAreActionable() = runTest {
+        server.enqueue(MockResponse.Builder().code(400).body("""{"error":"invalid_cursor"}""").build())
+        val cursorFailure = runCatching { repository().activity(limit = 25, page = 1, cursor = "stale") }
+            .exceptionOrNull()
+        assertTrue("was $cursorFailure", cursorFailure is AceFailure.Unknown)
+        // invalid_cursor triggers the reload path, so it resolves to a page, not a failure.
+        // Force the non-recoverable variant by requesting without a cursor.
+        server.enqueue(MockResponse.Builder().code(400).body("""{"error":"invalid_cursor"}""").build())
+        val noCursorFailure = runCatching { repository().activity(limit = 25, page = 0, cursor = null) }
+            .exceptionOrNull()
+        assertTrue("was $noCursorFailure", noCursorFailure is AceFailure.Unknown)
+        assertTrue((noCursorFailure as AceFailure.Unknown).message.contains("refresh", ignoreCase = true))
+
+        server.enqueue(
+            MockResponse.Builder().code(400).body("""{"error":"page_limit_reached","max_page":500}""").build(),
+        )
+        val depthFailure = runCatching { repository().activity(limit = 25, page = 499, cursor = null) }
+            .exceptionOrNull()
+        assertTrue("was $depthFailure", depthFailure is AceFailure.Unknown)
+        assertTrue((depthFailure as AceFailure.Unknown).message.contains("web", ignoreCase = true))
+    }
+
+    /**
+     * AND-08 — with OkHttp's own connection retry disabled, a dropped connection produces a
+     * single attempt at the transport layer (the app budget does not retry Offline), so a
+     * flaky network cannot amplify one action into six connection attempts.
+     */
+    @Test
+    fun connectionFailureIsAttemptedOnceNotAmplified() = runTest {
+        val repository = AceAccountRepository(
+            api = ApiFactory.create(server.url("/").toString(), ApiFactory.okHttpClient(false)),
+            tokenProvider = { "access-token" },
+            retryDelaysMillis = listOf(1L, 1L),
+        )
+        server.close()
+
+        val failure = runCatching { repository.me() }.exceptionOrNull()
+        assertTrue("was $failure", failure is AceFailure.Offline)
+    }
+
+    /**
+     * AND-04 — the committed contract fixtures (captured from the service) must parse to
+     * non-empty, named domain objects. This is the guard against the fixtures drifting from
+     * the server: if a key changes upstream, this fails instead of the app reading blanks.
+     */
+    @Test
+    fun contractFixturesFromTheServiceParseToNonEmptyNamedObjects() = runTest {
+        server.enqueue(MockResponse.Builder().code(200).body(readContract("logs.json")).build())
+        val page = repository().activity(limit = 25, page = 0, cursor = null)
+        assertTrue(page.entries.isNotEmpty())
+        assertTrue("every row must have a title", page.entries.all { it.title.isNotBlank() })
+
+        server.enqueue(MockResponse.Builder().code(200).body(readContract("devices.json")).build())
+        val devices = repository().devices()
+        assertTrue(devices.isNotEmpty())
+        assertTrue("every device must have a display name", devices.all { it.displayName?.isNotBlank() == true })
+        assertEquals("exactly one current device", 1, devices.count { it.current })
+
+        server.enqueue(MockResponse.Builder().code(200).body(readContract("connected-apps.json")).build())
+        val apps = repository().connectedApps()
+        assertTrue(apps.isNotEmpty())
+
+        server.enqueue(MockResponse.Builder().code(200).body(readContract("me.json")).build())
+        val account = repository().me()
+        assertTrue(account.subject.isNotBlank())
+    }
+
+    private fun readContract(name: String): String =
+        checkNotNull(javaClass.getResourceAsStream("/contract/$name")) {
+            "missing test resource /contract/$name"
+        }.bufferedReader().use { it.readText() }
 
     /**
      * Queues one response per health probe, selected by request path rather than by

@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -38,8 +39,11 @@ import tab.aid.data.api.ApiFactory
 import tab.aid.data.api.ResponseBodyTooLargeException
 import java.io.IOException
 import java.net.ConnectException
+import java.net.ProtocolException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLHandshakeException
 
 /**
  * [AccountRepository] over the Ace ID account API.
@@ -62,6 +66,16 @@ class AceAccountRepository(
      */
     private val claims: ClaimCache? = null,
 ) : AccountRepository {
+
+    companion object {
+        /** Server error codes the activity log can return (`src/server.js:3130-3150`). */
+        private const val INVALID_CURSOR_ERROR = "invalid_cursor"
+        private const val PAGE_LIMIT_ERROR = "page_limit_reached"
+        private const val INVALID_CURSOR_MESSAGE =
+            "The activity list has changed. Pull to refresh to reload it."
+        private const val PAGE_LIMIT_MESSAGE =
+            "Older activity is available in your Ace ID account on the web."
+    }
 
     /**
      * `GET /me`, cached for [ClaimCache.DEFAULT_TTL_MILLIS] and coalesced across callers.
@@ -136,6 +150,21 @@ class AceAccountRepository(
         // Depth is capped at 500 and page numbers start at 0, so 499 is the last one the
         // service will serve. Asking past it is a request the server has refused in advance.
         val pageNumber = page.coerceIn(0, AccountRepository.MAX_ACTIVITY_PAGE_DEPTH - 1)
+        return@withContext runCatching { loadActivity(pageSize, pageNumber, cursor) }
+            // The server returns 400 invalid_cursor when a cursor is stale or was issued for
+            // a different page set. The safe recovery is to drop it and reload page 0 rather
+            // than showing a generic error and stranding the user on an empty list.
+            .recoverCatching { failure ->
+                if (cursor != null && failure is AceFailure.Unknown && failure.message == INVALID_CURSOR_MESSAGE) {
+                    loadActivity(pageSize, 0, null)
+                } else {
+                    throw failure
+                }
+            }
+            .getOrThrow()
+    }
+
+    private suspend fun loadActivity(pageSize: Int, pageNumber: Int, cursor: String?): ActivityPage {
         val response: Response<ActivityLogPageDto> = execute("me/logs") { token ->
             api.activity("Bearer $token", limit = pageSize, page = pageNumber, cursor = cursor)
         }
@@ -146,7 +175,7 @@ class AceAccountRepository(
         // sizes, which re-read or skipped rows whenever the server's own page size differed
         // from the one requested.
         val next = (page.nextCursor ?: page.nextCursorCamel ?: page.cursor)?.takeIf { it.isNotBlank() }
-        ActivityPage(entries = rows, nextCursor = next)
+        return ActivityPage(entries = rows, nextCursor = next, total = page.total)
     }
 
     override suspend fun serviceStatus(): ServiceStatus = withContext(Dispatchers.IO) {
@@ -244,15 +273,36 @@ class AceAccountRepository(
                 ApiFactory.json.decodeFromString(ApiErrorBody.serializer(), raw).error
             }
         }.getOrNull()
+        // The activity log returns contract-specific 400s (src/server.js:3130-3150). These
+        // are not generic failures: one is recoverable by reloading page 0, the other points
+        // the user to the web. They are mapped to actionable copy instead of "something
+        // went wrong".
+        if (response.code() == 400) {
+            when (serverMessage) {
+                INVALID_CURSOR_ERROR -> return AceFailure.Unknown(INVALID_CURSOR_MESSAGE)
+                PAGE_LIMIT_ERROR -> return AceFailure.Unknown(PAGE_LIMIT_MESSAGE)
+            }
+        }
         return AceErrorMapper.fromStatus(response.code(), serverMessage)
     }
 
     private fun mapTransport(error: Throwable): AceFailure = when (error) {
         is AceFailure -> error
-        is ResponseBodyTooLargeException -> AceFailure.ServerError("Ace ID returned a response this app couldn't read.")
+        // A response the app could not read, or a body it refused for memory safety, is a
+        // contract violation, not a busy server: retrying the same request fails the same way.
+        is ResponseBodyTooLargeException -> AceFailure.ResponseRejected("Ace ID returned a response this app couldn't read.")
         is SocketTimeoutException -> AceFailure.Timeout()
         is UnknownHostException, is ConnectException -> AceFailure.Offline()
-        is SerializationException -> AceFailure.ServerError("Ace ID returned a response this app couldn't read.")
+        // A TLS handshake or certificate problem is not "no internet": the network is there,
+        // it just cannot be trusted (MITM proxy, captive portal, expired cert). The fix for
+        // that is a different network, not a retry, so it is its own kind.
+        is SSLHandshakeException, is SSLException -> AceFailure.SecureConnection()
+        // The server or an intermediary spoke a protocol this client cannot parse (e.g. an
+        // HTTP/2 framing error from a misconfigured proxy). That is a server/intermediary
+        // fault, not a connectivity problem, so it maps to ServerError, not Offline.
+        is ProtocolException -> AceFailure.ServerError()
+        is SerializationException -> AceFailure.ResponseRejected("Ace ID returned a response this app couldn't read.")
+        // Catch-all: anything else that is an IO failure is treated as connectivity loss.
         is IOException -> AceFailure.Offline()
         else -> AceFailure.Unknown()
     }
@@ -281,6 +331,23 @@ class AceAccountRepository(
     }
 
     /**
+     * Projects a server metadata object onto a flat map of scalar string values.
+     *
+     * The server strips metadata to scalars before sending it, but it is still a JSON
+     * *object* and must never be coerced into a String (that throws a SerializationException
+     * on read). Objects and arrays are dropped; only primitives survive, each as a string.
+     */
+    private fun JsonElement?.toScalarStringMap(): Map<String, String> {
+        val obj = (this as? JsonObject) ?: return emptyMap()
+        return buildMap {
+            for ((key, value) in obj) {
+                val primitive = value as? JsonPrimitive ?: continue
+                primitive.contentOrNull?.let { put(key, it) }
+            }
+        }
+    }
+
+    /**
      * Formats a server timestamp for display without assuming a locale-specific
      * pattern. The backend sends RFC 3339 (`created_at`); an unparseable value is
      * returned as-is rather than shown as an epoch number.
@@ -295,7 +362,9 @@ class AceAccountRepository(
      */
     private fun ActivityLogDto.toDomain(index: Int): ActivityEntry {
         val stamp = createdAt ?: occurredAt ?: timestamp
-        val action = action ?: title ?: event ?: type
+        // The service sends `name` (human title) and `event_type` (machine type). The
+        // camelCase aliases are tolerated but secondary, so `name` wins over `title`.
+        val action = action ?: name ?: title ?: event ?: type ?: eventType
         val categoryValue = category
         val idValue = id ?: "log-$index-${stamp.orEmpty()}-${action.orEmpty()}"
         return ActivityEntry(
@@ -303,10 +372,11 @@ class AceAccountRepository(
             occurredAtEpochSeconds = parseEpochSeconds(stamp),
             category = categoryValue?.takeIf { it.isNotBlank() },
             action = action?.takeIf { it.isNotBlank() },
-            detail = (detail ?: description ?: message ?: metadata)?.takeIf { it.isNotBlank() },
-            securityRelevant = listOfNotNull(categoryValue, action, detail, description, message)
+            detail = (detail ?: description ?: message)?.takeIf { it.isNotBlank() },
+            securityRelevant = listOfNotNull(categoryValue, action, detail, description, message, name)
                 .any { it.contains("security", ignoreCase = true) || it.contains("password", ignoreCase = true) ||
                     it.contains("passkey", ignoreCase = true) || it.contains("device", ignoreCase = true) },
+            metadata = metadata.toScalarStringMap(),
         )
     }
 
@@ -340,13 +410,17 @@ class AceAccountRepository(
     }
 
     private fun DeviceDto.toDomain(): AccountDevice? {
-        val identifier = id ?: deviceId ?: return null
+        // The service sends device_id / session_name / last_seen_at; the camelCase names
+        // are tolerated aliases. The first non-null identifier wins.
+        val identifier = id ?: deviceId ?: deviceIdSnake ?: return null
+        val displayName = name ?: sessionName ?: label
+        val platformValue = platform ?: userAgent ?: userAgentSnake
         return AccountDevice(
             id = identifier,
-            name = (name ?: label)?.takeIf { it.isNotBlank() },
-            platform = platform?.takeIf { it.isNotBlank() },
-            lastSeenAt = lastSeenAt?.takeIf { it.isNotBlank() },
-            createdAt = createdAt?.takeIf { it.isNotBlank() },
+            name = displayName?.takeIf { it.isNotBlank() },
+            platform = platformValue?.takeIf { it.isNotBlank() },
+            lastSeenAt = (lastSeenAt ?: lastSeenAtSnake)?.takeIf { it.isNotBlank() },
+            createdAt = (createdAt ?: createdAtSnake)?.takeIf { it.isNotBlank() },
             current = current == true,
             trusted = trusted,
             revoked = revoked == true,

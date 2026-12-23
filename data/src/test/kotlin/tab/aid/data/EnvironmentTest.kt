@@ -15,8 +15,32 @@ class EnvironmentTest {
     private val environment = Environment(
         issuer = "https://identity.ace-base.cc",
         clientId = "public-client",
-        applicationId = "tab.aid.app",
+        redirectUri = "tab.aid.app:/oauth/callback",
     )
+
+    @Test
+    fun redirectUriIsTheInjectedValueNotADerivedPackageName() {
+        // Debug and release redirect URIs are both sourced from BuildConfig and handed to
+        // Environment verbatim; nothing should derive them from the package name, or a
+        // release package name could silently stand in for a debug redirect.
+        val release = Environment(
+            issuer = "https://identity.ace-base.cc",
+            clientId = "public-client",
+            redirectUri = "tab.aid.app:/oauth/callback",
+            applicationId = "tab.aid.app",
+        )
+        assertEquals("tab.aid.app:/oauth/callback", release.redirectUri)
+
+        val debug = Environment(
+            issuer = "https://identity.ace-base.cc",
+            clientId = "public-client",
+            redirectUri = "tab.aid.app.debug:/oauth/callback",
+            applicationId = "tab.aid.app",
+        )
+        assertEquals("tab.aid.app.debug:/oauth/callback", debug.redirectUri)
+        // A release package name must not leak into the debug redirect.
+        assertNotEquals("tab.aid.app:/oauth/callback", debug.redirectUri)
+    }
 
     @Test
     fun redirectUriUsesACustomSchemePathWithoutFragment() {
@@ -54,10 +78,8 @@ class EnvironmentTest {
 
     @Test
     fun redirectShapesThatMustBeRejected() {
-        // The guard is AceIdConfig.isUsableRedirect. This test previously tried to
-        // exercise it by copying a `redirectUri` into Environment, which no longer works:
-        // the field is derived from applicationId now, so the test could not compile.
-        // The rules belong to the domain guard, so they are asserted against it.
+        // The rejection rules belong to the domain guard AceIdConfig.isUsableRedirect; the
+        // Environment only carries the URI it is given. Assert the rules against the guard.
         val rejected = listOf(
             "",
             "tab.aid.app:/",

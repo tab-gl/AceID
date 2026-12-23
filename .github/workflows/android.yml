@@ -8,6 +8,8 @@ on:
   schedule:
     # Weekly live-issuer check (Mondays, 04:00 UTC).
     - cron: "0 4 * * 1"
+    # Nightly contract capture vs the committed fixtures (AND-04).
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -158,3 +160,35 @@ jobs:
       - name: Fail if any live check was skipped
         if: success()
         run: python3 tools/report-failing-tests.py --require-no-skips
+
+  contract-capture:
+    name: Contract capture vs live (nightly)
+    runs-on: ubuntu-latest
+    # Re-captures the four authenticated endpoints from staging and fails if the live
+    # contract has drifted from the committed fixtures (AND-04). Runs nightly and on manual
+    # dispatch. Needs a staging session token; without it the job fails loudly rather than
+    # going green having contacted nothing.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Require a contract token
+        env:
+          TOKEN: ${{ secrets.ACE_ID_CONTRACT_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "ACE_ID_CONTRACT_TOKEN secret is not set; cannot capture the live contract." >&2
+            echo "Add a staging session token under Settings > Secrets as ACE_ID_CONTRACT_TOKEN." >&2
+            exit 1
+          fi
+
+      - name: Re-capture and diff against committed fixtures
+        env:
+          ACE_ID_ISSUER: ${{ vars.ACE_ID_ISSUER || 'https://identity.ace-base.cc' }}
+          ACE_ID_CONTRACT_TOKEN: ${{ secrets.ACE_ID_CONTRACT_TOKEN }}
+        run: ./tools/capture-contract.sh --check

@@ -222,6 +222,8 @@ STRINGS = {
     "failure_server_error": "Ace ID rencontre des difficultés en ce moment. Réessayez dans un instant.",
     "failure_rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
     "failure_unknown": "Une erreur s’est produite. Réessayez.",
+    "failure_secure_connection": "Impossible d’établir une connexion sécurisée avec Ace ID. Essayez un autre réseau ou vérifiez vos paramètres de connexion.",
+    "failure_response_rejected": "Ace ID a renvoyé une réponse que cette application n’a pas pu lire. Réessayez, et si cela persiste, déconnectez-vous puis reconnectez-vous.",
     "event_signed_in": "Connecté à Ace ID.",
     "event_signed_in_again": "Reconnecté avec Ace ID.",
     "event_signed_out": "Déconnecté d’Ace ID.",

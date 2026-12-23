@@ -1,0 +1,13 @@
+{
+  "sub": "user-1",
+  "name": "Yash Sharma",
+  "given_name": "Yash",
+  "family_name": "Sharma",
+  "nickname": "yash",
+  "preferred_username": "yash",
+  "email": "yash@example.test",
+  "email_verified": true,
+  "picture": "https://cdn.example.test/a.png",
+  "zoneinfo": "Asia/Kolkata",
+  "locale": "en"
+}

@@ -226,6 +226,8 @@ STRINGS = {
     "failure_server_error": "Ace ID は現在問題が発生しています。しばらくしてからもう一度お試しください。",
     "failure_rate_limited": "リクエストが多すぎます。少し待ってからもう一度お試しください。",
     "failure_unknown": "問題が発生しました。もう一度お試しください。",
+    "failure_secure_connection": "Ace ID との安全な接続を確立できません。別のネットワークを試すか、接続設定を確認してください。",
+    "failure_response_rejected": "Ace ID からこのアプリが読み取れない応答が返されました。もう一度お試しください。それでも続く場合は、サインアウトしてから再度サインインしてください。",
     "event_signed_in": "Ace ID にサインインしました。",
     "event_signed_in_again": "Ace ID で再度サインインしました。",
     "event_signed_out": "Ace ID からサインアウトしました。",

@@ -22,6 +22,8 @@ data class ActivityEntry(
     val detail: String?,
     /** Whether the row is a security-relevant change, so the UI can mark it. */
     val securityRelevant: Boolean,
+    /** Server-stripped metadata, projected to scalars only (objects/arrays dropped). */
+    val metadata: Map<String, String> = emptyMap(),
 ) {
     /** Falls back to the category, then to a neutral label, so a row is never blank. */
     val title: String
@@ -41,6 +43,8 @@ data class ActivityEntry(
 data class ActivityPage(
     val entries: List<ActivityEntry>,
     val nextCursor: String?,
+    /** Total number of rows the service holds, when the server reports it. */
+    val total: Int? = null,
 ) {
     val hasMore: Boolean get() = nextCursor != null
 }

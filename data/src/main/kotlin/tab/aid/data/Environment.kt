@@ -13,16 +13,17 @@ import tab.aid.core.AceIdConfig
 data class Environment(
     val issuer: String,
     val clientId: String,
-    val applicationId: String,
+    /**
+     * Redirect URI. Sourced once, by the app module, from `BuildConfig.ACE_ID_REDIRECT_URI`;
+     * it is never derived from the package name. A correct-looking `applicationId` would
+     * otherwise silently produce the wrong scheme and fail the token exchange with
+     * `redirect_uri_mismatch`.
+     */
+    val redirectUri: String,
+    /** Retained for diagnostics only; it does not feed the redirect URI. */
+    val applicationId: String? = null,
     val scopes: String = DEFAULT_SCOPES,
 ) {
-    /**
-     * Redirect URI. The SDK requires a custom scheme with a path and no fragment;
-     * a single-activity app receives the callback through `onNewIntent`.
-     * Format matches the SDK's own example (`com.example.app:/oauth/callback`).
-     */
-    val redirectUri: String get() = "$applicationId:/oauth/callback"
-
     val config: AceIdConfig
         get() = AceIdConfig(
             issuer = issuer,

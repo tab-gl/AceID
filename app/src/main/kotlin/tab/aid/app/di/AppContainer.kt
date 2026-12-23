@@ -58,7 +58,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val environment: Environment = Environment(
         issuer = BuildConfig.ACE_ID_ISSUER,
         clientId = BuildConfig.ACE_ID_CLIENT_ID,
-        applicationId = BuildConfig.ACE_ID_REDIRECT_URI.substringBefore(":"),
+        redirectUri = BuildConfig.ACE_ID_REDIRECT_URI,
     )
 
     override val activityProvider = ActivityProvider()
@@ -73,10 +73,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
         AceIdSdkSessionRepository(
             appContext = appContext,
             activityProvider = { activityProvider.current() },
-            // The redirect URI must match the manifest placeholder chosen by the build
-            // type, so it comes from BuildConfig rather than being derived from the
-            // package name at runtime.
-            config = environment.config.copy(redirectUri = BuildConfig.ACE_ID_REDIRECT_URI),
+            // The redirect URI is the single source of truth held by `environment` (sourced
+            // from BuildConfig.ACE_ID_REDIRECT_URI), so no per-build derivation is needed here.
+            config = environment.config,
             api = api,
             sdkFactory = ::defaultSdk,
             claims = claims,

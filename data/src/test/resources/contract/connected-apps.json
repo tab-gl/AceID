@@ -1,0 +1,18 @@
+{
+  "connectedApps": [
+    {
+      "grantId": "grant-1",
+      "clientId": "northstar-client",
+      "clientName": "Northstar",
+      "clientUri": "https://northstar.example.test",
+      "scopes": ["openid", "profile"],
+      "expiresAt": "2027-01-01T00:00:00Z"
+    },
+    {
+      "grantId": "grant-2",
+      "clientId": "cli-client",
+      "scopes": "openid email",
+      "expiresAt": null
+    }
+  ]
+}

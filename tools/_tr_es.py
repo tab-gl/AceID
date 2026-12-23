@@ -215,6 +215,8 @@ STRINGS = {
     "failure_server_error": "Ace ID está teniendo problemas ahora mismo. Inténtalo de nuevo en un momento.",
     "failure_rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
     "failure_unknown": "Algo salió mal. Inténtalo de nuevo.",
+    "failure_secure_connection": "No podemos establecer una conexión segura con Ace ID. Prueba con otra red o revisa la configuración de tu conexión.",
+    "failure_response_rejected": "Ace ID envió una respuesta que esta app no pudo leer. Inténtalo de nuevo y, si sigue pasando, cierra sesión y vuelve a entrar.",
     "event_signed_in": "Sesión iniciada en Ace ID.",
     "event_signed_in_again": "Sesión iniciada de nuevo con Ace ID.",
     "event_signed_out": "Has cerrado la sesión de Ace ID.",

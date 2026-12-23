@@ -55,6 +55,26 @@ sealed class AceFailure(override val message: String) : Exception(message) {
         override val kind: FailureKind get() = FailureKind.ServerError
     }
 
+    /**
+     * The TLS handshake with Ace ID failed (bad/expired certificate, MITM proxy, captive
+     * portal presenting a self-signed cert). This is *not* "no internet": the network is
+     * there, it just cannot be trusted. The difference matters — retrying does nothing, but
+     * switching networks or checking a corporate proxy's certificate might.
+     */
+    class SecureConnection(message: String = "We can’t establish a secure connection to Ace ID. Try a different network or check your connection settings.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.SecureConnection
+    }
+
+    /**
+     * The response arrived but broke the wire contract — a body this app could not read, or
+     * a shape it does not recognise (a schema drift). Unlike [ServerError] this is not the
+     * service being busy; it is the contract having moved, and retrying the same request
+     * will fail the same way.
+     */
+    class ResponseRejected(message: String = "Ace ID sent a response this app couldn’t read. Try again, and if it keeps happening, sign out and back in.") : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.ResponseRejected
+    }
+
     /** Rate limited (HTTP 429). */
     class RateLimited(message: String = "Too many requests. Wait a moment and try again.") : AceFailure(message) {
         override val kind: FailureKind get() = FailureKind.RateLimited
@@ -99,5 +119,9 @@ enum class FailureKind {
     RateLimited,
     SignInCancelled,
     Configuration,
+    /** A TLS handshake or certificate problem — not a connectivity failure. */
+    SecureConnection,
+    /** The response broke the wire contract (unreadable body, wrong shape). */
+    ResponseRejected,
     Unknown,
 }

@@ -335,6 +335,8 @@
     <string name="failure_server_error">Ace ID is having trouble right now. Try again in a moment.</string>
     <string name="failure_rate_limited">Too many requests. Wait a moment and try again.</string>
     <string name="failure_unknown">Something went wrong. Try again.</string>
+    <string name="failure_secure_connection">We can’t establish a secure connection to Ace ID. Try a different network or check your connection settings.</string>
+    <string name="failure_response_rejected">Ace ID sent a response this app couldn’t read. Try again, and if it keeps happening, sign out and back in.</string>
 
     <!-- Confirmations (EventCopy.kt). A completed action gets its own wording; these are
          never shown in place of a failure. -->

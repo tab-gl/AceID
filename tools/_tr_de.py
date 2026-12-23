@@ -223,6 +223,8 @@ STRINGS = {
     "failure_server_error": "Ace ID hat gerade Probleme. Versuch es gleich noch einmal.",
     "failure_rate_limited": "Zu viele Anfragen. Warte einen Moment und versuch es erneut.",
     "failure_unknown": "Etwas ist schiefgelaufen. Versuch es erneut.",
+    "failure_secure_connection": "Wir können keine sichere Verbindung zu Ace ID herstellen. Versuch es mit einem anderen Netzwerk oder prüfe deine Verbindungseinstellungen.",
+    "failure_response_rejected": "Ace ID hat eine Antwort gesendet, die diese App nicht lesen konnte. Versuch es erneut, und wenn es weiterhin passiert, melde dich ab und wieder an.",
     "event_signed_in": "Bei Ace ID angemeldet.",
     "event_signed_in_again": "Erneut bei Ace ID angemeldet.",
     "event_signed_out": "Von Ace ID abgemeldet.",
