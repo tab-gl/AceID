@@ -53,9 +53,9 @@ user-managed), so it is fetched and verified rather than assumed:
 ./tools/fetch-ace-id-sdk.sh
 ```
 
-- Downloads `ace-id-sdk-android-0.2.5.aar` from `tab-gl/aid-sdk`.
+- Downloads `ace-id-sdk-android-0.2.7.aar` from `tab-gl/aid-sdk`.
 - Verifies it against the publisher's `SHA256SUMS`.
-- If `gradle/ace-id-sdk-0.2.5.sha256` exists, also verifies the repository pin.
+- If `gradle/ace-id-sdk-0.2.7.sha256` exists, also verifies the repository pin.
   Create the pin once, after reviewing the artifact, with
   `./tools/fetch-ace-id-sdk.sh --pin`.
 
@@ -133,7 +133,7 @@ blocked or device-only.
 | Check | Status on this working tree | Command |
 | --- | --- | --- |
 | Static lane (`verify-build.sh --static`: Kotlin structure, references, resources, translations, fonts, secrets) | **Executed and passing**; verifier also reports the pinned SDK AAR missing | `./tools/verify-build.sh --static` |
-| SDK artifact download/verify | **Not run**; `libs/ace-id-sdk-android-0.2.5.aar` is absent | `./tools/fetch-ace-id-sdk.sh` |
+| SDK artifact download/verify | **Not run**; `libs/ace-id-sdk-android-0.2.7.aar` is absent | `./tools/fetch-ace-id-sdk.sh` |
 | Domain, data, ViewModel, asset and Compose/Robolectric tests | **Not run**; Gradle could not start because `JAVA_HOME` and `java` are unavailable | `./gradlew testDebugUnitTest` |
 | Compose and screen-test subset | **Not run** for the same missing-Java reason | workflow's `:designsystem:testDebugUnitTest` / `:app:testDebugUnitTest` patterns |
 | Android Lint, all four modules | **Not run**; requires Gradle/JDK and Android SDK | `./gradlew :app:lintDebug :data:lintDebug :designsystem:lintDebug :domain:lint` |
@@ -346,7 +346,7 @@ dispatch. It is green: see §5 for what that does and does not cover.
 | Sign-in screen shows "Configuration needed" | `aceid.clientId` is empty | Set it in `local.properties` or pass `-Paceid.clientId=…` |
 | Browser returns `redirect_uri_mismatch` | The AIDC client lacks this build's redirect URI | Register `tab.aid.app:/oauth/callback` (release) and `tab.aid.app.debug:/oauth/callback` (debug) |
 | Sign-in completes but the app stays on sign-in | The callback did not match the configured scheme/path | Check `ACE_ID_REDIRECT_URI` in BuildConfig against the manifest and the AIDC registration |
-| `Could not resolve ace-id-sdk-android-0.2.5` | The AAR was not fetched | `./tools/fetch-ace-id-sdk.sh` |
+| `Could not resolve ace-id-sdk-android-0.2.7` | The AAR was not fetched | `./tools/fetch-ace-id-sdk.sh` |
 | `SSL_ERROR_SYSCALL`, `EOF`, or a hang on `release-assets.githubusercontent.com` | The release **asset CDN** is blocked while `github.com` and `api.github.com` are not — a common sandbox and corporate-proxy split. The script retries directly, then through `gh release download` (API host). If both fail, download the AAR from the release page in a browser and place it in `libs/`; the script's SHA-256 check still applies when you run it afterwards. |
 | App reports "Ace ID is having trouble right now" for every call | Issuer unreachable (VPN, captive portal) or a wrong `aceid.issuer` | Check the issuer value in Settings → Environment |
 | `lintDebug` fails on a new API | `abortOnError = true` is intentional | Fix the issue; do not disable the check |

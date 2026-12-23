@@ -72,9 +72,9 @@ dependencies {
     //
     // The `@aar` artifact type is required, not stylistic. The AAR is resolved from a
     // `flatDir` repository, and with a bare coordinate Gradle asks for
-    // `ace-id-sdk-android-0.2.5.jar` — which does not exist, because the file is an .aar.
+    // `ace-id-sdk-android-0.2.7.jar` — which does not exist, because the file is an .aar.
     // The build then fails at dependency resolution with "Could not find
-    // cc.ace-base:ace-id-sdk-android:0.2.5", a message that says nothing about the artifact
+    // cc.ace-base:ace-id-sdk-android:0.2.7", a message that says nothing about the artifact
     // type. `@aar` also keeps this a plain artifact dependency rather than turning it into a
     // project substitution.
     api(variantOf(libs.ace.id.sdk) { artifactType("aar") })
