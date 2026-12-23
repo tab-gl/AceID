@@ -116,6 +116,8 @@ jobs:
             echo "::notice title=AND-12 merged manifest::USE_FINGERPRINT is absent from the merged debug manifest"
           fi
           echo "::notice title=AND-12 merged manifest::$(grep -o 'android:allowBackup="[^"]*"\|android:hasFragileUserData="[^"]*"' "$MANIFEST" | tr '\n' ' ')"
+          # The element itself, so a maxSdkVersion (or its absence) is visible.
+          echo "::notice title=AND-12 USE_FINGERPRINT element::$(grep -o '<uses-permission[^>]*USE_FINGERPRINT[^>]*>' "$MANIFEST" | head -1 | tr -d '\n')"
       - name: Assemble unsigned release bundle
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
