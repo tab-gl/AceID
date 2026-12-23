@@ -337,6 +337,8 @@
     <string name="failure_unknown">Something went wrong. Try again.</string>
     <string name="failure_secure_connection">We can’t establish a secure connection to Ace ID. Try a different network or check your connection settings.</string>
     <string name="failure_response_rejected">Ace ID sent a response this app couldn’t read. Try again, and if it keeps happening, sign out and back in.</string>
+    <string name="failure_activity_cursor_invalid">The activity list has changed. Pull to refresh to reload it.</string>
+    <string name="failure_activity_page_limit">Older activity is available in your Ace ID account on the web.</string>
 
     <!-- Confirmations (EventCopy.kt). A completed action gets its own wording; these are
          never shown in place of a failure. -->

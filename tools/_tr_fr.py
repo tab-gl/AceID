@@ -224,6 +224,8 @@ STRINGS = {
     "failure_unknown": "Une erreur s’est produite. Réessayez.",
     "failure_secure_connection": "Impossible d’établir une connexion sécurisée avec Ace ID. Essayez un autre réseau ou vérifiez vos paramètres de connexion.",
     "failure_response_rejected": "Ace ID a renvoyé une réponse que cette application n’a pas pu lire. Réessayez, et si cela persiste, déconnectez-vous puis reconnectez-vous.",
+    "failure_activity_cursor_invalid": "La liste d’activité a changé. Tirez vers le bas pour la recharger.",
+    "failure_activity_page_limit": "Les activités plus anciennes sont disponibles sur le web, dans votre compte Ace ID.",
     "event_signed_in": "Connecté à Ace ID.",
     "event_signed_in_again": "Reconnecté avec Ace ID.",
     "event_signed_out": "Déconnecté d’Ace ID.",

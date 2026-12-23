@@ -228,6 +228,8 @@ STRINGS = {
     "failure_unknown": "問題が発生しました。もう一度お試しください。",
     "failure_secure_connection": "Ace ID との安全な接続を確立できません。別のネットワークを試すか、接続設定を確認してください。",
     "failure_response_rejected": "Ace ID からこのアプリが読み取れない応答が返されました。もう一度お試しください。それでも続く場合は、サインアウトしてから再度サインインしてください。",
+    "failure_activity_cursor_invalid": "アクティビティ一覧が更新されました。下にスワイプして再読み込みしてください。",
+    "failure_activity_page_limit": "過去のアクティビティは、ウェブの Ace ID アカウントでご覧いただけます。",
     "event_signed_in": "Ace ID にサインインしました。",
     "event_signed_in_again": "Ace ID で再度サインインしました。",
     "event_signed_out": "Ace ID からサインアウトしました。",

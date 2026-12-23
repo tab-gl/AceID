@@ -10,8 +10,10 @@
 #   `--check` fails loudly instead of the app silently reading an empty list.
 #
 #   This script is the "capture, don't author" fix for the contract drift that AND-01..03
-#   describe. The committed fixtures were authored from the service source as a baseline;
-#   this script replaces them with real responses.
+#   describe. The committed fixtures were NOT captured from the service: they were written
+#   from the audit's description of it and are UNVERIFIED until a run of this script
+#   (one-off capture, then commit the output) replaces them with real responses.
+#   Until then, treat any fixture-based green as a statement about the fixtures, not the service.
 #
 # USAGE
 #   # One-off capture (writes the four fixture files):

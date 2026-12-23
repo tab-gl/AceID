@@ -79,6 +79,21 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon assembleDebug --stacktrace
 
+      - name: Report merged-manifest permissions (AND-12)
+        # Evidence, not policy: lists what the merged debug manifest actually requests, so a
+        # library-contributed permission (e.g. USE_FINGERPRINT from androidx.biometric) is
+        # visible in the run rather than assumed absent from the source manifest.
+        run: |
+          MANIFEST=$(find app/build/intermediates -path '*debug*' -name AndroidManifest.xml | grep -i merged | head -1)
+          if [ -z "$MANIFEST" ]; then
+            echo "::warning title=Merged manifest not found::could not locate the merged debug manifest"
+            exit 0
+          fi
+          {
+            echo "### Merged manifest permissions (debug)"
+            echo ""
+            grep -o 'uses-permission[^>]*' "$MANIFEST" | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Assemble unsigned release bundle
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
@@ -166,8 +181,9 @@ jobs:
     runs-on: ubuntu-latest
     # Re-captures the four authenticated endpoints from staging and fails if the live
     # contract has drifted from the committed fixtures (AND-04). Runs nightly and on manual
-    # dispatch. Needs a staging session token; without it the job fails loudly rather than
-    # going green having contacted nothing.
+    # dispatch. When ACE_ID_CONTRACT_TOKEN is not configured the job is NOT RED and NOT
+    # silently skipped: the capture steps are skipped and a visible "not configured"
+    # warning is written to the run annotations and the job summary.
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     timeout-minutes: 20
 
@@ -177,17 +193,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require a contract token
+      - name: Check for a contract token
+        id: token
         env:
           TOKEN: ${{ secrets.ACE_ID_CONTRACT_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "ACE_ID_CONTRACT_TOKEN secret is not set; cannot capture the live contract." >&2
-            echo "Add a staging session token under Settings > Secrets as ACE_ID_CONTRACT_TOKEN." >&2
-            exit 1
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Contract capture not configured::ACE_ID_CONTRACT_TOKEN is not set, so the live contract was NOT checked. Add a staging session token as a repository secret to enable this job."
+            {
+              echo "### Contract capture: NOT CONFIGURED"
+              echo ""
+              echo "\`ACE_ID_CONTRACT_TOKEN\` is not set. The live contract was not captured or compared. This is a skip, not a pass."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Re-capture and diff against committed fixtures
+        if: steps.token.outputs.configured == 'true'
         env:
           ACE_ID_ISSUER: ${{ vars.ACE_ID_ISSUER || 'https://identity.ace-base.cc' }}
           ACE_ID_CONTRACT_TOKEN: ${{ secrets.ACE_ID_CONTRACT_TOKEN }}

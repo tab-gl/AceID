@@ -222,6 +222,8 @@
     <string name="failure_unknown">Etwas ist schiefgelaufen. Versuch es erneut.</string>
     <string name="failure_secure_connection">Wir können keine sichere Verbindung zu Ace ID herstellen. Versuch es mit einem anderen Netzwerk oder prüfe deine Verbindungseinstellungen.</string>
     <string name="failure_response_rejected">Ace ID hat eine Antwort gesendet, die diese App nicht lesen konnte. Versuch es erneut, und wenn es weiterhin passiert, melde dich ab und wieder an.</string>
+    <string name="failure_activity_cursor_invalid">Die Aktivitätsliste hat sich geändert. Ziehe zum Aktualisieren nach unten.</string>
+    <string name="failure_activity_page_limit">Ältere Aktivitäten findest du in deinem Ace ID-Konto im Web.</string>
     <string name="event_signed_in">Bei Ace ID angemeldet.</string>
     <string name="event_signed_in_again">Erneut bei Ace ID angemeldet.</string>
     <string name="event_signed_out">Von Ace ID abgemeldet.</string>

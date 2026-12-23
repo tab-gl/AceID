@@ -225,6 +225,8 @@ STRINGS = {
     "failure_unknown": "Etwas ist schiefgelaufen. Versuch es erneut.",
     "failure_secure_connection": "Wir können keine sichere Verbindung zu Ace ID herstellen. Versuch es mit einem anderen Netzwerk oder prüfe deine Verbindungseinstellungen.",
     "failure_response_rejected": "Ace ID hat eine Antwort gesendet, die diese App nicht lesen konnte. Versuch es erneut, und wenn es weiterhin passiert, melde dich ab und wieder an.",
+    "failure_activity_cursor_invalid": "Die Aktivitätsliste hat sich geändert. Ziehe zum Aktualisieren nach unten.",
+    "failure_activity_page_limit": "Ältere Aktivitäten findest du in deinem Ace ID-Konto im Web.",
     "event_signed_in": "Bei Ace ID angemeldet.",
     "event_signed_in_again": "Erneut bei Ace ID angemeldet.",
     "event_signed_out": "Von Ace ID abgemeldet.",

@@ -99,6 +99,27 @@ sealed class AceFailure(override val message: String) : Exception(message) {
             const val DEFAULT_MESSAGE = "Something went wrong. Try again."
         }
     }
+
+    /**
+     * The activity cursor is stale or was issued for a different page set. Recoverable by
+     * dropping the cursor and reloading page 0; its own kind so the app composes the wording
+     * from resources rather than showing the English fallback this module carries for logs.
+     */
+    class ActivityCursorInvalid(
+        message: String = "The activity list has changed. Pull to refresh to reload it.",
+    ) : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.ActivityCursorInvalid
+    }
+
+    /**
+     * The activity log has been read to its depth cap. Older entries exist but only on the
+     * web account; informational, not an error to retry.
+     */
+    class ActivityPageLimit(
+        message: String = "Older activity is available in your Ace ID account on the web.",
+    ) : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.ActivityPageLimit
+    }
 }
 
 /**
@@ -123,5 +144,16 @@ enum class FailureKind {
     SecureConnection,
     /** The response broke the wire contract (unreadable body, wrong shape). */
     ResponseRejected,
+    /**
+     * The activity cursor is stale or was issued for a different page set. Recoverable by
+     * dropping the cursor and reloading page 0; surfaced as its own kind so the app words it
+     * from resources rather than leaking an English sentence into a translated card.
+     */
+    ActivityCursorInvalid,
+    /**
+     * The activity log has been read to its depth cap. Older entries exist but only on the
+     * web account; informational, not an error to retry.
+     */
+    ActivityPageLimit,
     Unknown,
 }

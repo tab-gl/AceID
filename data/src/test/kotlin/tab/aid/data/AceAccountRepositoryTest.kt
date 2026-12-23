@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import tab.aid.core.AceFailure
+import tab.aid.core.FailureKind
 import tab.aid.core.ProfileProjector
 import tab.aid.core.ServiceHealth
 import tab.aid.data.api.ApiFactory
@@ -613,22 +614,22 @@ class AceAccountRepositoryTest {
         server.enqueue(MockResponse.Builder().code(400).body("""{"error":"invalid_cursor"}""").build())
         val cursorFailure = runCatching { repository().activity(limit = 25, page = 1, cursor = "stale") }
             .exceptionOrNull()
-        assertTrue("was $cursorFailure", cursorFailure is AceFailure.Unknown)
+        assertTrue("was $cursorFailure", cursorFailure is AceFailure.ActivityCursorInvalid)
         // invalid_cursor triggers the reload path, so it resolves to a page, not a failure.
         // Force the non-recoverable variant by requesting without a cursor.
         server.enqueue(MockResponse.Builder().code(400).body("""{"error":"invalid_cursor"}""").build())
         val noCursorFailure = runCatching { repository().activity(limit = 25, page = 0, cursor = null) }
             .exceptionOrNull()
-        assertTrue("was $noCursorFailure", noCursorFailure is AceFailure.Unknown)
-        assertTrue((noCursorFailure as AceFailure.Unknown).message.contains("refresh", ignoreCase = true))
+        assertTrue("was $noCursorFailure", noCursorFailure is AceFailure.ActivityCursorInvalid)
+        assertEquals(FailureKind.ActivityCursorInvalid, (noCursorFailure as AceFailure).kind)
 
         server.enqueue(
             MockResponse.Builder().code(400).body("""{"error":"page_limit_reached","max_page":500}""").build(),
         )
         val depthFailure = runCatching { repository().activity(limit = 25, page = 499, cursor = null) }
             .exceptionOrNull()
-        assertTrue("was $depthFailure", depthFailure is AceFailure.Unknown)
-        assertTrue((depthFailure as AceFailure.Unknown).message.contains("web", ignoreCase = true))
+        assertTrue("was $depthFailure", depthFailure is AceFailure.ActivityPageLimit)
+        assertEquals(FailureKind.ActivityPageLimit, (depthFailure as AceFailure).kind)
     }
 
     /**

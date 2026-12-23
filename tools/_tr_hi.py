@@ -227,6 +227,8 @@ STRINGS = {
     "failure_unknown": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
     "failure_secure_connection": "Ace ID से सुरक्षित कनेक्शन नहीं जुड़ पा रहा। कोई और नेटवर्क आज़माएँ या अपनी कनेक्शन सेटिंग जाँचें।",
     "failure_response_rejected": "Ace ID ने एक ऐसा जवाब भेजा जिसे यह ऐप पढ़ नहीं सका। फिर कोशिश करें, और अगर ऐसा बार-बार हो तो साइन आउट करके फिर साइन इन करें।",
+    "failure_activity_cursor_invalid": "गतिविधि सूची बदल गई है। फिर से लोड करने के लिए नीचे खींचें।",
+    "failure_activity_page_limit": "पुरानी गतिविधि आपके Ace ID खाते पर वेब पर उपलब्ध है।",
     "event_signed_in": "Ace ID में साइन इन हो गया।",
     "event_signed_in_again": "Ace ID से फिर साइन इन हो गया।",
     "event_signed_out": "Ace ID से साइन आउट हो गया।",

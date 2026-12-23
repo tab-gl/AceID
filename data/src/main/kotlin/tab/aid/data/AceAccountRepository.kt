@@ -71,10 +71,6 @@ class AceAccountRepository(
         /** Server error codes the activity log can return (`src/server.js:3130-3150`). */
         private const val INVALID_CURSOR_ERROR = "invalid_cursor"
         private const val PAGE_LIMIT_ERROR = "page_limit_reached"
-        private const val INVALID_CURSOR_MESSAGE =
-            "The activity list has changed. Pull to refresh to reload it."
-        private const val PAGE_LIMIT_MESSAGE =
-            "Older activity is available in your Ace ID account on the web."
     }
 
     /**
@@ -155,7 +151,7 @@ class AceAccountRepository(
             // a different page set. The safe recovery is to drop it and reload page 0 rather
             // than showing a generic error and stranding the user on an empty list.
             .recoverCatching { failure ->
-                if (cursor != null && failure is AceFailure.Unknown && failure.message == INVALID_CURSOR_MESSAGE) {
+                if (cursor != null && failure is AceFailure.ActivityCursorInvalid) {
                     loadActivity(pageSize, 0, null)
                 } else {
                     throw failure
@@ -279,8 +275,8 @@ class AceAccountRepository(
         // went wrong".
         if (response.code() == 400) {
             when (serverMessage) {
-                INVALID_CURSOR_ERROR -> return AceFailure.Unknown(INVALID_CURSOR_MESSAGE)
-                PAGE_LIMIT_ERROR -> return AceFailure.Unknown(PAGE_LIMIT_MESSAGE)
+                INVALID_CURSOR_ERROR -> return AceFailure.ActivityCursorInvalid()
+                PAGE_LIMIT_ERROR -> return AceFailure.ActivityPageLimit()
             }
         }
         return AceErrorMapper.fromStatus(response.code(), serverMessage)
