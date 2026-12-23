@@ -71,6 +71,13 @@ jobs:
             done
           fi
 
+      - name: Robolectric runtime is pinned (AND-12 test-runtime pin)
+        if: always()
+        run: |
+          for dir in app/build/robolectric-runtime designsystem/build/robolectric-runtime; do
+            echo "::notice title=Robolectric runtime::$dir: $(ls "$dir" 2>/dev/null | tr '\n' ' ')"
+          done
+
       - name: Compose and screen tests (Robolectric, JVM)
         # Explicit patterns: the screen tests are named for the surface they cover
         # (SecurityScreenTest, ScreenUiTest, DesignSystemTest), not all "*UiTest".

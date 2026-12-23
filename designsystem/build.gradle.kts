@@ -68,3 +68,27 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.compose.ui.test.manifest)
 }
+
+// Robolectric resolves its Android runtime (android-all-instrumented) at test time, outside
+// Gradle's repositories and cache. Pinning it as a test-only dependency makes Gradle fetch and
+// cache it, and points Robolectric at that copy, so a test run does not depend on a separate
+// download. The coordinate is the one Robolectric 4.16 requests for this suite (SDK 34).
+val robolectricRuntime by configurations.creating {
+    isTransitive = false
+}
+
+dependencies {
+    robolectricRuntime("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+}
+
+val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
+
+val resolveRobolectricRuntime by tasks.registering(Copy::class) {
+    from(robolectricRuntime)
+    into(robolectricRuntimeDir)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(resolveRobolectricRuntime)
+    systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+}
