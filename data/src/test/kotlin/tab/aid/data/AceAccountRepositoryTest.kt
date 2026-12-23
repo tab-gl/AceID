@@ -1,11 +1,15 @@
 package tab.aid.data
 
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
-import mockwebserver3.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -640,19 +644,34 @@ class AceAccountRepositoryTest {
      */
     @Test
     fun connectionFailureIsAttemptedOnceNotAmplified() = runTest {
-        val repository = AceAccountRepository(
-            api = ApiFactory.create(server.url("/").toString(), ApiFactory.okHttpClient(false)),
-            tokenProvider = { "access-token" },
-            retryDelaysMillis = listOf(1L, 1L),
-        )
-        // The connection is dropped after the request is read. This is a deterministic network
-        // drop on every runner; a closed port is not, since some runners report it as a timeout.
-        server.enqueue(MockResponse.Builder().socketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST).build())
+        // A plain loopback listener that accepts each connection and closes it at once: a
+        // deterministic dropped connection on every runner. (A closed port is not: some runners
+        // report it as a timeout, which is a different outcome.) Counting accepts counts the
+        // attempts that reached the wire.
+        val accepts = AtomicInteger(0)
+        ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { listener ->
+            thread(isDaemon = true) {
+                while (true) {
+                    val socket = try {
+                        listener.accept()
+                    } catch (closed: IOException) {
+                        return@thread
+                    }
+                    accepts.incrementAndGet()
+                    socket.close()
+                }
+            }
+            val repository = AceAccountRepository(
+                api = ApiFactory.create("http://127.0.0.1:${listener.localPort}/", ApiFactory.okHttpClient(false)),
+                tokenProvider = { "access-token" },
+                retryDelaysMillis = listOf(1L, 1L),
+            )
 
-        val failure = runCatching { repository.me() }.exceptionOrNull()
-        assertTrue("was $failure", failure is AceFailure.Offline)
-        // One attempt on the wire: OkHttp's own retry is off and the app does not retry Offline.
-        assertEquals(1, server.requestCount)
+            val failure = runCatching { repository.me() }.exceptionOrNull()
+            assertTrue("was $failure", failure is AceFailure.Offline)
+            // One attempt on the wire: OkHttp's own retry is off and the app does not retry Offline.
+            assertEquals(1, accepts.get())
+        }
     }
 
     /**
