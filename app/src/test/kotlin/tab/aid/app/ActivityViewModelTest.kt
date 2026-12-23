@@ -144,6 +144,28 @@ class ActivityViewModelTest {
     }
 
     @Test
+    fun aPageLimitStopsPagingAndIsNotAnError() = runTest(dispatcher) {
+        // The first page offers more; the second is refused at the depth cap.
+        val accounts = FakeAccountRepository().apply {
+            activityResult = { _, page, _ ->
+                if (page == 0) ActivityPage(entries = emptyList(), nextCursor = "c-0", total = 730)
+                else throw AceFailure.ActivityPageLimit()
+            }
+        }
+        val viewModel = ActivityViewModel(accounts)
+        advanceUntilIdle()
+        assertEquals(730, viewModel.state.value.total)
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.depthLimited)
+        assertNull(state.errorKind)
+        assertFalse(state.hasMore)
+    }
+
+    @Test
     fun offlineKeepsTheEntriesItAlreadyHad() = runTest(dispatcher) {
         val accounts = FakeAccountRepository()
         val viewModel = ActivityViewModel(accounts)

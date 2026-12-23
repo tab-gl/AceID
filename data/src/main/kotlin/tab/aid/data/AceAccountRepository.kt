@@ -146,18 +146,18 @@ class AceAccountRepository(
         // Depth is capped at 500 and page numbers start at 0, so 499 is the last one the
         // service will serve. Asking past it is a request the server has refused in advance.
         val pageNumber = page.coerceIn(0, AccountRepository.MAX_ACTIVITY_PAGE_DEPTH - 1)
-        return@withContext runCatching { loadActivity(pageSize, pageNumber, cursor) }
-            // The server returns 400 invalid_cursor when a cursor is stale or was issued for
-            // a different page set. The safe recovery is to drop it and reload page 0 rather
-            // than showing a generic error and stranding the user on an empty list.
-            .recoverCatching { failure ->
-                if (cursor != null && failure is AceFailure.ActivityCursorInvalid) {
-                    loadActivity(pageSize, 0, null)
-                } else {
-                    throw failure
-                }
-            }
-            .getOrThrow()
+        // The server returns 400 invalid_cursor when a cursor is stale or was issued for a
+        // different page set. The safe recovery is to drop it and reload page 0 rather than
+        // showing a generic error and stranding the user on an empty list. Explicit try/catch
+        // rather than runCatching, so cancellation is never caught and handled as a failure.
+        return@withContext try {
+            loadActivity(pageSize, pageNumber, cursor)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: AceFailure.ActivityCursorInvalid) {
+            if (cursor == null) throw failure
+            loadActivity(pageSize, 0, null)
+        }
     }
 
     private suspend fun loadActivity(pageSize: Int, pageNumber: Int, cursor: String?): ActivityPage {

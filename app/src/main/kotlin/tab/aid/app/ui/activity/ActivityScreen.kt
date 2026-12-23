@@ -114,6 +114,8 @@ fun ActivityScreen(
             else -> ActivityList(
                 entries = state.entries,
                 hasMore = state.hasMore,
+                total = state.total,
+                depthLimited = state.depthLimited,
                 loadingMore = state.loadingMore,
                 onLoadMore = onLoadMore,
                 onOpenWeb = onOpenWeb,
@@ -126,6 +128,8 @@ fun ActivityScreen(
 private fun ActivityList(
     entries: List<ActivityEntry>,
     hasMore: Boolean,
+    total: Int?,
+    depthLimited: Boolean,
     loadingMore: Boolean,
     onLoadMore: () -> Unit,
     onOpenWeb: () -> Unit,
@@ -145,6 +149,11 @@ private fun ActivityList(
     }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        if (total != null) {
+            item {
+                AceSectionLabel(stringResource(R.string.activity_count_of, entries.size, total))
+            }
+        }
         items(entries, key = { it.id }) { entry ->
             ActivityRow(entry)
             AceDivider()
@@ -163,6 +172,18 @@ private fun ActivityList(
                         AceTextButton(text = stringResource(R.string.activity_load_older), onClick = onLoadMore)
                     }
                 }
+            }
+        }
+        if (depthLimited) {
+            item {
+                Text(
+                    text = stringResource(R.string.failure_activity_page_limit),
+                    style = AceTypeScale.Small.copy(fontSize = 12.sp),
+                    color = AceTheme.palette.muted,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = AceTheme.spacing.step),
+                )
             }
         }
         item {

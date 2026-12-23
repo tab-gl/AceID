@@ -219,6 +219,7 @@ STRINGS = {
     "failure_response_rejected": "Ace ID envió una respuesta que esta app no pudo leer. Inténtalo de nuevo y, si sigue pasando, cierra sesión y vuelve a entrar.",
     "failure_activity_cursor_invalid": "La lista de actividad ha cambiado. Desliza hacia abajo para volver a cargarla.",
     "failure_activity_page_limit": "La actividad anterior está disponible en tu cuenta de Ace ID en la web.",
+    "activity_count_of": "%1$d de %2$d eventos",
     "event_signed_in": "Sesión iniciada en Ace ID.",
     "event_signed_in_again": "Sesión iniciada de nuevo con Ace ID.",
     "event_signed_out": "Has cerrado la sesión de Ace ID.",

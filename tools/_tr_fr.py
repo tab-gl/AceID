@@ -226,6 +226,7 @@ STRINGS = {
     "failure_response_rejected": "Ace ID a renvoyé une réponse que cette application n’a pas pu lire. Réessayez, et si cela persiste, déconnectez-vous puis reconnectez-vous.",
     "failure_activity_cursor_invalid": "La liste d’activité a changé. Tirez vers le bas pour la recharger.",
     "failure_activity_page_limit": "Les activités plus anciennes sont disponibles sur le web, dans votre compte Ace ID.",
+    "activity_count_of": "%1$d sur %2$d événements",
     "event_signed_in": "Connecté à Ace ID.",
     "event_signed_in_again": "Reconnecté avec Ace ID.",
     "event_signed_out": "Déconnecté d’Ace ID.",

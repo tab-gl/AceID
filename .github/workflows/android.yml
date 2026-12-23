@@ -22,6 +22,8 @@ concurrency:
 jobs:
   build:
     name: Build, test and lint
+    # Not on the nightly cron: that slot runs only the contract capture (AND-04).
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -54,7 +56,20 @@ jobs:
         run: python3 tools/write-translations.py --check
 
       - name: Unit tests (domain, data, design system, app)
-        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
+        # Gradle's output is kept so that a failure with no test report (a compile error, or a
+        # dependency that cannot be fetched) is still visible: the step below surfaces it.
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest --stacktrace 2>&1 | tee gradle-unit.log
+
+      - name: Surface Gradle errors when the unit-test step failed
+        if: failure()
+        run: |
+          if [ -f gradle-unit.log ]; then
+            grep -E '^e: |What went wrong|Could not |Failed to |FAILURE:' gradle-unit.log | head -40 | while IFS= read -r line; do
+              printf '::error title=Gradle::%s\n' "$(printf '%s' "$line" | sed 's/%/%25/g')"
+            done
+          fi
 
       - name: Compose and screen tests (Robolectric, JVM)
         # Explicit patterns: the screen tests are named for the surface they cover

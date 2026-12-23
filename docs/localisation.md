@@ -81,3 +81,28 @@ knows the Arabic plural forms so adding it is a table, not a rewrite.
    1 day ago. Polish or Russian will only be worth testing once those locales exist.
 5. Run `--pseudo-locales en-XA` (Android Studio's pseudolocale) for a layout pass that shows
    truncation before any real translation does.
+
+## Locale status and review
+
+| Locale | Tables | Status | Native review |
+| --- | --- | --- | --- |
+| English (`values/`) | source | shipped | n/a |
+| Spanish (`es`), German (`de`), French (`fr`), Hindi (`hi`), Japanese (`ja`) | `tools/_tr_<locale>.py` | shipped; written by the authoring session, not a localisation service | **pending** — a native reviewer must read every string before a store release |
+| Bengali (`bn`), Marathi (`mr`), Tamil (`ta`), Telugu (`te`), Kannada (`kn`) | none | **deferred (AND-11)** | not started |
+
+### AND-11: five Indian locales — deferred
+
+The five Indian locales are **not shipped**. Deferral was agreed by the reviewer on this
+branch. The reason is volume and quality, not tooling: `write-translations.py` refuses a
+partial table, so each locale needs all of the default file's strings (about 227) plus
+plurals, and that wording needs a native reviewer before it reaches users. Machine text is
+not shipped silently in their place.
+
+To pick it up: add `tools/_tr_<locale>.py` for each locale, register it in
+`tools/_translation_tables.py` and `LOCALE_NAMES`, run `write-translations.py`, and get a
+native reviewer's sign-off per locale before adding a row above as "reviewed".
+
+### Activity count label
+
+The activity screen shows "N of M events" from the service's total (`activity_count_of`).
+That string is translated in the five shipped locales like every other.
