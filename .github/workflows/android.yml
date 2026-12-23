@@ -109,6 +109,13 @@ jobs:
             echo ""
             grep -o 'uses-permission[^>]*' "$MANIFEST" | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
+          # The same facts as an annotation, so they are visible without opening the run summary.
+          if grep -q 'android.permission.USE_FINGERPRINT' "$MANIFEST"; then
+            echo "::notice title=AND-12 merged manifest::USE_FINGERPRINT is present in the merged debug manifest"
+          else
+            echo "::notice title=AND-12 merged manifest::USE_FINGERPRINT is absent from the merged debug manifest"
+          fi
+          echo "::notice title=AND-12 merged manifest::$(grep -o 'android:allowBackup="[^"]*"\|android:hasFragileUserData="[^"]*"' "$MANIFEST" | tr '\n' ' ')"
       - name: Assemble unsigned release bundle
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
