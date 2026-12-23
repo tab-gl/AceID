@@ -609,6 +609,7 @@ class AceAccountRepositoryTest {
         assertEquals(1, page.entries.size)
         // First attempt (page 1, cursor=stale) failed; the reload used page 0 and no cursor.
         assertEquals(2, server.requestCount)
+        server.takeRequest() // the stale-cursor attempt
         val reload = server.takeRequest()
         assertTrue(reload.target.contains("page=0"))
         assertFalse(reload.target.contains("cursor"))
@@ -620,12 +621,8 @@ class AceAccountRepositoryTest {
      */
     @Test
     fun activityErrorCodesAreActionable() = runTest {
-        server.enqueue(MockResponse.Builder().code(400).body("""{"error":"invalid_cursor"}""").build())
-        val cursorFailure = runCatching { repository().activity(limit = 25, page = 1, cursor = "stale") }
-            .exceptionOrNull()
-        assertTrue("was $cursorFailure", cursorFailure is AceFailure.ActivityCursorInvalid)
-        // invalid_cursor triggers the reload path, so it resolves to a page, not a failure.
-        // Force the non-recoverable variant by requesting without a cursor.
+        // A stale cursor is recovered by reloading page 0 (see invalidCursorReloadsFromPageZero),
+        // so this test covers the two codes that are surfaced, both without a cursor.
         server.enqueue(MockResponse.Builder().code(400).body("""{"error":"invalid_cursor"}""").build())
         val noCursorFailure = runCatching { repository().activity(limit = 25, page = 0, cursor = null) }
             .exceptionOrNull()
