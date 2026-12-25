@@ -13,7 +13,7 @@
 # and delete this script, the flatDir repository and libs/.
 set -euo pipefail
 
-VERSION="${ACE_ID_SDK_VERSION:-0.2.5}"
+VERSION="${ACE_ID_SDK_VERSION:-0.2.7}"
 REPO="tab-gl/aid-sdk"
 ASSET="ace-id-sdk-android-${VERSION}.aar"
 BASE_URL="https://github.com/${REPO}/releases/download/${VERSION}"

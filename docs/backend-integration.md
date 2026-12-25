@@ -34,7 +34,7 @@ that stays compatible when the SDK changes.
 
 ### SDK surface, verified against source
 
-Every SDK member this app calls was checked against the pinned tag — `0.2.5`, the
+Every SDK member this app calls was checked against the pinned tag — `0.2.7`, the
 version named in `gradle/libs.versions.toml` and fetched by
 `tools/fetch-ace-id-sdk.sh` — at `android/library/src/main/java/tab/aid/sdk/`,
 rather than against memory of its documentation, because the app ships against
