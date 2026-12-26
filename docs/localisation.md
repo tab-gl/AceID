@@ -87,7 +87,7 @@ knows the Arabic plural forms so adding it is a table, not a rewrite.
 | Locale | Tables | Status | Native review |
 | --- | --- | --- | --- |
 | English (`values/`) | source | shipped | n/a |
-| Spanish (`es`), German (`de`), French (`fr`), Hindi (`hi`), Japanese (`ja`) | `tools/_tr_<locale>.py` | shipped; written by the authoring session, not a localisation service | **pending** — a native reviewer must read every string before a store release |
+| Spanish (`es`), German (`de`), French (`fr`), Hindi (`hi`), Japanese (`ja`) | `tools/_tr_<locale>.py` | **shipped in-app; not in the store listing** (store listing is English only, see `RELEASE-CHECKLIST.md`) | **pending — review debt due 2027-01-31.** A native reviewer must read every string before the review is recorded here. |
 | Bengali (`bn`), Marathi (`mr`), Tamil (`ta`), Telugu (`te`), Kannada (`kn`) | none | **deferred (AND-11)** | not started |
 
 ### AND-11: five Indian locales — deferred
@@ -106,3 +106,18 @@ native reviewer's sign-off per locale before adding a row above as "reviewed".
 
 The activity screen shows "N of M events" from the service's total (`activity_count_of`).
 That string is translated in the five shipped locales like every other.
+
+### Store listing versus in-app strings
+
+These are separate decisions. The store listing (title, short description, screenshots) is
+English only for the first release, and that is a hard gate. The five in-app locales are a
+quality risk, not a compliance one: they ship, and the review debt is recorded above against a
+date.
+
+### `present-not-shipped` (not yet implemented)
+
+If the release owner decides unreviewed strings must not ship, a locale is kept in the tables but
+marked as present and not shipped. Dropping its `_tr_<locale>.py` table would hide the debt, and
+`check-translations.py` would then stop naming the locale. The intended mechanism is a per-locale
+`shipped` flag, read by the build, which excludes that locale's `values-<locale>` directory.
+`check-translations.py` would still check the table. This is not implemented yet.
