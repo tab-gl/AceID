@@ -79,10 +79,22 @@ with retry) are one click away, and they carry no ViewModel wiring to drift.
 ```bash
 ./gradlew testDebugUnitTest           # domain, data, design system, app (JVM)
 ./gradlew lintDebug                   # Android Lint, abortOnError = true
-./gradlew assembleDebug               # debug APK
+./gradlew assembleDebug               # debug APK (universal)
 ./gradlew assembleRelease             # minified unsigned release
 ./gradlew connectedDebugAndroidTest   # instrumented Compose test (needs a device)
 ```
+
+Per-ABI APKs, when a build has to be handed out per architecture:
+
+```bash
+./gradlew assembleDebug -PabiSplits=true     # app-{arm64-v8a,armeabi-v7a,x86,x86_64}-debug.apk
+./gradlew assembleRelease -PabiSplits=true   # same, minified
+```
+
+The APK carries one copy of `libandroidx.graphics.path.so` and
+`libdatastore_shared_counter.so` per architecture; the split gives each device only
+its own and drops the rest. Without the property the build stays a single universal
+APK, so the flag changes nothing for a normal run.
 
 Useful subsets:
 

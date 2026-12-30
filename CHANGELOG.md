@@ -6,6 +6,14 @@ All notable changes to Ace ID for Android. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Per-ABI APKs.** `-PabiSplits=true` builds one APK per architecture
+  (`app-arm64-v8a-debug.apk`, `app-armeabi-v7a-debug.apk`, `app-x86-debug.apk`,
+  `app-x86_64-debug.apk`) instead of the universal one, so a device is not handed the
+  other three copies of the two native libraries the APK carries. A plain
+  `assembleDebug` / `assembleRelease` still builds the universal APK.
+
 ### Changed
 
 - **The design system now runs on Material 3 Expressive, in the monochrome palette.** The

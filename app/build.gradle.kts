@@ -86,6 +86,24 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    /*
+     * Per-ABI APKs, opt-in with -PabiSplits=true.
+     *
+     * The APK carries four small native libraries (androidx.graphics.path and the
+     * datastore counter), one copy per architecture, so a split hands each device only
+     * the one it runs and drops the rest. The universal APK is what a plain
+     * assembleDebug / assembleRelease builds, so nothing changes unless the property is
+     * passed.
+     */
+    splits {
+        abi {
+            isEnable = providers.gradleProperty("abiSplits").orNull == "true"
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     packaging {
         resources {
             excludes += setOf(
