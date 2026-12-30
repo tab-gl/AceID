@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -51,8 +52,10 @@ import javax.net.ssl.SSLHandshakeException
  * [AccountRepository] over the Ace ID account API.
  *
  * Retry policy: idempotent GETs are retried twice on transport failures and on
- * 5xx/429, with exponential backoff (400 ms, 1200 ms). This mirrors the budget
- * the first-party console uses for reads. Non-GET calls are never added here.
+ * 5xx/429, with exponential backoff (400 ms, 1200 ms) and up to 50% jitter on each
+ * delay, so clients that failed together do not retry in lockstep. This mirrors the
+ * budget the first-party console uses for reads. A `Retry-After` from the server is
+ * honoured as sent. Non-GET calls are never retried here.
  *
  * Authorisation failures are not retried and 401 is reported as
  * [AceFailure.SessionExpired] so the caller can end the session.
@@ -313,7 +316,7 @@ class AceAccountRepository(
                 val retryable = error !is ResponseBodyTooLargeException && isTransient(mapped)
                 if (!retryable || attempt == maxAttempts - 1) throw mapped
                 lastFailure = mapped
-                delay(retryDelaysMillis[attempt])
+                delay(jittered(retryDelaysMillis[attempt]))
                 continue
             }
 
@@ -324,10 +327,18 @@ class AceAccountRepository(
             if (!transient || attempt == maxAttempts - 1) throw failure
             lastFailure = failure
             val retryAfter = response.headers()["Retry-After"]?.toLongOrNull()?.let { (it * 1000).coerceAtMost(2_000) }
-            delay(retryAfter ?: retryDelaysMillis[attempt])
+            delay(retryAfter ?: jittered(retryDelaysMillis[attempt]))
         }
         throw lastFailure ?: AceFailure.Unknown()
     }
+
+    /**
+     * Spreads a retry over its delay plus up to half of it again: a fleet that lost the
+     * network at the same moment (an outage, a lift, a dropped connection) would otherwise
+     * come back in lockstep. The server's own `Retry-After` is never jittered.
+     */
+    private fun jittered(delayMillis: Long): Long =
+        delayMillis + Random.nextLong(0, delayMillis / 2 + 1)
 
     private fun mapHttp(response: Response<*>): AceFailure {
         val serverMessage = runCatching {

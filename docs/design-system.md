@@ -268,6 +268,30 @@ selected tab.
 | `AceStatusChip` | — | pill, 9sp uppercase, 1dp border |
 | `AceAvatar` | — | **circle**, 1dp ink border, initials |
 
+### The graph-paper backdrop
+
+`AceBackdrop` (AceTheme.kt) paints the page in three layers: the paper colour, the
+sign-in page's soft white wash, and the landing hero's **graph paper**
+(`Modifier.aceGraphPaper()`, AceGraphPaper.kt). Every screen sits on this backdrop, so
+the grid is drawn once behind the content rather than per screen.
+
+| Web (`landing.css` `.hero::before` / `.hero::after`, `landing.js` `lightGrid`) | Here |
+| --- | --- |
+| 64px cells, 1px lines (`--s-8`) | 64dp cells, 1dp lines |
+| `--ace-line-soft` at 50%, 62% while lit | the same, from `palette.lineSoft` |
+| `--ace-fg` at 30% inside a 240px circle | `palette.ink` at 30%, 240dp radius |
+| mask `120% 90% at 50% 0%, #000 30%, transparent 85%` | top-centre radial fade, 30% → 85% |
+| drift `(x/w - 0.5) * 10px` | ±5dp, `tween(250, ease-out)` |
+| light `opacity .35s ease` | `tween(350, ease-out)` |
+| `prefers-reduced-motion` skips the lighting | `ANIMATOR_DURATION_SCALE == 0` draws it still |
+
+The pointer is read on the **Initial** pass of the pointer events, so a scroll, a button
+or a list row under the finger still receives its own events and nothing is consumed.
+The pointer only writes state the draw phase reads (an `Animatable` and the pointer
+offset), so moving a finger redraws the grid and recomposes nothing. The lines are
+clipped to their radial mask with `DstIn` in one layer per pass — the base grid, then
+the ink lines inside the pointer's circle.
+
 ### Liquid glass
 
 `AceGlassSurface` (designsystem/AceGlass.kt) is the one effect that is not a stock
@@ -390,6 +414,7 @@ controls that would silently do nothing.
 designsystem/src/main/kotlin/tab/aid/design/
   AceColors.kt      AcePalette, AceLightPalette, AceDarkPalette, LocalAcePalette
   AceTheme.kt       AceIdTheme, toColorScheme(), AceTheme, AceBackdrop, AceShapes
+  AceGraphPaper.kt  Modifier.aceGraphPaper (the landing hero's pointer-lit grid)
   AceType.kt        GeistPixelFamily, CsAsenaPixelFamily, AceTypeScale, AceTypography
   AceShape.kt       AceSquareShape (the only shape in the system)
   AceDimens.kt      AceSpacing (measured values), LocalAceSpacing

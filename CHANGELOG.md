@@ -37,7 +37,16 @@ All notable changes to Ace ID for Android. The format follows
 - The Identity details card and the Edit profile sheet resize with the theme's expressive
   spatial spring (`animateContentSize(AceMotion.spatial())`) when a value changes or an
   error notice arrives.
-
+- **The graph-paper backdrop.** Every screen now sits on the landing hero's graph
+  paper: 64dp cells in `lineSoft`, faded from the top, with the ink grid lighting up in a
+  240dp circle around the pointer and the sheet drifting ±5dp as it moves
+  (`Modifier.aceGraphPaper()`, `AceGraphPaper.kt`). It is drawn once behind the content
+  in `AceBackdrop`, reads the pointer on the Initial pass so no gesture is consumed, and
+  stays still when the system animations are off.
+- **Checklist audit.** `docs/checklist-audit.md` reviews the app against the 100-point
+  performance checklist and the 103 pre-shipping checks, with the status and the evidence
+  for every row. Two gaps it named are fixed here: retry delays now carry up to 50%
+  jitter, and Dependabot watches Gradle and GitHub Actions.
 - **The interface icons are the Solar Icon Set.** The 39 interface glyphs in `AceSymbols`
   now ship Solar's `linear` and `bold` cuts (`ic_ace_*_linear.xml`, `ic_ace_*_bold.xml`,
   CC BY 4.0) in place of the product's traced `ic_ace_*.xml` glyphs; the logo, the

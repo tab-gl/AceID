@@ -1,7 +1,6 @@
 package tab.aid.design
 
 import android.app.Activity
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -15,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -158,13 +158,18 @@ object AceTheme {
 }
 
 /**
- * The Ace ID page backdrop.
+ * The Ace ID page backdrop: the paper, the wash and the graph paper, in that order.
  *
  * The live sign-in page paints one very soft white wash from the top centre over
  * the paper colour (`radial-gradient(circle at 50% -10%, rgba(255,255,255,.95),
  * transparent 42%)`). It is subtle by design — paper, not a gradient hero — so the
  * same wash is reproduced here, and it is skipped in dark mode where the equivalent
  * would be a haze over the ink surface.
+ *
+ * Over it sits the product's graph paper ([aceGraphPaper]): the landing hero's 64dp
+ * grid, lit in a 240dp circle around the pointer, drifting a few dp as it moves. Every
+ * screen uses this backdrop, so every page carries it, and the grid is drawn once
+ * behind the content rather than per screen.
  */
 @Composable
 fun AceBackdrop(
@@ -173,20 +178,30 @@ fun AceBackdrop(
     content: @Composable () -> Unit,
 ) {
     val palette = AceTheme.palette
-    Box(modifier = modifier.background(palette.background)) {
-        if (withWash && palette.isLight) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = 0.95f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, -size.height * 0.10f),
-                        radius = size.width * 0.42f,
-                    ),
-                    radius = size.width * 0.42f,
-                    center = Offset(size.width * 0.5f, -size.height * 0.10f),
-                )
-            }
-        }
+    Box(
+        modifier = modifier
+            .background(palette.background)
+            .aceWash(enabled = withWash && palette.isLight)
+            .aceGraphPaper(),
+    ) {
         content()
     }
+}
+
+/**
+ * The very soft white wash at the top centre of the light theme: `radial-gradient(
+ * circle at 50% -10%, rgba(255,255,255,.95), transparent 42%)`.
+ */
+private fun Modifier.aceWash(enabled: Boolean): Modifier = if (!enabled) this else drawBehind {
+    val radius = size.width * 0.42f
+    val centre = Offset(size.width * 0.5f, -size.height * 0.10f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color.White.copy(alpha = 0.95f), Color.Transparent),
+            center = centre,
+            radius = radius,
+        ),
+        radius = radius,
+        center = centre,
+    )
 }

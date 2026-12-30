@@ -1,0 +1,25 @@
+# Dependency update proposals.
+#
+# The versions in gradle/libs.versions.toml are pinned deliberately (see docs/build.md
+# for the ones that cannot move without a code change), so Dependabot opens a weekly
+# pull request per group and the pins are reviewed there rather than bumped blind.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      android-gradle:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
