@@ -16,12 +16,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import tab.aid.app.R
 import tab.aid.app.ui.failureMessage
 import tab.aid.core.Account
@@ -63,6 +69,16 @@ fun IdentityScreen(
     onSave: (ProfileChange) -> Unit = {},
 ) {
     val palette = AceTheme.palette
+    // A save closes the sheet; the confirmation sits on the screen it came from and
+    // clears itself, so the next visit does not show a stale "updated".
+    var showSaved by remember { mutableStateOf(false) }
+    LaunchedEffect(state.savedAt) {
+        if (state.savedAt > 0) {
+            showSaved = true
+            delay(2_500)
+            showSaved = false
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -93,6 +109,13 @@ fun IdentityScreen(
             else -> {
                 if (state.refreshing) {
                     AceNotice(text = stringResource(R.string.identity_refreshing), tone = AceNoticeTone.Info)
+                    Spacer(Modifier.height(AceTheme.spacing.tight))
+                }
+                if (showSaved) {
+                    AceNotice(
+                        text = stringResource(R.string.identity_edit_saved),
+                        tone = AceNoticeTone.Success,
+                    )
                     Spacer(Modifier.height(AceTheme.spacing.tight))
                 }
                 ProfileHeader(account = state.account, emailVerified = state.emailVerified)
