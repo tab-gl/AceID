@@ -34,7 +34,7 @@ The app runs on **Material 3 Expressive** — Google's official `androidx.compos
 package (`MaterialExpressiveTheme`, the expressive motion scheme, the rounded shape
 scale, `ShortNavigationBar`, `LoadingIndicator`, `SegmentedButton`) — in Ace ID's
 monochrome paper-and-ink palette: Geist Pixel for UI with CS Asena Pixel for display
-headings, the product's own icon pack, and floating surfaces (the navigation bar, the
+headings, the Solar Icon Set (linear and bold cuts), and floating surfaces (the navigation bar, the
 Settings affordance) made of liquid glass with Kyant0/AndroidLiquidGlass. Every value is
 traced to its source in **[docs/design-system.md](docs/design-system.md)**, and the
 static lane fails the build if the system drifts.

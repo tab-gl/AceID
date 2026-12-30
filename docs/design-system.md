@@ -206,21 +206,30 @@ transform can never be forgotten.
 
 ### The icon pack
 
-Ace ID ships its **own** glyphs: filled, even-odd, 24×24, traced from the product's
-icon sheet (`public/js/ace-icons.js`). The 43 glyphs used by this app are the product's
-exact path data, imported from `main` and reproduced unmodified in
-`designsystem/src/main/res/drawable/ic_ace_*.xml`; the only change is that fill/stroke
-is bound to `?attr/currentColor` so a `VectorDrawable` can be tinted.
+The interface glyphs are the **Solar Icon Set** (CC BY 4.0,
+<https://icon-sets.iconify.design/solar>), 24×24. Each of the 39 `AceSymbols` glyphs
+that Solar has an equivalent for ships two cuts of the set's artwork: its `linear` cut
+in `designsystem/src/main/res/drawable/ic_ace_*_linear.xml` and its `bold` cut in
+`ic_ace_*_bold.xml`. They are the set's own path data, converted from its SVG source to
+a `VectorDrawable`; the only change is that fill/stroke is bound to `?attr/currentColor`
+so it can be tinted. Nothing is redrawn.
+
+`AceSymbols` keeps the product's vocabulary (`User`, `Shield`, `Key`, `Qr`, `Devices`,
+`Gear`, …) so call sites never name a Solar icon: each entry carries the linear cut as
+`icon` and the bold cut as `boldIcon`. `AceIcon` draws the linear cut by default;
+`filled = true` draws the bold one, and the bottom bar passes `filled = selected` so the
+destination you are on is bold and the rest are linear.
 
 | Rule | Implementation |
 | --- | --- |
 | Never substitute Material Icons | No `material-icons-*` dependency exists; the strings `Icons.Default` / `Icons.Filled` appear nowhere |
-| Preserve the 24×24 box and silhouette | Path data is byte-identical to the source |
-| Provider logos stay separate | Provider marks are not in the Ace pack; the app does not fake them |
+| Preserve the 24×24 box and silhouette | Path data comes from Solar's SVG source unmodified |
+| Brand marks are not icon-set glyphs | The logo, the fingerprint mark and the Instagram and Bluesky marks stay Ace ID's own artwork, one cut for both |
+| Provider logos stay separate | Provider marks are not in the pack; the app does not fake them |
 
-`AceSymbols` names them with the product's own vocabulary (`User`, `Shield`, `Key`,
-`Qr`, `Devices`, `Gear`, …). The pack is single-weight, so `AceIcon` has no outline/bold
-switch to get wrong.
+Solar's linear cut is a 1.5 stroke; the bold cut is a solid fill, so a bold glyph is
+optically heavier than a linear one at the same `size` — which is what marks the
+selected tab.
 
 ### Brand
 
@@ -384,7 +393,7 @@ designsystem/src/main/kotlin/tab/aid/design/
   AceType.kt        GeistPixelFamily, CsAsenaPixelFamily, AceTypeScale, AceTypography
   AceShape.kt       AceSquareShape (the only shape in the system)
   AceDimens.kt      AceSpacing (measured values), LocalAceSpacing
-  AceSymbol.kt      AceSymbols (the product's 43 glyphs), AceIcon
+  AceSymbol.kt      AceSymbols (Solar linear + bold cuts), AceIcon
   AceBrand.kt       AceMark, AceBrandLockup
   AceSurfaces.kt    AceCard, AceHardShadow, AcePageHeading, AceEyebrow, AceDivider,
                     AceStatusChip, AceSectionLabel, AceAvatar, AceKeyValue
@@ -398,7 +407,8 @@ designsystem/src/main/kotlin/tab/aid/design/
   AceMotion.kt      AceMotion, SteppedEasing
 
 designsystem/src/main/res/
-  drawable/ic_ace_*.xml        the product's icon pack (+ ic_ace_mark, ic_ace_lockup)
+  drawable/ic_ace_*_linear.xml, ic_ace_*_bold.xml   the Solar Icon Set glyphs
+  drawable/ic_ace_mark.xml, ic_ace_logo.xml, ic_ace_instagram.xml, ic_ace_bluesky.xml   brand marks
   font/*.ttf, *.otf            Geist Pixel (SIL OFL 1.1) and the CS Asena Pixel demo cut
   assets/font-licences/*.txt   their OFL 1.1 texts
   values/attrs.xml             currentColor, so the vector pack can be tinted

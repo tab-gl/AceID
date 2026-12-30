@@ -101,6 +101,8 @@ private fun AceNavigationBar(
                         symbol = item.symbol,
                         size = 22.dp,
                         tint = if (selected) palette.ink else palette.muted,
+                        // Bold cut for the destination you are on, linear for the rest.
+                        filled = selected,
                     )
                 },
                 label = { Text(text = item.label, maxLines = 1) },

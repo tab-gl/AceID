@@ -38,6 +38,14 @@ All notable changes to Ace ID for Android. The format follows
   spatial spring (`animateContentSize(AceMotion.spatial())`) when a value changes or an
   error notice arrives.
 
+- **The interface icons are the Solar Icon Set.** The 39 interface glyphs in `AceSymbols`
+  now ship Solar's `linear` and `bold` cuts (`ic_ace_*_linear.xml`, `ic_ace_*_bold.xml`,
+  CC BY 4.0) in place of the product's traced `ic_ace_*.xml` glyphs; the logo, the
+  fingerprint mark and the Instagram and Bluesky marks stay Ace ID artwork. `AceIcon`
+  draws the linear cut by default and the bold cut with `filled = true`, and the bottom
+  bar passes `filled = selected` so the current destination is bold. Solar is credited in
+  `THIRD-PARTY-NOTICES.md` and `docs/design-system.md`.
+
 ### Fixed
 
 - **The bottom bar showed only Home.** `ShortNavigationBar` divides `constraints.maxWidth`

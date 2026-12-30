@@ -57,9 +57,11 @@ class AssetLoadTest {
 
     private fun assertAllSymbolsDraw(context: Context) {
         AceSymbols.values().forEach { symbol ->
-            val drawable = context.getDrawable(symbol.icon)
-            assertNotNull("${symbol.name} has no drawable", drawable)
-            assertVisiblePixels(requireNotNull(drawable), symbol.name)
+            listOf("linear" to symbol.icon, "bold" to symbol.boldIcon).forEach { (cut, resource) ->
+                val drawable = context.getDrawable(resource)
+                assertNotNull("${symbol.name} has no $cut drawable", drawable)
+                assertVisiblePixels(requireNotNull(drawable), "${symbol.name} ($cut)")
+            }
         }
         val mark = context.getDrawable(DesignR.drawable.ic_ace_mark)
         assertNotNull("Ace ID brand mark has no drawable", mark)

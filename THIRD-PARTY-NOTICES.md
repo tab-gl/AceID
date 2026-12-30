@@ -20,32 +20,29 @@ Ace Yash's own pixel display face (demo cut, A–Z / a–z / space). Bundled as
 `public/fonts/CsAsenaPixel-Regular.woff2`. Notice at
 `designsystem/src/main/assets/font-licences/CS-ASENA-PIXEL.txt`.
 
-## HackerNoon Pixel Icon Library
+## Solar Icon Set
 
-Upstream: <https://github.com/hackernoon/pixel-icon-library> · **MIT**.
+Upstream: <https://icon-sets.iconify.design/solar> · © 480 Design · **CC BY 4.0**
+(<https://creativecommons.org/licenses/by/4.0/>).
 
-The pixel-grid cut of the Ace ID icon pack — chevrons, check, link, loading, refresh,
-swap and instagram — comes from this library, as it does on the web
-(`public/js/ace-icons.js`, `PIXEL`). Bundled in
-`designsystem/src/main/res/drawable/ic_ace_*.xml`.
-
-## Ace ID icon pack
-
-The 42 glyphs in `designsystem/src/main/res/drawable/ic_ace_*.xml` are Ace ID's own
-icon set, taken from the first-party Android source (`ic_ace_*.xml` on `main`), which
-in turn traces them from the product's `public/js/ace-icons.js`. They are Ace ID
-artwork, redistributed here as part of this app; no third-party icon licence applies
-and no third-party icon set is bundled.
-
-The only modification is that `android:fillColor` / `android:strokeColor` is bound to
-`?attr/currentColor` so a `VectorDrawable` can be tinted. Geometry is untouched.
+The interface glyphs in `designsystem/src/main/res/drawable/ic_ace_*_linear.xml` and
+`ic_ace_*_bold.xml` are Solar's `linear` and `bold` cuts of its 24×24 icons, converted
+from the set's SVG source. The only modification is that `fill` / `stroke` is bound to
+`?attr/currentColor` so a `VectorDrawable` can be tinted; geometry is untouched.
+Attribution: "Solar Icon Set by 480 Design, licensed under CC BY 4.0."
 
 ## Ace ID brand artwork
 
-The fingerprint mark (`ic_ace_mark.xml`), the lockup (`ic_ace_lockup.xml`), the
-adaptive launcher icon and its monochrome layer are Ace ID brand artwork, derived from
-the official logo asset in the first-party Android source. Not modified beyond
-cropping the mark out of the lockup and insetting it into the launcher safe zone.
+The fingerprint mark (`ic_ace_mark.xml`), the logo (`ic_ace_logo.xml`), the lockup
+(`ic_ace_lockup.xml`), the adaptive launcher icon and its monochrome layer are Ace ID
+brand artwork, derived from the official logo asset in the first-party Android source.
+Not modified beyond cropping the mark out of the lockup and insetting it into the
+launcher safe zone.
+
+The Instagram and Bluesky marks (`ic_ace_instagram.xml`, `ic_ace_bluesky.xml`) are the
+social glyphs the product draws (`public/js/ace-icons.js`); the Instagram mark's
+pixel-grid cut comes from the HackerNoon Pixel Icon Library (MIT,
+<https://github.com/hackernoon/pixel-icon-library>), as it does on the web.
 
 ## Ace ID Android SDK
 

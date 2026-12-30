@@ -12,61 +12,63 @@ import androidx.compose.ui.unit.dp
 /**
  * The Ace ID icon pack.
  *
- * Ace ID ships its own glyphs — filled, even-odd, 24×24, traced from the product's
- * icon sheet — in the web frontend (`public/js/ace-icons.js`). The drawables here
- * are those paths, unmodified apart from their fill being bound to
- * `?attr/currentColor` so a `VectorDrawable` can be tinted. Nothing is redrawn and
- * no Material Icons or generic outline sets are used.
+ * The app's interface glyphs are the Solar Icon Set
+ * (https://icon-sets.iconify.design/solar, CC BY 4.0), 24×24. Every symbol carries two
+ * cuts of its glyph: [icon] is Solar's `linear` cut and [boldIcon] its `bold` cut, each
+ * converted from the set's SVG source to a `VectorDrawable` with fill/stroke bound to
+ * `?attr/currentColor` so it can be tinted. Nothing is redrawn.
  *
- * The pack is single-weight: Ace ID has an outline *and* a bold treatment, and the
- * bold variant is the one carried here, because it is what the web app renders.
- * `AceIcon(..., filled = true)` therefore selects the same artwork; the parameter
- * exists so call sites do not have to change if a light weight is added upstream.
+ * [AceIcon] draws the linear cut by default and the bold cut when `filled = true` — the
+ * bottom bar uses the bold cut for the selected destination.
+ *
+ * Ace ID's own brand marks (the logo, and the Instagram and Bluesky marks) are not in
+ * Solar and stay the product's artwork, so they have one cut for both. Provider logos
+ * live in [AceProvider].
  */
-enum class AceSymbols(val icon: Int) {
-    User(R.drawable.ic_ace_user),
-    Shield(R.drawable.ic_ace_shield),
-    LogIn(R.drawable.ic_ace_login),
-    LogOut(R.drawable.ic_ace_logout),
-    Grid(R.drawable.ic_ace_grid),
-    Home(R.drawable.ic_ace_home),
-    Key(R.drawable.ic_ace_key),
-    Link(R.drawable.ic_ace_link),
-    Unlink(R.drawable.ic_ace_unlink),
-    Devices(R.drawable.ic_ace_devices),
-    Gear(R.drawable.ic_ace_gear),
-    Bell(R.drawable.ic_ace_bell),
-    Mail(R.drawable.ic_ace_mail),
-    Pencil(R.drawable.ic_ace_pencil),
-    Edit(R.drawable.ic_ace_edit),
-    Trash(R.drawable.ic_ace_trash),
-    Clock(R.drawable.ic_ace_clock),
-    Eye(R.drawable.ic_ace_eye),
-    Copy(R.drawable.ic_ace_copy),
-    Clipboard(R.drawable.ic_ace_clipboard),
-    Check(R.drawable.ic_ace_check),
-    Close(R.drawable.ic_ace_x),
-    Fingerprint(R.drawable.ic_ace_fingerprint),
-    Qr(R.drawable.ic_ace_qr),
-    External(R.drawable.ic_ace_external),
-    Refresh(R.drawable.ic_ace_refresh),
-    Download(R.drawable.ic_ace_download),
-    Upload(R.drawable.ic_ace_upload),
-    Sun(R.drawable.ic_ace_sun),
-    Moon(R.drawable.ic_ace_moon),
-    Swap(R.drawable.ic_ace_swap),
-    Lock(R.drawable.ic_ace_lock),
-    Alert(R.drawable.ic_ace_alert),
-    Location(R.drawable.ic_ace_location),
-    Calendar(R.drawable.ic_ace_calendar),
-    Globe(R.drawable.ic_ace_globe),
-    Image(R.drawable.ic_ace_image),
-    Save(R.drawable.ic_ace_save),
+enum class AceSymbols(val icon: Int, val boldIcon: Int = icon) {
+    User(R.drawable.ic_ace_user_linear, R.drawable.ic_ace_user_bold),
+    Shield(R.drawable.ic_ace_shield_linear, R.drawable.ic_ace_shield_bold),
+    LogIn(R.drawable.ic_ace_login_linear, R.drawable.ic_ace_login_bold),
+    LogOut(R.drawable.ic_ace_logout_linear, R.drawable.ic_ace_logout_bold),
+    Grid(R.drawable.ic_ace_grid_linear, R.drawable.ic_ace_grid_bold),
+    Home(R.drawable.ic_ace_home_linear, R.drawable.ic_ace_home_bold),
+    Key(R.drawable.ic_ace_key_linear, R.drawable.ic_ace_key_bold),
+    Link(R.drawable.ic_ace_link_linear, R.drawable.ic_ace_link_bold),
+    Unlink(R.drawable.ic_ace_unlink_linear, R.drawable.ic_ace_unlink_bold),
+    Devices(R.drawable.ic_ace_devices_linear, R.drawable.ic_ace_devices_bold),
+    Gear(R.drawable.ic_ace_gear_linear, R.drawable.ic_ace_gear_bold),
+    Bell(R.drawable.ic_ace_bell_linear, R.drawable.ic_ace_bell_bold),
+    Mail(R.drawable.ic_ace_mail_linear, R.drawable.ic_ace_mail_bold),
+    Pencil(R.drawable.ic_ace_pencil_linear, R.drawable.ic_ace_pencil_bold),
+    Edit(R.drawable.ic_ace_edit_linear, R.drawable.ic_ace_edit_bold),
+    Trash(R.drawable.ic_ace_trash_linear, R.drawable.ic_ace_trash_bold),
+    Clock(R.drawable.ic_ace_clock_linear, R.drawable.ic_ace_clock_bold),
+    Eye(R.drawable.ic_ace_eye_linear, R.drawable.ic_ace_eye_bold),
+    Copy(R.drawable.ic_ace_copy_linear, R.drawable.ic_ace_copy_bold),
+    Clipboard(R.drawable.ic_ace_clipboard_linear, R.drawable.ic_ace_clipboard_bold),
+    Check(R.drawable.ic_ace_check_linear, R.drawable.ic_ace_check_bold),
+    Close(R.drawable.ic_ace_close_linear, R.drawable.ic_ace_close_bold),
+    Fingerprint(R.drawable.ic_ace_fingerprint_linear, R.drawable.ic_ace_fingerprint_bold),
+    Qr(R.drawable.ic_ace_qr_linear, R.drawable.ic_ace_qr_bold),
+    External(R.drawable.ic_ace_external_linear, R.drawable.ic_ace_external_bold),
+    Refresh(R.drawable.ic_ace_refresh_linear, R.drawable.ic_ace_refresh_bold),
+    Download(R.drawable.ic_ace_download_linear, R.drawable.ic_ace_download_bold),
+    Upload(R.drawable.ic_ace_upload_linear, R.drawable.ic_ace_upload_bold),
+    Sun(R.drawable.ic_ace_sun_linear, R.drawable.ic_ace_sun_bold),
+    Moon(R.drawable.ic_ace_moon_linear, R.drawable.ic_ace_moon_bold),
+    Swap(R.drawable.ic_ace_swap_linear, R.drawable.ic_ace_swap_bold),
+    Lock(R.drawable.ic_ace_lock_linear, R.drawable.ic_ace_lock_bold),
+    Alert(R.drawable.ic_ace_alert_linear, R.drawable.ic_ace_alert_bold),
+    Location(R.drawable.ic_ace_location_linear, R.drawable.ic_ace_location_bold),
+    Calendar(R.drawable.ic_ace_calendar_linear, R.drawable.ic_ace_calendar_bold),
+    Globe(R.drawable.ic_ace_globe_linear, R.drawable.ic_ace_globe_bold),
+    Image(R.drawable.ic_ace_image_linear, R.drawable.ic_ace_image_bold),
+    Save(R.drawable.ic_ace_save_linear, R.drawable.ic_ace_save_bold),
     Instagram(R.drawable.ic_ace_instagram),
     Bluesky(R.drawable.ic_ace_bluesky),
-    Cake(R.drawable.ic_ace_cake),
+    Cake(R.drawable.ic_ace_cake_linear, R.drawable.ic_ace_cake_bold),
     Logo(R.drawable.ic_ace_logo),
-    Chevron(R.drawable.ic_ace_chevron),
+    Chevron(R.drawable.ic_ace_chevron_linear, R.drawable.ic_ace_chevron_bold),
 }
 
 /**
@@ -74,6 +76,9 @@ enum class AceSymbols(val icon: Int) {
  *
  * Icons are decorative by default (the surrounding control carries the label); pass
  * [contentDescription] only when the glyph is the sole meaning of the element.
+ *
+ * [filled] picks the bold cut of the glyph — the selected destination in the bottom bar
+ * is the place for it; everything else takes the linear cut.
  */
 @Composable
 fun AceIcon(
@@ -81,10 +86,10 @@ fun AceIcon(
     modifier: Modifier = Modifier,
     size: Dp = 20.dp,
     tint: Color = AceTheme.palette.ink,
-    filled: Boolean = true,
+    filled: Boolean = false,
     contentDescription: String? = null,
 ) {
-    val resolved = if (filled) symbol.icon else symbol.icon
+    val resolved = if (filled) symbol.boldIcon else symbol.icon
     Icon(
         painter = painterResource(resolved),
         contentDescription = contentDescription,
