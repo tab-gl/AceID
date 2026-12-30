@@ -24,4 +24,16 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>
     </style>
+
+    <!--
+      The splash screen. core-splashscreen backports the Android 12 splash to API 26, so
+      every device shows the Ace ID mark on the paper colour instead of a blank window
+      while the process starts. MainActivity keeps it up until the stored session has
+      been read, then postSplashScreenTheme hands over to Theme.AceId above.
+    -->
+    <style name="Theme.AceId.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ace_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.AceId</item>
+    </style>
 </resources>

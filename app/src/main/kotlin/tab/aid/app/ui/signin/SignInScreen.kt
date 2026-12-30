@@ -46,6 +46,7 @@ import tab.aid.design.AceIcon
 import tab.aid.design.AceNotice
 import tab.aid.design.AceNoticeTone
 import tab.aid.design.AcePrimaryButton
+import tab.aid.design.AceProvider
 import tab.aid.design.AceProviderButton
 import tab.aid.design.AceSecondaryButton
 import tab.aid.design.AcePillShape
@@ -188,15 +189,16 @@ fun SignInScreen(
 
                 // The three social providers are the product's own buttons (`.social-button`)
                 // and are real: the page accepts them as a starting point, so tapping one
-                // opens the identity page, which then continues with that provider.
+                // opens the identity page, which then continues with that provider. Each
+                // carries the provider's own logo, not a shared glyph.
                 listOf(
-                    R.string.provider_github,
-                    R.string.provider_microsoft,
-                    R.string.provider_discord,
-                ).forEach { provider ->
+                    AceProvider.GitHub to R.string.provider_github,
+                    AceProvider.Microsoft to R.string.provider_microsoft,
+                    AceProvider.Discord to R.string.provider_discord,
+                ).forEach { (provider, name) ->
                     AceProviderButton(
-                        label = stringResource(R.string.sign_in_provider, stringResource(provider)),
-                        symbol = AceSymbols.Globe,
+                        label = stringResource(R.string.sign_in_provider, stringResource(name)),
+                        provider = provider,
                         onClick = { onOpenUrl("$base/login") },
                         enabled = !signingIn,
                     )

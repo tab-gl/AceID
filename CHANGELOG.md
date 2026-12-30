@@ -35,6 +35,20 @@ All notable changes to Ace ID for Android. The format follows
   circle, the empty-state tile is `MaterialShapes.PixelCircle`). `AceSquareShape` is gone;
   the static lane now fails on a radius written outside `:designsystem`.
 
+### Added
+
+- **A real splash screen.** `androidx.core:core-splashscreen` 1.2.0 plus
+  `Theme.AceId.Starting` (the Ace ID mark on the paper colour, `postSplashScreenTheme`
+  → `Theme.AceId`), installed in `MainActivity` before `super.onCreate` and held while
+  `AppViewModel.state.launching` is true, so the first frame is the sign-in screen or
+  the app — never the blank window that used to sit between them.
+- **Provider logos on the sign-in screen.** GitHub, Microsoft and Discord carry their own
+  brand marks (`ic_provider_github`, `ic_provider_microsoft`, `ic_provider_discord`,
+  paths from the product's `public/login.html`) instead of one shared globe glyph:
+  `AceProvider` / `AceProviderLogo` in `:designsystem`, and `AceProviderButton` takes a
+  provider. The marks are drawn with `Image`, not `Icon`, so Microsoft's four squares
+  and Discord's blurple are not flattened by a tint; GitHub's mark follows the theme ink.
+
 ### Fixed
 
 - **Sign-in failed with "Something went wrong. Try again." on a device.** The SDK opens the
@@ -45,6 +59,10 @@ All notable changes to Ace ID for Android. The format follows
   for it and returned the generic `Unknown` failure. The dependency is declared in `:data`
   now, and a `LinkageError` maps to `Configuration` ("not configured correctly for this
   build") rather than the generic banner, so the next missing class is diagnosable.
+- **The launcher icon was clipped by round masks.** The adaptive-icon foreground was
+  scaled to fill the 66dp safe zone (66.9dp tall) and sat 1.4dp off centre, so the
+  launcher and the splash icon cut its corners. It is 0.235 instead of 0.2816 and centred
+  at (54, 54): 49 x 56dp inside the safe zone.
 - **The build could not resolve the Ace ID SDK.** `libs.versions.toml` still named
   `cc.ace-base:ace-id-sdk-android:0.2.5` while `tools/fetch-ace-id-sdk.sh` downloads and pins
   0.2.7, so `:data` failed at dependency resolution and CI had been red since the 0.2.7

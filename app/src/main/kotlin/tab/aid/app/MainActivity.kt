@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,8 +33,14 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The splash screen (Theme.AceId.Starting) is installed before super.onCreate so
+        // the launch window is the Ace ID mark, not a blank one.
+        val splashScreen = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Hold it while the stored session is read: the first frame the user sees is the
+        // sign-in screen or the app, never an empty launch window in between.
+        splashScreen.setKeepOnScreenCondition { viewModel.state.value.launching }
         container.activityProvider.attach(this)
         // A cold start can itself be the OIDC callback.
         consumeRedirect(intent)

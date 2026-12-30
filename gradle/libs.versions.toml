@@ -16,6 +16,9 @@ biometric = "1.1.0"
 # from a flatDir repository, so its own POM (and this dependency) never arrives — the
 # app declares it here at the version the SDK compiles against.
 browser = "1.10.0"
+# The Android 12+ splash screen backported to API 26: keeps the launch icon on screen
+# until the session state is restored instead of a blank window.
+splashscreen = "1.2.0"
 # Liquid glass (Kyant0/AndroidLiquidGlass): backdrop blur, lens refraction and the
 # specular rim. KMP artifact; on Android it resolves to backdrop-android.
 backdrop = "2.0.2"
@@ -49,6 +52,7 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }

@@ -181,13 +181,13 @@ fun AceSecondaryButton(
 }
 
 /**
- * The provider/social button: an [OutlinedButton] with the provider's glyph, matched to
- * `.social-button` (full width, 52dp, icon on the left).
+ * The provider/social button: an [OutlinedButton] with the provider's own logo, matched
+ * to `.social-button` (full width, 52dp, icon on the left).
  */
 @Composable
 fun AceProviderButton(
     label: String,
-    symbol: AceSymbols,
+    provider: AceProvider,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -208,7 +208,7 @@ fun AceProviderButton(
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        AceIcon(symbol = symbol, size = 20.dp, tint = palette.ink)
+        AceProviderLogo(provider = provider, size = 20.dp)
         Spacer(Modifier.width(10.dp))
         Text(
             text = label,
