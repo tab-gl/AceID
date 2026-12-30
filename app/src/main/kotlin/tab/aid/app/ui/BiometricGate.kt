@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +53,12 @@ fun BiometricGate(container: AppContainer, content: @Composable () -> Unit) {
         initialValue = tab.aid.core.AppPreferences(),
     )
 
+    // Read in the composition, not through LocalContext inside the effect: a resource
+    // read on LocalContext.current is not configuration-aware and returns a stale string
+    // after a locale or configuration change (LocalContextGetResourceValueCall).
+    val promptTitle = stringResource(R.string.biometric_prompt_title)
+    val failedMessage = stringResource(R.string.biometric_failed)
+
     var unlocked by remember { mutableStateOf(false) }
     var cancelled by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -76,9 +83,9 @@ fun BiometricGate(container: AppContainer, content: @Composable () -> Unit) {
         if (unlocked) return@LaunchedEffect
         cancelled = false
         failure = null
-        when (AidBiometricUnlock.unlock(host, AidBiometricOptions(title = context.getString(R.string.biometric_prompt_title)))) {
+        when (AidBiometricUnlock.unlock(host, AidBiometricOptions(title = promptTitle))) {
             AidBiometricResult.Succeeded, AidBiometricResult.Unavailable -> unlocked = true
-            is AidBiometricResult.Failed -> failure = context.getString(R.string.biometric_failed)
+            is AidBiometricResult.Failed -> failure = failedMessage
             AidBiometricResult.Cancelled -> cancelled = true
         }
     }
@@ -98,17 +105,17 @@ fun BiometricGate(container: AppContainer, content: @Composable () -> Unit) {
         ) {
             AceMark(size = 56.dp, tint = AceTheme.palette.ink)
             Spacer(Modifier.height(AceTheme.spacing.section))
-            AceSectionLabel(context.getString(R.string.biometric_locked))
+            AceSectionLabel(stringResource(R.string.biometric_locked))
             Spacer(Modifier.height(AceTheme.spacing.step))
             Text(
-                text = context.getString(R.string.biometric_title),
+                text = stringResource(R.string.biometric_title),
                 style = AceTypeScale.Title,
                 color = AceTheme.palette.ink,
             )
             Spacer(Modifier.height(AceTheme.spacing.step))
             Text(
                 text = failure
-                    ?: context.getString(
+                    ?: stringResource(
                         if (cancelled) R.string.biometric_cancelled else R.string.biometric_body,
                     ),
                 style = AceTypeScale.Body,
@@ -116,7 +123,7 @@ fun BiometricGate(container: AppContainer, content: @Composable () -> Unit) {
             )
             Spacer(Modifier.height(AceTheme.spacing.section))
             AcePrimaryButton(
-                text = context.getString(R.string.biometric_unlock),
+                text = stringResource(R.string.biometric_unlock),
                 symbol = AceSymbols.Fingerprint,
                 onClick = { attempt += 1 },
             )
