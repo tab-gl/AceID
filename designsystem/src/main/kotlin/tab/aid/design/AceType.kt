@@ -14,31 +14,31 @@ import androidx.compose.ui.unit.sp
 /**
  * Typefaces.
  *
- * Ace ID pairs **Figtree** (interface + body; variable 300–900) with **Instrument
- * Serif** (editorial headings, weight 400 only). Both are declared by the live sign-in
- * page (`@font-face` for `/fonts/Figtree-Variable.woff2` and
- * `/fonts/InstrumentSerif-Regular.woff2`) and named in the product's typography
- * tokens. The binaries in `res/font` are the SIL OFL 1.1 releases from Fontsource,
- * converted from WOFF2 to TTF; the licences ship beside them.
+ * The faces are the product's own, the same files the web app serves from `/fonts`:
+ * **CS Asena Pixel** (demo cut — A–Z, a–z and space) for display headings, and
+ * **Geist Pixel** for everything else. Both are single-weight faces (Geist Pixel's
+ * variable axis is ELSH, a corner shape, not a weight), which is exactly how the web
+ * uses them: it declares `font-weight: 400` and lets the browser synthesise the bold
+ * that the CSS asks for. Compose does the same through `FontSynthesis`, so registering
+ * one face per family — at Normal — keeps the heavier weights looking like the web's
+ * rather than thinner than it.
+ *
+ * Geist Pixel is the Vercel font under SIL OFL 1.1; the CS Asena Pixel demo cut is the
+ * author's own. Both licences ship in `assets/font-licences`.
  */
-val FigtreeFamily = FontFamily(
-    Font(R.font.figtree_regular, weight = FontWeight.Normal),
-    Font(R.font.figtree_medium, weight = FontWeight.Medium),
-    Font(R.font.figtree_semibold, weight = FontWeight.SemiBold),
-    Font(R.font.figtree_bold, weight = FontWeight.Bold),
-    Font(R.font.figtree_extrabold, weight = FontWeight.ExtraBold),
+val GeistPixelFamily = FontFamily(
+    Font(R.font.geist_pixel, weight = FontWeight.Normal),
 )
 
-val InstrumentSerifFamily = FontFamily(
-    Font(R.font.instrument_serif_regular, weight = FontWeight.Normal, style = FontStyle.Normal),
-    Font(R.font.instrument_serif_italic, weight = FontWeight.Normal, style = FontStyle.Italic),
+val CsAsenaPixelFamily = FontFamily(
+    Font(R.font.cs_asena_pixel, weight = FontWeight.Normal),
 )
 
 /**
  * The type scale.
  *
  * Sizes and tracking are measured from the live sign-in page, not invented:
- * - `h1 { font-family: "Instrument Serif"; font-size: clamp(48px,8vw,60px);
+ * - `h1 { font-family: "CS Asena Pixel Demo"; font-size: clamp(48px,8vw,60px);
  *   line-height: .9; letter-spacing: -.045em }` — [Display]. The phone override is
  *   `clamp(44px,15vw,52px)`, which is why a phone-first port starts at 44sp.
  * - `.qr-dialog h2 { font-size:42px }` — [Title].
@@ -54,28 +54,28 @@ val InstrumentSerifFamily = FontFamily(
  */
 object AceTypeScale {
     val Display = TextStyle(
-        fontFamily = InstrumentSerifFamily,
+        fontFamily = CsAsenaPixelFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 44.sp,
         lineHeight = 46.sp,
         letterSpacing = (-0.02).em,
     )
     val Title = TextStyle(
-        fontFamily = InstrumentSerifFamily,
+        fontFamily = CsAsenaPixelFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 32.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.02).em,
     )
     val Section = TextStyle(
-        fontFamily = InstrumentSerifFamily,
+        fontFamily = CsAsenaPixelFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 24.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.01).em,
     )
     val Body = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp,
@@ -83,27 +83,27 @@ object AceTypeScale {
     val BodyStrong = Body.copy(fontWeight = FontWeight.SemiBold)
     /** `.subtitle` — 14px, `line-height: 1.5`, muted. */
     val Subtitle = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 21.sp,
     )
     /** `label { font-size: 13px; font-weight: 650 }`. */
     val Label = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp,
     )
     val Small = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp,
     )
     /** `.eyebrow` — 12px, 700, +0.12em, uppercase. */
     val Eyebrow = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -111,7 +111,7 @@ object AceTypeScale {
     )
     /** `.passkey-button small` — 9px, 750, +0.06em, uppercase. */
     val Chip = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 9.sp,
         lineHeight = 12.sp,
@@ -119,14 +119,14 @@ object AceTypeScale {
     )
     /** `button` — 14px, 700. */
     val Button = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         lineHeight = 18.sp,
     )
     /** `.qr-match strong` — 22px, +0.12em, tabular. */
     val Code = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 26.sp,
@@ -134,7 +134,7 @@ object AceTypeScale {
         fontFeatureSettings = "tnum",
     )
     val Metric = TextStyle(
-        fontFamily = FigtreeFamily,
+        fontFamily = GeistPixelFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 26.sp,
         lineHeight = 30.sp,
@@ -149,8 +149,8 @@ object AceTypeScale {
 
 /**
  * Material 3 typography mapped onto the product scale, so every Material component
- * (dialogs, snackbars, text fields) inherits Figtree instead of falling back to
- * Roboto, and headline slots use Instrument Serif like the product's own headings.
+ * (dialogs, snackbars, text fields) inherits Geist Pixel instead of falling back to
+ * Roboto, and headline slots use CS Asena Pixel like the product's own headings.
  */
 val AceTypography = Typography(
     displayLarge = AceTypeScale.Display,

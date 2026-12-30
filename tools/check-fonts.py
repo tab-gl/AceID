@@ -22,16 +22,11 @@ FONT_DIR = Path(__file__).resolve().parent.parent / "designsystem/src/main/res/f
 
 # file -> (family, subfamily, OS/2 usWeightClass)
 EXPECTED = {
-    "figtree_regular.ttf": ("Figtree", "Regular", 400),
-    "figtree_medium.ttf": ("Figtree", "Medium", 500),
-    "figtree_semibold.ttf": ("Figtree", "SemiBold", 600),
-    "figtree_bold.ttf": ("Figtree", "Bold", 700),
-    "figtree_extrabold.ttf": ("Figtree", "ExtraBold", 800),
-    "instrument_serif_regular.ttf": ("Instrument Serif", "Regular", 400),
-    "instrument_serif_italic.ttf": ("Instrument Serif", "Italic", 400),
+    "geist_pixel.ttf": ("Geist Pixel", "Regular", 400),
+    "cs_asena_pixel.otf": ("CS Asena Pixel Demo", "Regular", 400),
 }
 
-LICENCES = ("FIGTREE-OFL.txt", "INSTRUMENT-SERIF-OFL.txt")
+LICENCES = ("GEIST-PIXEL-OFL.txt", "CS-ASENA-PIXEL.txt")
 
 # The licence texts live in assets/, not res/font/: AAPT rejects any file under res/ that
 # is not a recognised resource type, and a .txt licence there fails the build outright
@@ -105,9 +100,12 @@ def check_file(path: Path, family: str, subfamily: str, expected_weight: int) ->
     elif actual != expected_weight:
         problems.append(f"{path.name}: OS/2 weight is {actual}, expected {expected_weight}")
 
-    for required in ("head", "hhea", "maxp", "cmap", "glyf", "name", "OS/2"):
+    for required in ("head", "hhea", "maxp", "cmap", "name", "OS/2"):
         if required not in tables:
             problems.append(f"{path.name}: missing required table {required!r}")
+    # TrueType outlines (glyf) or OpenType/CFF outlines: one of the two must be there.
+    if "glyf" not in tables and "CFF " not in tables:
+        problems.append(f"{path.name}: no outline table (glyf or CFF)")
     return problems
 
 

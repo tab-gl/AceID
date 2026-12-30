@@ -23,7 +23,7 @@ Ace ID's visual language is **editorial paper-and-ink**:
 | Corners | Material 3 Expressive shape scale: 8dp chips, 12dp fields, 16dp tiles, 24dp cards, 28dp sheets, full-round buttons and navigation indicator |
 | Borders | `1px solid var(--ace-line)`; `2px` for featured surfaces |
 | Shadow | Hard offset (`4px 4px 0`), plus one soft ambient shadow on the sign-in card |
-| Type | Figtree for UI, Instrument Serif for display headings |
+| Type | Geist Pixel for UI, CS Asena Pixel for display headings |
 | Labels | Uppercase, 700–750, 9–12px, letter-spaced |
 | Accent | **There is none.** Ink on paper is the whole palette; colour appears only as semantic error/success |
 
@@ -174,8 +174,8 @@ Two families, both bundled:
 
 | Role | Family | Source | Weights |
 | --- | --- | --- | --- |
-| UI, body, buttons, labels | **Figtree** | `@font-face` → `/fonts/Figtree-Variable.woff2`, weight range 300–900 | 400 / 500 / 600 / 700 / 800 |
-| Editorial headings | **Instrument Serif** | `/fonts/InstrumentSerif-Regular.woff2` | 400 only |
+| UI, body, buttons, labels | **Geist Pixel** | `@font-face` → `/fonts/GeistPixelVF.woff2`, one face at 400 (the variable axis is ELSH, a corner shape, not a weight) | 400, heavier weights synthesised as the web does |
+| Editorial headings | **CS Asena Pixel** | `/fonts/CsAsenaPixel-Regular.woff2` (demo cut, A–Z / a–z / space) | 400 only |
 
 Binary sources: the Fontsource OFL releases of both families, converted from WOFF2 to
 TTF. Licences ship in `designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt` and
@@ -185,7 +185,7 @@ TTF. Licences ship in `designsystem/src/main/assets/font-licences/FIGTREE-OFL.tx
 
 | Slot | Source rule | Android |
 | --- | --- | --- |
-| `Display` | `h1 { font-family:"Instrument Serif"; font-size:clamp(48px,8vw,60px); line-height:.9; letter-spacing:-.045em }` | 44sp / 46sp / −0.045em (the phone override is `clamp(44px,15vw,52px)`) |
+| `Display` | `h1 { font-family:"CS Asena Pixel Demo"; font-size:clamp(48px,8vw,60px); line-height:.9; letter-spacing:-.045em }` | 44sp / 46sp / −0.045em (the phone override is `clamp(44px,15vw,52px)`) |
 | `Title` | `.qr-dialog h2 { font-size:42px; letter-spacing:-.04em }` | 32sp / 34sp / −0.04em |
 | `Section` | `.account-suggestions-heading h2 { font-size:30px }` | 24sp / 28sp |
 | `Subtitle` | `.subtitle { font-size:14px; line-height:1.5 }` | 14sp / 21sp |
@@ -363,7 +363,7 @@ A native app cannot participate in that without either
 
 So the app opens the identity service in a Custom Tab and receives the result through
 its registered redirect. The sign-in *surface* still matches the product — brand row,
-eyebrow, Instrument Serif heading, square card, method divider, security footnote — but
+eyebrow, CS Asena Pixel heading, card, method divider, security footnote — but
 its action is honest about where authentication happens.
 
 The social providers are the exception, and they are honest in a different way: the
@@ -381,7 +381,7 @@ controls that would silently do nothing.
 designsystem/src/main/kotlin/tab/aid/design/
   AceColors.kt      AcePalette, AceLightPalette, AceDarkPalette, LocalAcePalette
   AceTheme.kt       AceIdTheme, toColorScheme(), AceTheme, AceBackdrop, AceShapes
-  AceType.kt        FigtreeFamily, InstrumentSerifFamily, AceTypeScale, AceTypography
+  AceType.kt        GeistPixelFamily, CsAsenaPixelFamily, AceTypeScale, AceTypography
   AceShape.kt       AceSquareShape (the only shape in the system)
   AceDimens.kt      AceSpacing (measured values), LocalAceSpacing
   AceSymbol.kt      AceSymbols (the product's 43 glyphs), AceIcon
@@ -399,7 +399,7 @@ designsystem/src/main/kotlin/tab/aid/design/
 
 designsystem/src/main/res/
   drawable/ic_ace_*.xml        the product's icon pack (+ ic_ace_mark, ic_ace_lockup)
-  font/*.ttf                   Figtree and Instrument Serif under OFL 1.1
+  font/*.ttf, *.otf            Geist Pixel (SIL OFL 1.1) and the CS Asena Pixel demo cut
   assets/font-licences/*.txt   their OFL 1.1 texts
   values/attrs.xml             currentColor, so the vector pack can be tinted
 ```

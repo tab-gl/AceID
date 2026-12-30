@@ -70,7 +70,7 @@ val AceLightPalette = AcePalette(
     success = Color(0xFF176B3A),
     successBackground = Color(0xFFEEF8F1),
     scrim = Color(0x6B111111),
-    glass = Color(0xB8FFFFFF),
+    glass = Color(0x66FFFFFF),
     isLight = true,
 )
 
@@ -89,7 +89,7 @@ val AceDarkPalette = AcePalette(
     success = Color(0xFF4FD180),
     successBackground = Color(0xFF14281C),
     scrim = Color(0x99000000),
-    glass = Color(0xB81B1B18),
+    glass = Color(0x801B1B18),
     isLight = false,
 )
 

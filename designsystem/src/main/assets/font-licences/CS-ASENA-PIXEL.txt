@@ -1,0 +1,5 @@
+CS Asena Pixel (Demo cut)
+Copyright (c) Ace Yash. Made from the author's own handwriting.
+
+This demo cut covers A-Z, a-z and space, and is used by Ace ID for display headings.
+The full cut is not distributed with this application.

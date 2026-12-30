@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Pixel icon pack (HackerNoon Pixel Icon Library, MIT) — the same glyph the web app draws
+     (public/js/ace-icons.js PIXEL["chevron-down"], viewBox 1 1 22 22). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="?attr/currentColor" android:strokeWidth="3" android:strokeLineCap="butt" android:strokeLineJoin="miter" android:pathData="M6,9 L12,15 L18,9"/>
+    android:viewportWidth="22" android:viewportHeight="22">
+    <group android:translateX="-1" android:translateY="-1">
+        <path android:fillColor="?attr/currentColor" android:fillType="evenOdd" android:pathData="M22 6 L22 8 L21 8 L21 9 L20 9 L20 10 L19 10 L19 11 L18 11 L18 12 L17 12 L17 13 L16 13 L16 14 L15 14 L15 15 L14 15 L14 16 L13 16 L13 17 L11 17 L11 16 L10 16 L10 15 L9 15 L9 14 L8 14 L8 13 L7 13 L7 12 L6 12 L6 11 L5 11 L5 10 L4 10 L4 9 L3 9 L3 8 L2 8 L2 6 L4 6 L4 7 L5 7 L5 8 L6 8 L6 9 L7 9 L7 10 L8 10 L8 11 L9 11 L9 12 L10 12 L10 13 L11 13 L11 14 L13 14 L13 13 L14 13 L14 12 L15 12 L15 11 L16 11 L16 10 L17 10 L17 9 L18 9 L18 8 L19 8 L19 7 L20 7 L20 6 L22 6Z"/>
+    </group>
 </vector>

@@ -48,11 +48,11 @@ else
   fail=1
 fi
 
-# 4. Fonts required by AceType must exist.
+# 4. Fonts required by AceType must exist (the product's own faces: Geist Pixel and the
+#    CS Asena Pixel demo cut).
 missing=""
-for name in figtree_regular figtree_medium figtree_semibold figtree_bold figtree_extrabold \
-            instrument_serif_regular instrument_serif_italic; do
-  [ -f "designsystem/src/main/res/font/${name}.ttf" ] || missing="${missing} ${name}"
+for file in geist_pixel.ttf cs_asena_pixel.otf; do
+  [ -f "designsystem/src/main/res/font/${file}" ] || missing="${missing} ${file}"
 done
 if [ -z "${missing}" ]; then
   report "Brand font binaries" "ok"

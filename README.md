@@ -33,7 +33,7 @@ business logic, keep a second token store, or embed a WebView of the web app.
 The app runs on **Material 3 Expressive** — Google's official `androidx.compose.material3`
 package (`MaterialExpressiveTheme`, the expressive motion scheme, the rounded shape
 scale, `ShortNavigationBar`, `LoadingIndicator`, `SegmentedButton`) — in Ace ID's
-monochrome paper-and-ink palette: Figtree for UI with Instrument Serif for display
+monochrome paper-and-ink palette: Geist Pixel for UI with CS Asena Pixel for display
 headings, the product's own icon pack, and floating surfaces (the navigation bar, the
 Settings affordance) made of liquid glass with Kyant0/AndroidLiquidGlass. Every value is
 traced to its source in **[docs/design-system.md](docs/design-system.md)**, and the
@@ -99,6 +99,6 @@ Application code is part of The Ace Base's Ace ID product. Bundled third-party
 assets keep their own licences — see
 [designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt]
 (designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt)
-(Figtree, Instrument Serif — SIL OFL 1.1) and
+(Geist Pixel — SIL OFL 1.1 — and the CS Asena Pixel demo cut) and
 [docs/design-system.md § Icon licence](docs/design-system.md#icon-licence)
 (Ace ID icon pack — first-party artwork).

@@ -48,26 +48,29 @@ fun AceBottomBar(
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = null,
 ) {
+    // The width is on the container, never on the bar itself. ShortNavigationBar's
+    // measure policy splits constraints.maxWidth between its items and then constrains
+    // each one to the incoming minWidth — with fillMaxWidth on the bar, minWidth equals
+    // maxWidth, so every item is forced to the full width and only the first is on
+    // screen (the "single Home pill" bug).
     if (backdrop != null) {
         AceGlassSurface(
             backdrop = backdrop,
-            modifier = modifier,
+            modifier = modifier.fillMaxWidth(),
             shape = AcePillShape,
         ) {
             AceNavigationBar(
                 items = items,
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
-                modifier = Modifier.fillMaxWidth(),
             )
         }
     } else {
-        Box(modifier) {
+        Box(modifier.fillMaxWidth()) {
             AceNavigationBar(
                 items = items,
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
-                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

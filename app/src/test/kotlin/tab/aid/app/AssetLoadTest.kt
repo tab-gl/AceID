@@ -84,13 +84,8 @@ class AssetLoadTest {
     fun everyBundledTypefaceLoadsThroughAndroidResources() {
         val context = themedContext()
         val fonts = listOf(
-            DesignR.font.figtree_regular,
-            DesignR.font.figtree_medium,
-            DesignR.font.figtree_semibold,
-            DesignR.font.figtree_bold,
-            DesignR.font.figtree_extrabold,
-            DesignR.font.instrument_serif_regular,
-            DesignR.font.instrument_serif_italic,
+            DesignR.font.geist_pixel,
+            DesignR.font.cs_asena_pixel,
         )
 
         fonts.forEach { resourceId ->

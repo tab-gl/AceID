@@ -15,6 +15,37 @@ All notable changes to Ace ID for Android. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **The bottom bar showed only Home.** `ShortNavigationBar` divides `constraints.maxWidth`
+  between its items and then constrains each item to the incoming `minWidth`; with
+  `fillMaxWidth` on the bar itself, `minWidth == maxWidth`, so every item was forced to the
+  full width and only the first was on screen. The width now sits on the container and the
+  bar is measured with `minWidth = 0` — four equal items, asserted by a Robolectric test
+  that renders the glass path.
+- **The splash icon filled half the screen.** `windowSplashScreenAnimatedIcon` pointed at
+  the adaptive launcher icon, whose mark is 56 of 108 units — drawn in the 288dp splash
+  canvas and masked to the inner 192dp, that is ~150dp. A dedicated `ic_splash_icon` draws
+  the mark at 0.155 (~98dp in the mask).
+- **The liquid glass read as a flat white pill.** The surface tint was 72% white, which
+  hid the blur and refraction behind it. The tint is 40% (dark: 50%), the lens is wider
+  (18dp deep, 32dp bend) and the specular rim is 1.5dp.
+
+### Changed
+
+- **The app uses the product's own typefaces.** Geist Pixel (body) and the CS Asena Pixel
+  demo cut (display headings), converted from the web's `public/fonts/*.woff2`, replacing
+  Figtree and Instrument Serif. Geist Pixel is instanced at its default ELSH axis value
+  (843 KB, down from 3.6 MB with the variation tables); heavier weights are synthesised,
+  as the web's `font-weight: 750/800` does. Licences: `GEIST-PIXEL-OFL.txt` (SIL OFL 1.1)
+  and `CS-ASENA-PIXEL.txt`.
+- **The pixel-cut icons are the web's.** `check`, `chevron`, `instagram`, `link`, `refresh`
+  and `swap` were redrawn from `public/js/ace-icons.js` `PIXEL` (HackerNoon Pixel Icon
+  Library, MIT, viewBox 1 1 22 22); the traced set already matched the web path for path.
+- **Screen transitions are the web's page transition:** 220 ms on
+  `cubic-bezier(.22, 1, .36, 1)`, the new screen rising 8dp and fading in, the old one
+  lifting 6dp and fading out (`@view-transition` in tokens.css).
+
 ### Added
 
 - **Per-ABI APKs.** `-PabiSplits=true` builds one APK per architecture

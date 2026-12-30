@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ace ID icon pack glyph (web: public/js/ace-icons.js), 130% zoom viewBox 2.77 2.77 18.46 18.46 -->
+<!-- Pixel icon pack (HackerNoon Pixel Icon Library, MIT) — the same glyph the web app draws
+     (public/js/ace-icons.js PIXEL["instagram"], viewBox 1 1 22 22). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="18.46" android:viewportHeight="18.46">
-    <group android:translateX="-2.77" android:translateY="-2.77">
-        <path android:fillColor="?attr/currentColor" android:fillType="evenOdd" android:pathData="M5 3H19V5H21V19H19V21H5V19H3V5H5V3ZM5 5V19H19V5H5ZM9 7H15V9H17V15H15V17H9V15H7V9H9V7ZM9 9V15H15V9H9ZM16 6H18V8H16V6Z"/>
+    android:viewportWidth="22" android:viewportHeight="22">
+    <group android:translateX="-1" android:translateY="-1">
+        <path android:fillColor="?attr/currentColor" android:fillType="evenOdd" android:pathData="M17 9v-1h-1v-1h-1v-1h-6v1h-1v1h-1v1h-1v6h1v1h1v1h1v1h6v-1h1v-1h1v-1h1v-6h-1Zm-1,5h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1v-1h4v1h1v1h1v4Z M22 5v-2h-1v-1h-2v-1H5v1h-2v1h-1v2h-1v14h1v2h1v1h2v1h14v-1h2v-1h1v-2h1V5h-1Zm-1,14h-1v1h-1v1H5v-1h-1v-1h-1V5h1v-1h1v-1h14v1h1v1h1v14Z M17 5h2v2h-2Z"/>
     </group>
 </vector>

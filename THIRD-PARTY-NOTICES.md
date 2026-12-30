@@ -3,23 +3,31 @@
 Ace ID for Android bundles or derives from the following third-party works. Their
 notices are reproduced or referenced here so the repository stays compliant.
 
-## Figtree
+## Geist Pixel
 
-Upstream: <https://github.com/erikdkennedy/figtree> · Copyright 2022 The Figtree
-Project Authors · **SIL Open Font License 1.1**.
+Upstream: <https://github.com/vercel/geist-font> · Copyright 2023 Vercel, in
+collaboration with basement.studio · **SIL Open Font License 1.1**.
 
-Bundled at weights 400/500/600/700/800 in `designsystem/src/main/res/font/`, as
-TTF converted from the Fontsource WOFF2 distribution. The full licence text ships
-with the binaries at
-`designsystem/src/main/assets/font-licences/FIGTREE-OFL.txt`.
+Bundled as one face in `designsystem/src/main/res/font/geist_pixel.ttf`, converted
+from the product's own `public/fonts/GeistPixelVF.woff2` and instanced at the font's
+default ELSH axis value. The full licence text ships with the binaries at
+`designsystem/src/main/assets/font-licences/GEIST-PIXEL-OFL.txt`.
 
-## Instrument Serif
+## CS Asena Pixel
 
-Upstream: <https://github.com/Instrument/instrument-serif> · Copyright 2022 The
-Instrument Serif Project Authors · **SIL Open Font License 1.1**.
+Ace Yash's own pixel display face (demo cut, A–Z / a–z / space). Bundled as
+`designsystem/src/main/res/font/cs_asena_pixel.otf`, converted from the product's
+`public/fonts/CsAsenaPixel-Regular.woff2`. Notice at
+`designsystem/src/main/assets/font-licences/CS-ASENA-PIXEL.txt`.
 
-Bundled regular and italic in `designsystem/src/main/res/font/`. Full licence at
-`designsystem/src/main/assets/font-licences/INSTRUMENT-SERIF-OFL.txt`.
+## HackerNoon Pixel Icon Library
+
+Upstream: <https://github.com/hackernoon/pixel-icon-library> · **MIT**.
+
+The pixel-grid cut of the Ace ID icon pack — chevrons, check, link, loading, refresh,
+swap and instagram — comes from this library, as it does on the web
+(`public/js/ace-icons.js`, `PIXEL`). Bundled in
+`designsystem/src/main/res/drawable/ic_ace_*.xml`.
 
 ## Ace ID icon pack
 

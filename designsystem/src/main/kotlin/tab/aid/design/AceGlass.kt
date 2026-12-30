@@ -57,9 +57,10 @@ private val AceGlassEffects: BackdropEffectScope.() -> Unit = {
     // Lifts the colours behind the glass before the blur softens them, which is what
     // keeps a monochrome surface from going grey.
     vibrancy()
-    blur(8.dp.toPx())
-    // The refraction band at the edge: 16dp deep, bending content by 24dp.
-    lens(16.dp.toPx(), 24.dp.toPx())
+    blur(6.dp.toPx())
+    // The refraction band at the edge: 18dp deep, bending content by 32dp — the wider
+    // band is what makes the rim read as glass over a mostly paper-coloured page.
+    lens(18.dp.toPx(), 32.dp.toPx())
 }
 
 /**
@@ -84,7 +85,7 @@ fun AceGlassSurface(
     val palette = AceTheme.palette
     val outline: () -> Shape = remember(shape) { { shape } }
     val highlight: () -> Highlight? = remember(palette) {
-        { Highlight(width = 1.dp, alpha = if (palette.isLight) 0.7f else 0.45f) }
+        { Highlight(width = 1.5.dp, alpha = if (palette.isLight) 0.9f else 0.5f) }
     }
     val shadow: () -> Shadow? = remember(palette) {
         {

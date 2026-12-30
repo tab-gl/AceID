@@ -60,7 +60,7 @@ import tab.aid.design.AceTypeScale
  * The sign-in surface.
  *
  * Composition follows the real page at `identity.ace-base.cc/login`, in the same
- * order: brand row → eyebrow → Instrument Serif display heading → subtitle → a card
+ * order: brand row → eyebrow → CS Asena Pixel display heading → subtitle → a card
  * with the primary action → the alternative-method divider → the sign-up line → the
  * security footnote.
  *

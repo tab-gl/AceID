@@ -1,8 +1,11 @@
 package tab.aid.app.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,7 +53,6 @@ import tab.aid.design.AceCircleShape
 import tab.aid.design.AceGlassSurface
 import tab.aid.design.AceIconButton
 import tab.aid.design.AceMark
-import tab.aid.design.AceMotion
 import tab.aid.design.AceNavItem
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTheme
@@ -121,8 +124,14 @@ fun SignedInShell(
     val glassBackdrop = rememberAceGlassBackdrop()
     // The transition lambdas are not composable, so the two specs are read here and
     // captured by them.
-    val spatialSpec = AceMotion.spatial<Float>()
-    val effectsSpec = AceMotion.effects<Float>()
+    // The web's page transition, token for token: 220 ms on cubic-bezier(.22, 1, .36, 1),
+    // the new page rising 8dp and fading in, the old one lifting 6dp and fading out
+    // (tokens.css @view-transition). A tab switch therefore moves the way the site does.
+    val pageEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    val pageFade = tween<Float>(durationMillis = 220, easing = pageEasing)
+    val pageSlide = tween<androidx.compose.ui.unit.IntOffset>(durationMillis = 220, easing = pageEasing)
+    val riseIn = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val liftOut = with(LocalDensity.current) { 6.dp.roundToPx() }
 
     AceBackdrop(modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize()) {
@@ -136,12 +145,21 @@ fun SignedInShell(
                 // spec while it scales up on the spatial spring, so a tab switch reads as
                 // one object arriving rather than a crossfade.
                 enterTransition = {
-                    fadeIn(animationSpec = effectsSpec) +
-                        scaleIn(initialScale = 0.92f, animationSpec = spatialSpec)
+                    fadeIn(animationSpec = pageFade) +
+                        slideInVertically(animationSpec = pageSlide) { riseIn }
                 },
-                exitTransition = { fadeOut(animationSpec = effectsSpec) },
-                popEnterTransition = { fadeIn(animationSpec = effectsSpec) },
-                popExitTransition = { fadeOut(animationSpec = effectsSpec) },
+                exitTransition = {
+                    fadeOut(animationSpec = pageFade) +
+                        slideOutVertically(animationSpec = pageSlide) { -liftOut }
+                },
+                popEnterTransition = {
+                    fadeIn(animationSpec = pageFade) +
+                        slideInVertically(animationSpec = pageSlide) { riseIn }
+                },
+                popExitTransition = {
+                    fadeOut(animationSpec = pageFade) +
+                        slideOutVertically(animationSpec = pageSlide) { -liftOut }
+                },
             ) {
                 composable(Routes.HOME) {
                     val viewModel = homeViewModel

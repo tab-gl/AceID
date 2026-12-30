@@ -252,6 +252,29 @@ class DesignSystemTest {
     }
 
     @Test
+    fun theGlassBottomBarLaysOutEveryDestination() {
+        compose.setContent {
+            AceIdTheme(darkTheme = false) {
+                AceBottomBar(
+                    items = listOf(
+                        AceNavItem("home", "Home", AceSymbols.Home),
+                        AceNavItem("identity", "Identity", AceSymbols.User),
+                        AceNavItem("security", "Security", AceSymbols.Shield),
+                        AceNavItem("applications", "Applications", AceSymbols.Grid),
+                    ),
+                    currentRoute = "home",
+                    onNavigate = {},
+                    backdrop = NoOpBackdrop,
+                )
+            }
+        }
+        compose.onNodeWithText("Home").assertIsDisplayed()
+        compose.onNodeWithText("Identity").assertIsDisplayed()
+        compose.onNodeWithText("Security").assertIsDisplayed()
+        compose.onNodeWithText("Applications").assertIsDisplayed()
+    }
+
+    @Test
     fun aTextButtonIsStillAFullTouchTarget() {
         var clicked = false
         compose.setContent {
@@ -423,5 +446,16 @@ class DesignSystemTest {
         // to do something, and an informational row must not pretend it will.
         compose.onNodeWithText("Session").performClick()
         assertTrue(clicked)
+    }
+
+    /** A backdrop that draws nothing: enough to render the glass path in a unit test. */
+    private object NoOpBackdrop : com.kyant.backdrop.Backdrop {
+        override val isCoordinatesDependent: Boolean = false
+
+        override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBackdrop(
+            density: androidx.compose.ui.unit.Density,
+            coordinates: androidx.compose.ui.layout.LayoutCoordinates?,
+            layerBlock: (androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit)?,
+        ) = Unit
     }
 }
