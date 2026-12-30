@@ -37,6 +37,14 @@ All notable changes to Ace ID for Android. The format follows
 
 ### Fixed
 
+- **Sign-in failed with "Something went wrong. Try again." on a device.** The SDK opens the
+  authorization endpoint with `CustomTabsIntent`, and the app never had `androidx.browser`
+  on its runtime classpath: the SDK AAR is resolved from a `flatDir` repository, which
+  carries no POM, so the SDK's own `implementation("androidx.browser:browser:1.10.0")` never
+  arrives. The first sign-in threw `NoClassDefFoundError`, `SdkFailureMapper` had no case
+  for it and returned the generic `Unknown` failure. The dependency is declared in `:data`
+  now, and a `LinkageError` maps to `Configuration` ("not configured correctly for this
+  build") rather than the generic banner, so the next missing class is diagnosable.
 - **The build could not resolve the Ace ID SDK.** `libs.versions.toml` still named
   `cc.ace-base:ace-id-sdk-android:0.2.5` while `tools/fetch-ace-id-sdk.sh` downloads and pins
   0.2.7, so `:data` failed at dependency resolution and CI had been red since the 0.2.7

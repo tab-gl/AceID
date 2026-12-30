@@ -84,6 +84,23 @@ internal object SdkFailureMapper {
             return AceFailure.Configuration("Ace ID sign-in is not configured correctly for this build.")
         }
 
+        // A missing or mismatched class is a packaging defect (a dependency the SDK needs
+        // that the build did not ship), not something the user can retry: saying so beats
+        // "Something went wrong". The sign-in that used to hit this was androidx.browser,
+        // which the flatDir AAR cannot pull in itself.
+        if (causes.any { it is LinkageError }) {
+            return AceFailure.Configuration("Ace ID sign-in is not configured correctly for this build.")
+        }
+
+        // The browser handoff needs something that can open an https URL. A device with no
+        // browser (or one that has been disabled) throws here, and "try again" would loop:
+        // say what is missing instead.
+        if (causes.any { it is android.content.ActivityNotFoundException }) {
+            return AceFailure.Unknown(
+                "No browser is available to finish signing in. Install a browser and try again.",
+            )
+        }
+
         // Avoid leaving the user with the same generic banner when the SDK can identify a
         // known race. The app's state machine prevents a second tap, but a restored or
         // process-death flow can still reach this SDK guard.

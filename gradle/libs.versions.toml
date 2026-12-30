@@ -12,6 +12,10 @@ navigationCompose = "2.9.5"
 composeBom = "2026.12.00"
 datastore = "1.1.7"
 biometric = "1.1.0"
+# Custom Tabs: the SDK opens the authorization endpoint in one. The SDK AAR is resolved
+# from a flatDir repository, so its own POM (and this dependency) never arrives — the
+# app declares it here at the version the SDK compiles against.
+browser = "1.10.0"
 # Liquid glass (Kyant0/AndroidLiquidGlass): backdrop blur, lens refraction and the
 # specular rim. KMP artifact; on Android it resolves to backdrop-android.
 backdrop = "2.0.2"
@@ -44,6 +48,7 @@ androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtim
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }

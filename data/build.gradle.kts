@@ -55,6 +55,11 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     // The Ace ID SDK wraps BiometricPrompt; the artifact must be on the runtime classpath.
     api(libs.androidx.biometric)
+    // The SDK opens the authorization endpoint with CustomTabsIntent. Its AAR is resolved
+    // from flatDir, which carries no POM, so the SDK's own dependency on androidx.browser
+    // is never resolved: without this line the first sign-in throws
+    // NoClassDefFoundError and the user sees "Something went wrong. Try again.".
+    implementation(libs.androidx.browser)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 

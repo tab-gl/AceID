@@ -73,6 +73,30 @@ class SdkFailureMapperTest {
     }
 
     @Test
+    fun aMissingClassIsAConfigurationFailureNotAGenericError() {
+        // The sign-in used to throw NoClassDefFoundError for androidx.browser (a flatDir
+        // AAR brings no transitive dependencies) and the user saw the generic banner.
+        val missing = SdkFailureMapper.map(NoClassDefFoundError("androidx/browser/customtabs/CustomTabsIntent"))
+        val linked = SdkFailureMapper.map(
+            AidException("An Ace ID login failed", NoSuchMethodError("launchUrl")),
+        )
+
+        assertEquals(FailureKind.Configuration, missing.kind)
+        assertEquals(FailureKind.Configuration, linked.kind)
+    }
+
+    @Test
+    fun aDeviceWithoutABrowserIsToldSoInsteadOfTryAgain() {
+        val failure = SdkFailureMapper.map(
+            android.content.ActivityNotFoundException("No activity to handle CustomTabsIntent"),
+        )
+
+        assertEquals(FailureKind.Unknown, failure.kind)
+        assertTrue(failure.message.contains("browser", ignoreCase = true))
+        assertTrue(failure.message != AceFailure.Unknown.DEFAULT_MESSAGE)
+    }
+
+    @Test
     fun coroutineCancellationIsPropagatedWithoutBeingMapped() {
         val cancellation = CancellationException("caller left")
         val caught = try {
