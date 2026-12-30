@@ -187,10 +187,10 @@ fun SignInScreen(
                 MethodDivider(stringResource(R.string.sign_in_next_screen))
                 Spacer(Modifier.height(AceTheme.spacing.tight))
 
-                // The three social providers are the product's own buttons (`.social-button`)
-                // and are real: the page accepts them as a starting point, so tapping one
-                // opens the identity page, which then continues with that provider. Each
-                // carries the provider's own logo, not a shared glyph.
+                // The three social providers are the product's own buttons (`.social-button`).
+                // They start the same authorization as the primary button, so the person picks
+                // the provider on the identity page and is returned to the app. Opening the
+                // bare /login page signed in the browser only.
                 listOf(
                     AceProvider.GitHub to R.string.provider_github,
                     AceProvider.Microsoft to R.string.provider_microsoft,
@@ -199,7 +199,7 @@ fun SignInScreen(
                     AceProviderButton(
                         label = stringResource(R.string.sign_in_provider, stringResource(name)),
                         provider = provider,
-                        onClick = { onOpenUrl("$base/login") },
+                        onClick = { onSignIn(hint.takeIf { it.isNotBlank() }) },
                         enabled = !signingIn,
                     )
                     Spacer(Modifier.height(AceTheme.spacing.step))

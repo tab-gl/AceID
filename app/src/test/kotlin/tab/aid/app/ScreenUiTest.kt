@@ -269,8 +269,8 @@ class ScreenUiTest {
     }
 
     @Test
-    fun theSocialProvidersOpenTheIdentityPage() {
-        val opened = mutableListOf<String>()
+    fun theSocialProvidersStartAppSignIn() {
+        var signIns = 0
         compose.setContent {
             AceIdTheme(darkTheme = false) {
                 SignInScreen(
@@ -278,23 +278,16 @@ class ScreenUiTest {
                     misconfigured = false,
                     issuer = "https://identity.ace-base.cc",
                     message = null,
-                    onSignIn = {},
+                    onSignIn = { signIns += 1 },
                     onDismissMessage = {},
-                    onOpenUrl = { opened += it },
+                    onOpenUrl = {},
                 )
             }
         }
-        compose.onNodeWithText("Continue with GitHub").performClick()
-        compose.onNodeWithText("Continue with Microsoft").performClick()
-        compose.onNodeWithText("Continue with Discord").performClick()
-        assertEquals(
-            listOf(
-                "https://identity.ace-base.cc/login",
-                "https://identity.ace-base.cc/login",
-                "https://identity.ace-base.cc/login",
-            ),
-            opened,
-        )
+        listOf("GitHub", "Microsoft", "Discord").forEach {
+            compose.onNodeWithText("Continue with $it").performScrollTo().performClick()
+        }
+        assertEquals(3, signIns)
     }
 
     @Test

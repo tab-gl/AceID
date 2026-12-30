@@ -29,6 +29,8 @@ class ActivityViewModel(
     data class UiState(
         val loading: Boolean = true,
         val loadingMore: Boolean = false,
+        /** Stops scrolling from re-requesting a page that just failed; a tap retries. */
+        val loadMoreFailed: Boolean = false,
         val entries: List<ActivityEntry> = emptyList(),
         /** The server's cursor for the next page; null means the log is exhausted. */
         val nextCursor: String? = null,
@@ -79,6 +81,7 @@ class ActivityViewModel(
                             nextPage = 1,
                             total = page.total,
                             depthLimited = false,
+                            loadMoreFailed = false,
                             errorKind = null,
                             errorDetail = null,
                             offline = false,
@@ -100,7 +103,7 @@ class ActivityViewModel(
         if (current.nextPage >= AccountRepository.MAX_ACTIVITY_PAGE_DEPTH) return
         if (current.loadingMore || current.loading) return
         viewModelScope.launch {
-            _state.update { it.copy(loadingMore = true) }
+            _state.update { it.copy(loadingMore = true, loadMoreFailed = false) }
             // Keyset paging: the cursor is opaque and goes back exactly as it arrived, with
             // the page number that cursor belongs to.
             val requestedPage = current.nextPage
@@ -131,7 +134,7 @@ class ActivityViewModel(
                             // Not a failure to retry: stop asking and say where the rest is.
                             it.copy(loadingMore = false, nextCursor = null, depthLimited = true)
                         } else {
-                            it.copy(loadingMore = false).afterFailure(error)
+                            it.copy(loadMoreFailed = true).afterFailure(error)
                         }
                     }
                 }
@@ -154,6 +157,7 @@ class ActivityViewModel(
                             nextPage = 1,
                             total = page.total,
                             depthLimited = false,
+                            loadMoreFailed = false,
                             errorKind = null,
                             errorDetail = null,
                             offline = false,

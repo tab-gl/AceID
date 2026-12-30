@@ -94,10 +94,19 @@ fun ActivityScreen(
             Spacer(Modifier.height(AceTheme.spacing.step))
         }
 
+        // A failed refresh or older page keeps the rows already on screen.
+        if (state.errorKind != null && state.entries.isNotEmpty()) {
+            AceNotice(
+                text = failureMessage(kind = state.errorKind, detail = state.errorDetail),
+                tone = AceNoticeTone.Error,
+            )
+            Spacer(Modifier.height(AceTheme.spacing.step))
+        }
+
         when {
             state.loading -> AceListSkeleton(rows = 6, showLeading = false)
 
-            state.errorKind != null -> AceErrorState(
+            state.errorKind != null && state.entries.isEmpty() -> AceErrorState(
                 title = stringResource(R.string.activity_error_title),
                 body = failureMessage(kind = state.errorKind, detail = state.errorDetail),
                 onRetry = onRefresh,
@@ -117,6 +126,7 @@ fun ActivityScreen(
                 total = state.total,
                 depthLimited = state.depthLimited,
                 loadingMore = state.loadingMore,
+                loadMoreFailed = state.loadMoreFailed,
                 onLoadMore = onLoadMore,
                 onOpenWeb = onOpenWeb,
             )
@@ -131,6 +141,7 @@ private fun ActivityList(
     total: Int?,
     depthLimited: Boolean,
     loadingMore: Boolean,
+    loadMoreFailed: Boolean,
     onLoadMore: () -> Unit,
     onOpenWeb: () -> Unit,
 ) {
@@ -145,7 +156,7 @@ private fun ActivityList(
         }
     }
     LaunchedEffect(nearEnd, hasMore, loadingMore, entries.size) {
-        if (nearEnd && hasMore && !loadingMore) onLoadMore()
+        if (nearEnd && hasMore && !loadingMore && !loadMoreFailed) onLoadMore()
     }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {

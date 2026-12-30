@@ -4,6 +4,15 @@ All notable changes to Ace ID for Android. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased — bug fixes
+
+- Biometric app lock was bypassed on every launch: the gate unlocked before the preference loaded.
+- GitHub / Microsoft / Discord buttons now start app sign-in instead of only opening the web login.
+- Activity no longer retries a failed older page in a loop, and failures keep loaded rows.
+- Applications no longer shows "no match" when offline, and a failed refresh keeps the list.
+- Home's background refresh no longer hides an offline state or ignores an ended session.
+- A failing sign-out reports an error instead of crashing.
+
 ## [Unreleased]
 
 ### Added

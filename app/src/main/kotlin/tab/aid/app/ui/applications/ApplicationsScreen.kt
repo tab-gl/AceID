@@ -131,11 +131,20 @@ fun ApplicationsScreen(
         }
         Spacer(Modifier.height(AceTheme.spacing.step))
 
+        // A failed refresh keeps the grants already listed.
+        if (state.errorKind != null && state.applications.isNotEmpty()) {
+            AceNotice(
+                text = failureMessage(kind = state.errorKind, detail = state.errorDetail),
+                tone = AceNoticeTone.Error,
+            )
+            Spacer(Modifier.height(AceTheme.spacing.step))
+        }
+
         when {
             // AceListSkeleton already renders its own card, so it is not nested here.
             state.loading -> AceListSkeleton(rows = 5)
 
-            state.errorKind != null -> AceErrorState(
+            state.errorKind != null && state.applications.isEmpty() -> AceErrorState(
                 title = stringResource(R.string.apps_error_title),
                 body = failureMessage(kind = state.errorKind, detail = state.errorDetail),
                 onRetry = onRefresh,
@@ -149,7 +158,7 @@ fun ApplicationsScreen(
                 )
             }
 
-            state.visible.isEmpty() -> AceCard(Modifier.fillMaxWidth()) {
+            state.visible.isEmpty() && state.query.isNotBlank() -> AceCard(Modifier.fillMaxWidth()) {
                 AceEmptyState(
                     title = stringResource(R.string.apps_no_match_title, state.query),
                     body = stringResource(R.string.apps_no_match_body),
@@ -167,7 +176,7 @@ fun ApplicationsScreen(
                 item { Spacer(Modifier.height(AceTheme.spacing.display)) }
             }
         }
-        if (state.loading || state.errorKind != null || state.isEmpty || state.visible.isEmpty()) {
+        if (state.loading || state.isEmpty || state.visible.isEmpty()) {
             Spacer(Modifier.height(AceTheme.spacing.display))
         }
     }

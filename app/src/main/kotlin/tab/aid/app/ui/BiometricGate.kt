@@ -49,8 +49,10 @@ import tab.aid.sdk.AidBiometricUnlock
 fun BiometricGate(container: AppContainer, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
-    val preferences by container.preferencesRepository.preferences.collectAsStateWithLifecycle(
-        initialValue = tab.aid.core.AppPreferences(),
+    // Null until DataStore has answered. A default here would read as "lock off", and the
+    // gate would unlock itself on the first frame before the stored switch arrived.
+    val stored by container.preferencesRepository.preferences.collectAsStateWithLifecycle(
+        initialValue = null as tab.aid.core.AppPreferences?,
     )
 
     // Read in the composition, not through LocalContext inside the effect: a resource
@@ -63,6 +65,12 @@ fun BiometricGate(container: AppContainer, content: @Composable () -> Unit) {
     var cancelled by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+
+    val preferences = stored
+    if (preferences == null) {
+        LaunchScreen()
+        return
+    }
 
     // isSupported is a hardware/keyguard query, not a cheap read, and it is asked on every
     // composition of the gate. Keyed on the preference so it runs when the answer can change.

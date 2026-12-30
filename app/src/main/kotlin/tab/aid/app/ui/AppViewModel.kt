@@ -385,7 +385,12 @@ class AppViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(signingOut = true)
             claims?.invalidate()
-            signOutUseCase()
+            if (runCatchingCancellable { signOutUseCase() }.isFailure) {
+                // The session may still be stored, so do not claim it is gone.
+                _state.value = _state.value.copy(signingOut = false)
+                _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
+                return@launch
+            }
             _state.value = UiState(launching = false, status = SessionStatus.SignedOut)
             _messages.tryEmit(AppEvent.Done.SignedOut)
         }

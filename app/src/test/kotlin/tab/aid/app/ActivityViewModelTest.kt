@@ -166,6 +166,21 @@ class ActivityViewModelTest {
     }
 
     @Test
+    fun aFailedOlderPageIsFlaggedSoScrollingDoesNotRetryIt() = runTest(dispatcher) {
+        val accounts = FakeAccountRepository()
+        accounts.activityResult = { _, _, _ -> ActivityPage(TestAccounts.activity, nextCursor = "next") }
+        val viewModel = ActivityViewModel(accounts)
+        advanceUntilIdle()
+
+        accounts.activityResult = { _, _, _ -> throw AceFailure.Offline() }
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.loadMoreFailed)
+        assertEquals(TestAccounts.activity.size, viewModel.state.value.entries.size)
+    }
+
+    @Test
     fun offlineKeepsTheEntriesItAlreadyHad() = runTest(dispatcher) {
         val accounts = FakeAccountRepository()
         val viewModel = ActivityViewModel(accounts)

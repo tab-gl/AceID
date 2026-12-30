@@ -96,12 +96,22 @@ class ApplicationsViewModel(
         viewModelScope.launch {
             _state.update { it.copy(refreshing = true) }
             runCatchingCancellable { accounts.connectedApps() }
-                .onSuccess { apps -> _state.update { it.copy(refreshing = false, applications = apps, errorKind = null, errorDetail = null, offline = false) } }
+                .onSuccess { apps -> _state.update { it.copy(
+                        refreshing = false,
+                        applications = apps,
+                        errorKind = null,
+                        errorDetail = null,
+                        offline = false,
+                        sessionEnded = false,
+                    ) } }
                 .onFailure { error ->
                     _state.update {
                         it.copy(
                             refreshing = false,
-                            errorKind = failureState(error).first,
+                            errorKind = when (error) {
+                                is AceFailure.Offline, is AceFailure.SessionExpired -> null
+                                else -> failureState(error).first
+                            },
                             errorDetail = failureState(error).second,
                             offline = error is AceFailure.Offline,
                             sessionEnded = error is AceFailure.SessionExpired,

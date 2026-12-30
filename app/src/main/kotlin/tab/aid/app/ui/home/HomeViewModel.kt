@@ -180,8 +180,12 @@ class HomeViewModel(
                 current.copy(
                     account = account.getOrNull() ?: current.account,
                     applications = apps.getOrNull() ?: current.applications,
-                    // A quiet check that succeeds is also evidence the session is alive.
-                    offline = false,
+                    // Only a successful read proves the connection is back.
+                    offline = current.offline && account.isFailure && apps.isFailure,
+                    // An ended session is not a failure to swallow: it returns to sign-in.
+                    sessionEnded = current.sessionEnded ||
+                        account.exceptionOrNull() is AceFailure.SessionExpired ||
+                        apps.exceptionOrNull() is AceFailure.SessionExpired,
                 )
             }
         }
