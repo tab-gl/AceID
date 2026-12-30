@@ -65,3 +65,9 @@ val AceShapes = Shapes().copy(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun acePixelShape(): Shape = MaterialShapes.PixelCircle.toShape()
+
+/**
+ * The sheet's silhouette: rounded on the two corners that meet the page, square where it
+ * leaves the screen, so it reads as a panel sliding up from the edge.
+ */
+val AceSheetShape: Shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)

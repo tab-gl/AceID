@@ -15,6 +15,29 @@ All notable changes to Ace ID for Android. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Profile data you can edit.** The Identity screen shows the identity service's own
+  profile fields (display name, username, email, birth date, birth year, gender, timezone)
+  and an **Edit profile** button opens a bottom sheet that saves them with `POST /api/me`.
+  Only changed fields are sent; an empty edit closes without a request; a refusal (the
+  username cooldown) keeps the sheet open with the failure named under the fields. The
+  response is the same account document `GET /api/me` returns, so the saved values show
+  at once, and the claim cache and the session projection are refreshed behind it.
+  `Account.details: ProfileDetails`, `ProfileChange.between(before, after)`,
+  `AccountRepository.updateProfile`, `MeResponse`'s profile fields,
+  `AceIdApi.updateMe` and `AceAccountRepository.updateProfile` (single attempt, never
+  retried — a POST is not idempotent).
+- **`AceSheet`** — Material 3's `ModalBottomSheet` in the design system (rounded top,
+  paper surface, hairline drag handle, skipped partial state).
+- **Configs** — the Settings surface is titled Configs, matching the product's own tab.
+
+### Changed
+
+- The Identity details card and the Edit profile sheet resize with the theme's expressive
+  spatial spring (`animateContentSize(AceMotion.spatial())`) when a value changes or an
+  error notice arrives.
+
 ### Fixed
 
 - **The bottom bar showed only Home.** `ShortNavigationBar` divides `constraints.maxWidth`

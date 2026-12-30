@@ -19,6 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import tab.aid.core.AceFailure
 import tab.aid.core.FailureKind
+import tab.aid.core.ProfileChange
 import tab.aid.core.ProfileProjector
 import tab.aid.core.ServiceHealth
 import tab.aid.data.api.ApiFactory
@@ -86,6 +87,51 @@ class AceAccountRepositoryTest {
         val account = repository().me()
         assertEquals("", account.subject)
         assertEquals("Only a name", account.displayName)
+    }
+
+    @Test
+    fun updateProfilePostsOnlyTheChangedFieldsAndProjectsTheAnswer() = runTest {
+        server.enqueue(
+            MockResponse.Builder().code(200).body(
+                """
+                {"id":"user-1","name":"New Name","preferred_username":"yash",
+                 "email":"yash@example.test","birth_date":"1999-04-02","birth_year":1999,
+                 "gender":"male","timezone":"Asia/Kolkata","public_profile_enabled":true,
+                 "has_password":true,"username_change_allowed":false,
+                 "username_change_available_at":"2027-01-30T00:00:00.000Z",
+                 "username_change_cooldown_days":30}
+                """.trimIndent(),
+            ).build(),
+        )
+
+        val account = repository().updateProfile(ProfileChange(displayName = "New Name"))
+
+        val recorded = server.takeRequest()
+        assertEquals("POST", recorded.method)
+        assertEquals("/api/me", recorded.target)
+        val body = recorded.body?.utf8().orEmpty()
+        assertTrue(body.contains("\"displayName\":\"New Name\""))
+        // An untouched field must not be in the body: the server reads an absent field as
+        // "leave it alone" and an explicit null as "clear it".
+        assertFalse(body.contains("username"))
+        assertFalse(body.contains("birthYear"))
+        assertEquals("New Name", account.displayName)
+        assertEquals("1999-04-02", account.details.birthDate)
+        assertEquals(1999, account.details.birthYear)
+        assertEquals(false, account.details.usernameChangeAllowed)
+        assertEquals(30, account.details.usernameChangeCooldownDays)
+    }
+
+    @Test
+    fun anEmptyProfileChangeDoesNotPost() = runTest {
+        server.enqueue(MockResponse.Builder().code(200).body("""{"sub":"user-1","name":"Yash"}""").build())
+
+        val account = repository().updateProfile(ProfileChange())
+
+        // Nothing changed, so nothing is written: the call falls back to a read.
+        val recorded = server.takeRequest()
+        assertEquals("GET", recorded.method)
+        assertEquals("Yash", account.displayName)
     }
 
     @Test

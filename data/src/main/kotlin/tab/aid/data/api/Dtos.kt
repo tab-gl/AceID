@@ -107,6 +107,37 @@ data class MeResponse(
     @SerialName("picture") val picture: String? = null,
     @SerialName("zoneinfo") val zoneInfo: String? = null,
     @SerialName("locale") val locale: String? = null,
+    // The identity service's own profile fields, from the same /api/me document
+    // (src/server.js accountResponse). Not OIDC claims: they are what the account page
+    // shows and edits.
+    @SerialName("birth_date") val birthDate: String? = null,
+    @SerialName("birth_year") val birthYear: Int? = null,
+    @SerialName("gender") val gender: String? = null,
+    @SerialName("timezone") val timezone: String? = null,
+    @SerialName("public_profile_enabled") val publicProfileEnabled: Boolean? = null,
+    @SerialName("has_password") val hasPassword: Boolean? = null,
+    @SerialName("username_change_allowed") val usernameChangeAllowed: Boolean? = null,
+    @SerialName("username_change_available_at") val usernameChangeAvailableAt: String? = null,
+    @SerialName("username_change_cooldown_days") val usernameChangeCooldownDays: Int? = null,
+)
+
+/**
+ * `POST /api/me` request body.
+ *
+ * Every field is nullable and the client's Json has `explicitNulls = false`, so a null
+ * is left out of the JSON: the server treats an absent field as "leave it alone" and an
+ * explicit null as "clear it" (src/routes/account-settings.js). Sending null for an
+ * untouched field would wipe it.
+ */
+@Serializable
+data class ProfileUpdateRequest(
+    val displayName: String? = null,
+    val username: String? = null,
+    val email: String? = null,
+    val birthDate: String? = null,
+    val birthYear: Int? = null,
+    val gender: String? = null,
+    val timezone: String? = null,
 )
 
 /**

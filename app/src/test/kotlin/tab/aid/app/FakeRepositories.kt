@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import tab.aid.core.Account
 import tab.aid.core.AccountRepository
+import tab.aid.core.ProfileChange
 import tab.aid.core.ActivityEntry
 import tab.aid.core.ActivityPage
 import tab.aid.core.AccountDevice
@@ -138,6 +139,15 @@ class FakeAccountRepository : AccountRepository {
         if (fresh) meFreshCalls += 1
         meGate?.await()
         return meResult()
+    }
+
+    /** The change the last [updateProfile] carried, and what it answers with. */
+    var updateProfileResult: (ProfileChange) -> Account = { TestAccounts.yash }
+    var updateProfileCalls: MutableList<ProfileChange> = mutableListOf()
+
+    override suspend fun updateProfile(change: ProfileChange): Account {
+        updateProfileCalls += change
+        return updateProfileResult(change)
     }
 
     override suspend fun connectedApps(): List<ConnectedApp> {

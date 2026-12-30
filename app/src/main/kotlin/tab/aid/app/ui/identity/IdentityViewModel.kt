@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tab.aid.core.Account
 import tab.aid.core.AccountRepository
+import tab.aid.core.ProfileChange
 import tab.aid.app.ui.failureState
 import tab.aid.app.ui.runCatchingCancellable
 import tab.aid.core.AceFailure
@@ -41,6 +42,14 @@ class IdentityViewModel(
         val errorKind: FailureKind? = null,
         val errorDetail: String? = null,
         val refreshing: Boolean = false,
+        /** Whether the Edit profile sheet is up. */
+        val editorOpen: Boolean = false,
+        val saving: Boolean = false,
+        /** The last save's failure, worded by the screen like any other failure. */
+        val saveErrorKind: FailureKind? = null,
+        val saveErrorDetail: String? = null,
+        /** Bumped after each successful save so the screen can confirm once. */
+        val savedAt: Int = 0,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -93,6 +102,49 @@ class IdentityViewModel(
                 },
                 errorDetail = failureState(resolved.exceptionOrNull()).second,
             )
+        }
+    }
+
+    fun openEditor() {
+        _state.update { it.copy(editorOpen = true, saveErrorKind = null, saveErrorDetail = null) }
+    }
+
+    fun closeEditor() {
+        if (_state.value.saving) return
+        _state.update { it.copy(editorOpen = false) }
+    }
+
+    /**
+     * Saves a profile edit (`POST /api/me`).
+     *
+     * Only the changed fields are in [change]; an empty change closes the sheet without a
+     * request. The response is the account document, so the state carries the saved values
+     * straight away; the session's own projection is refreshed afterwards so the Overview
+     * greeting and the avatar follow (a failure there does not undo the save).
+     */
+    fun save(change: ProfileChange) {
+        if (_state.value.saving) return
+        if (change.isEmpty) {
+            _state.update { it.copy(editorOpen = false) }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, saveErrorKind = null, saveErrorDetail = null) }
+            val result = runCatchingCancellable { accounts.updateProfile(change) }
+            val account = result.getOrNull()
+            if (account != null) {
+                runCatchingCancellable { sessions.refreshProfile() }
+            }
+            _state.update { current ->
+                current.copy(
+                    saving = false,
+                    account = account ?: current.account,
+                    editorOpen = account == null,
+                    savedAt = if (account != null) current.savedAt + 1 else current.savedAt,
+                    saveErrorKind = failureState(result.exceptionOrNull()).first,
+                    saveErrorDetail = failureState(result.exceptionOrNull()).second,
+                )
+            }
         }
     }
 

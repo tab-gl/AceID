@@ -14,6 +14,12 @@ data class Account(
     val username: String?,
     val pictureUrl: String?,
     val claims: Map<String, String> = emptyMap(),
+    /**
+     * The identity service's own profile fields (birth date, gender, timezone, the
+     * username cooldown). They are not claims, so they are not in [claims]; they are what
+     * the Edit profile sheet reads and writes.
+     */
+    val details: ProfileDetails = ProfileDetails(),
 ) {
     /**
      * The name to show in a heading. Documented fallback order used by the

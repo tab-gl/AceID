@@ -1,7 +1,9 @@
 package tab.aid.data.api
 
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Query
 import retrofit2.http.Header
 import retrofit2.http.Url
@@ -30,6 +32,18 @@ interface AceIdApi {
     /** The authenticated account. `GET <issuer>/api/me`. */
     @GET("api/me")
     suspend fun me(@Header("Authorization") authorization: String): Response<MeResponse>
+
+    /**
+     * Update the account's profile. `POST <issuer>/api/me`.
+     *
+     * The response is the same account document `GET /api/me` returns, so the caller has
+     * the saved values without a second read. Absent fields in the body are left alone.
+     */
+    @POST("api/me")
+    suspend fun updateMe(
+        @Header("Authorization") authorization: String,
+        @Body body: ProfileUpdateRequest,
+    ): Response<MeResponse>
 
     /**
      * The account's activity log. `GET <issuer>/api/me/logs`.

@@ -23,6 +23,7 @@ import tab.aid.core.ActivityEntry
 import tab.aid.core.ActivityPage
 import tab.aid.core.ClaimCache
 import tab.aid.core.ConnectedApp
+import tab.aid.core.ProfileChange
 import tab.aid.core.ProfileProjector
 import tab.aid.core.ServiceHealth
 import tab.aid.core.ServiceStatus
@@ -35,6 +36,7 @@ import tab.aid.data.api.ConnectedAppsResponse
 import tab.aid.data.api.DeviceDto
 import tab.aid.data.api.DevicesResponse
 import tab.aid.data.api.MeResponse
+import tab.aid.data.api.ProfileUpdateRequest
 import tab.aid.data.api.ApiFactory
 import tab.aid.data.api.ResponseBodyTooLargeException
 import java.io.IOException
@@ -89,21 +91,30 @@ class AceAccountRepository(
             api.me("Bearer $token")
         }
         val body = response.body() ?: throw AceFailure.ServerError()
+        body.toAccount()
+    }
+
+    /**
+     * The one place a `/api/me` document becomes an [Account]: `GET` and the `POST /api/me`
+     * answer have the same shape, so both go through here and the edit sheet shows exactly
+     * what the read shows.
+     */
+    private fun MeResponse.toAccount(): Account {
         val claims = buildMap<String, Any?> {
-            put("sub", body.subject)
-            put("name", body.name)
-            put("given_name", body.givenName)
-            put("middle_name", body.middleName)
-            put("family_name", body.familyName)
-            put("nickname", body.nickname)
-            put("preferred_username", body.preferredUsername ?: body.username)
-            put("email", body.email)
+            put("sub", subject)
+            put("name", name)
+            put("given_name", givenName)
+            put("middle_name", middleName)
+            put("family_name", familyName)
+            put("nickname", nickname)
+            put("preferred_username", preferredUsername ?: username)
+            put("email", email)
             // Unwrapped rather than decoded into Boolean, so "true" from a provider that
             // sends the string still works and an unexpected shape is ignored instead of
             // failing the whole `/me` read.
             put(
                 "email_verified",
-                body.emailVerified?.let { element ->
+                emailVerified?.let { element ->
                     // booleanOrNull/contentOrNull are JsonPrimitive extensions, and the
                     // field is a JsonElement, so the primitive is unwrapped first. A
                     // non-primitive (an object or array) yields null here and is dropped
@@ -114,11 +125,66 @@ class AceAccountRepository(
                     }
                 },
             )
-            put("picture", body.picture)
-            put("zoneinfo", body.zoneInfo)
-            put("locale", body.locale)
+            put("picture", picture)
+            put("zoneinfo", zoneInfo)
+            put("locale", locale)
+            // The identity service's own profile fields (src/server.js accountResponse):
+            // they ride the same document into Account.details.
+            put("birth_date", birthDate)
+            put("birth_year", birthYear)
+            put("gender", gender)
+            put("timezone", timezone)
+            put("public_profile_enabled", publicProfileEnabled)
+            put("has_password", hasPassword)
+            put("username_change_allowed", usernameChangeAllowed)
+            put("username_change_available_at", usernameChangeAvailableAt)
+            put("username_change_cooldown_days", usernameChangeCooldownDays)
         }.filterValues { it != null }
-        ProfileProjector.project(claims)
+        return ProfileProjector.project(claims)
+    }
+
+    /**
+     * `POST /api/me` — the profile edit.
+     *
+     * Not retried: a POST is not idempotent, and a retry after a timeout could apply the
+     * change twice (a username change would then also trip the server's cooldown). One
+     * attempt, then the failure is mapped like any other.
+     *
+     * On success the returned account replaces the cached one, so the next screen that
+     * asks for `me()` sees the saved values without waiting for the TTL.
+     */
+    override suspend fun updateProfile(change: ProfileChange): Account = withContext(Dispatchers.IO) {
+        if (change.isEmpty) return@withContext me()
+        val token = try {
+            tokenProvider()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            throw SdkFailureMapper.map(error)
+        }
+        val response: Response<MeResponse> = try {
+            api.updateMe(
+                authorization = "Bearer $token",
+                body = ProfileUpdateRequest(
+                    displayName = change.displayName,
+                    username = change.username,
+                    email = change.email,
+                    birthDate = change.birthDate,
+                    birthYear = change.birthYear,
+                    gender = change.gender,
+                    timezone = change.timezone,
+                ),
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            throw mapTransport(error)
+        }
+        if (!response.isSuccessful) throw mapHttp(response)
+        val body = response.body() ?: throw AceFailure.ServerError()
+        val account = body.toAccount()
+        claims?.replace(account)
+        account
     }
 
     override suspend fun connectedApps(): List<ConnectedApp> = withContext(Dispatchers.IO) {

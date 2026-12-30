@@ -18,6 +18,7 @@ import org.junit.Test
 import tab.aid.app.ui.identity.IdentityViewModel
 import tab.aid.app.ui.security.SecurityViewModel
 import tab.aid.core.AccountDevice
+import tab.aid.core.ProfileChange
 import tab.aid.core.AceFailure
 import tab.aid.core.FailureKind
 import tab.aid.core.ServiceHealth
@@ -229,4 +230,60 @@ class IdentityAndSecurityViewModelTest {
         advanceUntilIdle()
         assertEquals(ServiceHealth.Unavailable, offlineViewModel.state.value.serviceStatus?.health)
     }
+    @Test
+    fun savingAProfileEditSendsTheChangeAndClosesTheSheet() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedIn(TestAccounts.yash))
+        val accounts = FakeAccountRepository().apply {
+            updateProfileResult = { change -> TestAccounts.yash.copy(displayName = change.displayName) }
+        }
+        val viewModel = IdentityViewModel(sessions, accounts)
+        advanceUntilIdle()
+        viewModel.openEditor()
+        assertTrue(viewModel.state.value.editorOpen)
+
+        val change = ProfileChange(displayName = "New Name")
+        viewModel.save(change)
+        advanceUntilIdle()
+
+        assertEquals(listOf(change), accounts.updateProfileCalls)
+        assertEquals("New Name", viewModel.state.value.account?.displayName)
+        assertFalse("the sheet closes once the server has accepted the edit", viewModel.state.value.editorOpen)
+        assertEquals(1, viewModel.state.value.savedAt)
+    }
+
+    @Test
+    fun anEmptyEditClosesTheSheetWithoutARequest() = runTest(dispatcher) {
+        val accounts = FakeAccountRepository()
+        val viewModel = IdentityViewModel(
+            FakeSessionRepository(initial = SessionStatus.SignedIn(TestAccounts.yash)),
+            accounts,
+        )
+        advanceUntilIdle()
+        viewModel.openEditor()
+        viewModel.save(ProfileChange())
+        advanceUntilIdle()
+
+        assertTrue(accounts.updateProfileCalls.isEmpty())
+        assertFalse(viewModel.state.value.editorOpen)
+    }
+
+    @Test
+    fun aRefusedEditKeepsTheSheetOpenAndNamesTheFailure() = runTest(dispatcher) {
+        val accounts = FakeAccountRepository().apply {
+            updateProfileResult = { throw AceFailure.RateLimited() }
+        }
+        val viewModel = IdentityViewModel(
+            FakeSessionRepository(initial = SessionStatus.SignedIn(TestAccounts.yash)),
+            accounts,
+        )
+        advanceUntilIdle()
+        viewModel.openEditor()
+        viewModel.save(ProfileChange(username = "yash2"))
+        advanceUntilIdle()
+
+        assertTrue("the sheet stays up so the edit is not lost", viewModel.state.value.editorOpen)
+        assertEquals(FailureKind.RateLimited, viewModel.state.value.saveErrorKind)
+        assertEquals(0, viewModel.state.value.savedAt)
+    }
+
 }

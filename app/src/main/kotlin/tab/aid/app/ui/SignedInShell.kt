@@ -191,7 +191,13 @@ fun SignedInShell(
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     ScreenScaffold {
-                        IdentityScreen(state = state, onRefresh = viewModel::refresh)
+                        IdentityScreen(
+                            state = state,
+                            onRefresh = viewModel::refresh,
+                            onOpenEditor = viewModel::openEditor,
+                            onCloseEditor = viewModel::closeEditor,
+                            onSave = viewModel::save,
+                        )
                     }
                 }
 

@@ -1,5 +1,6 @@
 package tab.aid.app.ui.identity
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,9 @@ import androidx.compose.ui.unit.sp
 import tab.aid.app.R
 import tab.aid.app.ui.failureMessage
 import tab.aid.core.Account
+import tab.aid.core.ProfileChange
 import tab.aid.design.AceAvatar
+import tab.aid.design.AceMotion
 import tab.aid.design.AceCard
 import tab.aid.design.AceCopyableValue
 import tab.aid.design.AceDivider
@@ -35,8 +38,10 @@ import tab.aid.design.AceNotice
 import tab.aid.design.AceNoticeTone
 import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSectionLabel
+import tab.aid.design.AceKeyValue
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
+import tab.aid.design.AceTextButton
 import tab.aid.design.AceTheme
 import tab.aid.design.AceTypeScale
 
@@ -53,6 +58,9 @@ fun IdentityScreen(
     state: IdentityViewModel.UiState,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenEditor: () -> Unit = {},
+    onCloseEditor: () -> Unit = {},
+    onSave: (ProfileChange) -> Unit = {},
 ) {
     val palette = AceTheme.palette
     Column(
@@ -89,12 +97,69 @@ fun IdentityScreen(
                 }
                 ProfileHeader(account = state.account, emailVerified = state.emailVerified)
                 Spacer(Modifier.height(AceTheme.spacing.card))
+                ProfileDetailsCard(account = state.account, onEdit = onOpenEditor)
+                Spacer(Modifier.height(AceTheme.spacing.card))
                 ClaimsCard(account = state.account)
                 Spacer(Modifier.height(AceTheme.spacing.card))
                 ManageNotice()
             }
         }
         Spacer(Modifier.height(AceTheme.spacing.display))
+    }
+
+    // The Edit profile sheet lives outside the scrolling column: it is its own window.
+    val account = state.account
+    if (state.editorOpen && account != null) {
+        EditProfileSheet(
+            details = account.details,
+            saving = state.saving,
+            errorKind = state.saveErrorKind,
+            errorDetail = state.saveErrorDetail,
+            onSave = onSave,
+            onDismiss = onCloseEditor,
+        )
+    }
+}
+
+/**
+ * The identity service's own profile fields — the ones the account page edits. A field
+ * the document did not carry reads "Not set" rather than a blank line, so a missing value
+ * is visibly missing.
+ */
+@Composable
+private fun ProfileDetailsCard(account: Account, onEdit: () -> Unit) {
+    val palette = AceTheme.palette
+    val details = account.details
+    val notSet = stringResource(R.string.identity_not_set)
+    val rows = listOf(
+        stringResource(R.string.identity_field_display_name) to details.displayName,
+        stringResource(R.string.identity_field_username) to details.username,
+        stringResource(R.string.identity_field_email) to details.email,
+        stringResource(R.string.identity_field_birth_date) to details.birthDate,
+        stringResource(R.string.identity_field_birth_year) to details.birthYear?.toString(),
+        stringResource(R.string.identity_field_gender) to details.gender,
+        stringResource(R.string.identity_field_timezone) to details.timezone,
+    )
+
+    // The card resizes with the expressive spring when a save changes a value, so the
+    // edited row settles instead of jumping.
+    AceCard(modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = AceMotion.spatial())) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AceSectionLabel(stringResource(R.string.identity_details_label))
+            Spacer(Modifier.weight(1f))
+            AceTextButton(
+                text = stringResource(R.string.identity_edit_profile),
+                onClick = onEdit,
+            )
+        }
+        Spacer(Modifier.height(AceTheme.spacing.tight))
+        rows.forEachIndexed { index, (label, value) ->
+            if (index > 0) Spacer(Modifier.height(AceTheme.spacing.tight))
+            AceKeyValue(
+                label = label,
+                value = value?.takeIf { it.isNotBlank() } ?: notSet,
+            )
+        }
     }
 }
 

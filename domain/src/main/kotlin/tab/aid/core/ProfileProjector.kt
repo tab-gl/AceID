@@ -50,8 +50,34 @@ object ProfileProjector {
                 ?.takeIf { it.isNotBlank() },
             pictureUrl = flat["picture"]?.takeIf { it.isNotBlank() },
             claims = flat - CONSUMED - REDACTED,
+            details = details(flat),
         )
     }
+
+    /**
+     * The identity service's own profile fields, from the same `/me` document.
+     *
+     * The booleans arrive as JSON booleans from `/me` and as strings from some providers;
+     * `flat` has both flattened to text, so "true"/"false" is the only comparison. A field
+     * the document does not carry stays null — the screen shows "Not set" rather than a
+     * guess.
+     */
+    private fun details(flat: Map<String, String>): ProfileDetails = ProfileDetails(
+        displayName = flat["name"]?.takeIf { it.isNotBlank() },
+        username = (flat["preferred_username"] ?: flat["username"])?.takeIf { it.isNotBlank() },
+        email = flat["email"]?.takeIf { it.isNotBlank() },
+        emailVerified = flat["email_verified"].equals("true", ignoreCase = true),
+        birthDate = flat["birth_date"]?.takeIf { it.isNotBlank() },
+        birthYear = flat["birth_year"]?.toIntOrNull(),
+        gender = flat["gender"]?.takeIf { it.isNotBlank() },
+        timezone = (flat["timezone"] ?: flat["zoneinfo"])?.takeIf { it.isNotBlank() },
+        avatarUrl = flat["picture"]?.takeIf { it.isNotBlank() },
+        publicProfileEnabled = flat["public_profile_enabled"] != "false",
+        hasPassword = flat["has_password"].equals("true", ignoreCase = true),
+        usernameChangeAllowed = flat["username_change_allowed"] != "false",
+        usernameChangeAvailableAt = flat["username_change_available_at"]?.takeIf { it.isNotBlank() },
+        usernameChangeCooldownDays = flat["username_change_cooldown_days"]?.toIntOrNull() ?: 0,
+    )
 
     /**
      * Whether the account's email address can be shown as verified. OIDC uses a

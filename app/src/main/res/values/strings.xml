@@ -313,6 +313,26 @@
     <string name="identity_claim_subject">Subject</string>
     <string name="identity_claim_username">Username</string>
     <string name="identity_claim_display_name">Display name</string>
+
+    <!-- Identity · profile details and the Edit profile sheet -->
+    <string name="identity_details_label">Profile details</string>
+    <string name="identity_edit_profile">Edit profile</string>
+    <string name="identity_edit_title">Edit profile</string>
+    <string name="identity_edit_supporting">Changes are saved to your Ace ID and apply everywhere you sign in.</string>
+    <string name="identity_edit_save">Save changes</string>
+    <string name="identity_edit_saving">Saving…</string>
+    <string name="identity_edit_saved">Profile updated</string>
+    <string name="identity_edit_cancel">Cancel</string>
+    <string name="identity_field_display_name">Display name</string>
+    <string name="identity_field_username">Username</string>
+    <string name="identity_field_email">Email</string>
+    <string name="identity_field_birth_date">Birth date</string>
+    <string name="identity_field_birth_year">Birth year</string>
+    <string name="identity_field_gender">Gender</string>
+    <string name="identity_field_timezone">Timezone</string>
+    <string name="identity_not_set">Not set</string>
+    <string name="identity_edit_birth_date_hint">YYYY-MM-DD</string>
+    <string name="identity_edit_username_cooldown">Username can be changed again from %1$s.</string>
     <string name="identity_claim_email">Email</string>
     <string name="identity_claim_picture">Picture</string>
     <!-- %1$s is the claim's label; used as an accessibility label. -->

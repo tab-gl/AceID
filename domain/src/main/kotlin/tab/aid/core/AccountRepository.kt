@@ -20,6 +20,17 @@ interface AccountRepository {
     suspend fun me(fresh: Boolean = false): Account
 
     /**
+     * `POST /api/me` — change the profile fields in [change] and return the account the
+     * service answers with (the same document `GET /api/me` returns, so the caller can
+     * show the saved values without a second read).
+     *
+     * Only the fields in [change] are sent; an empty change is not a request. The service
+     * enforces its own rules — a username change cooldown answers 429 `username_cooldown`,
+     * which surfaces as [AceFailure.NotPermitted] carrying the server's message.
+     */
+    suspend fun updateProfile(change: ProfileChange): Account
+
+    /**
      * `GET /api/me/connected-apps` — the OIDC applications this account has granted
      * access to. Returns grants, whose ids are per-grant rather than per-application.
      */
