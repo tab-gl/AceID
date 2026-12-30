@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "tab.aid.design"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26
@@ -55,6 +55,10 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
+    // Liquid glass surfaces (Kyant0/AndroidLiquidGlass). `api`, not `implementation`: the
+    // glass helpers in AceGlass.kt have Backdrop and LayerBackdrop in their signatures, so
+    // :app cannot call them without the types on its compile classpath.
+    api(libs.backdrop)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
 

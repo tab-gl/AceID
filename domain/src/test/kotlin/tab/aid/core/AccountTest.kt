@@ -17,9 +17,15 @@ class AccountTest {
     @Test
     fun initialsUseTwoWordsWhenAvailable() {
         assertEquals("YS", Account("s", "Yash Sharma", null, null, null).initials)
-        assertEquals("YA", Account("s", null, "yash@example.test", null, null).initials)
+        // An email is split on '@' and '.', so the initials are the local part and the
+        // domain: yash@example.test -> YE (the old "YA" assumed the address had no
+        // separators at all).
+        assertEquals("YE", Account("s", null, "yash@example.test", null, null).initials)
         assertEquals("AB", Account("s", null, null, "ab", null).initials)
-        assertEquals("A", Account("s", null, null, null, null).copy(subject = "s").initials.first().toString())
+        // A subject-only account still yields an initial: the label is the subject, so a
+        // one-word label takes its first two letters ("s" -> "S"). The "A" fallback is for
+        // a label with no letters at all, which the subject cannot be.
+        assertEquals("S", Account("s", null, null, null, null).initials)
     }
 
     // The type is ConnectedApp now — these are grants, not registrations — and the

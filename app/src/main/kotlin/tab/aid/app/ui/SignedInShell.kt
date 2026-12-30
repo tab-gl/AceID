@@ -1,5 +1,8 @@
 package tab.aid.app.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,11 +45,16 @@ import tab.aid.app.ui.settings.SettingsScreen
 import tab.aid.app.ui.settings.SettingsViewModel
 import tab.aid.design.AceBackdrop
 import tab.aid.design.AceBottomBar
+import tab.aid.design.AceCircleShape
+import tab.aid.design.AceGlassSurface
 import tab.aid.design.AceIconButton
 import tab.aid.design.AceMark
+import tab.aid.design.AceMotion
 import tab.aid.design.AceNavItem
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTheme
+import tab.aid.design.aceGlassSource
+import tab.aid.design.rememberAceGlassBackdrop
 
 /** The four primary destinations, mirroring the Ace ID product's own areas. */
 object Routes {
@@ -107,14 +115,33 @@ fun SignedInShell(
         if (currentRoute == Routes.HOME) homeViewModel.refreshQuietly()
     }
 
+    // The recording the liquid-glass surfaces above the content refract (AceGlass.kt).
+    // Only the NavHost is recorded: if the floating bar were inside the source it would
+    // refract itself.
+    val glassBackdrop = rememberAceGlassBackdrop()
+    // The transition lambdas are not composable, so the two specs are read here and
+    // captured by them.
+    val spatialSpec = AceMotion.spatial<Float>()
+    val effectsSpec = AceMotion.effects<Float>()
+
     AceBackdrop(modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.HOME,
-                modifier = Modifier.fillMaxSize(),
-                enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) },
-                exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .aceGlassSource(glassBackdrop),
+                // Material 3 Expressive motion: the incoming screen fades in on the effects
+                // spec while it scales up on the spatial spring, so a tab switch reads as
+                // one object arriving rather than a crossfade.
+                enterTransition = {
+                    fadeIn(animationSpec = effectsSpec) +
+                        scaleIn(initialScale = 0.92f, animationSpec = spatialSpec)
+                },
+                exitTransition = { fadeOut(animationSpec = effectsSpec) },
+                popEnterTransition = { fadeIn(animationSpec = effectsSpec) },
+                popExitTransition = { fadeOut(animationSpec = effectsSpec) },
             ) {
                 composable(Routes.HOME) {
                     val viewModel = homeViewModel
@@ -257,15 +284,22 @@ fun SignedInShell(
                 }
             }
 
-            // Settings entry point, top-right of the primary screens.
+            // Settings entry point, top-right of the primary screens. It floats over the
+            // page, so it is a glass circle: the gear sits on a surface that refracts the
+            // content scrolling under it.
             if (currentRoute != Routes.SETTINGS && currentRoute != Routes.ACTIVITY) {
-                SettingsAffordance(
+                AceGlassSurface(
+                    backdrop = glassBackdrop,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .systemBarsPadding()
                         .padding(top = 8.dp, end = AceTheme.spacing.screenGutter),
-                    onClick = { navController.navigateSingleTop(Routes.SETTINGS) },
-                )
+                    shape = AceCircleShape,
+                ) {
+                    SettingsAffordance(
+                        onClick = { navController.navigateSingleTop(Routes.SETTINGS) },
+                    )
+                }
             }
 
             // The floating bar. Hidden on sub-screens, which is where Settings and
@@ -277,7 +311,9 @@ fun SignedInShell(
                     onNavigate = { item -> navController.navigateSingleTop(item.route) },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars),
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = AceTheme.spacing.card, vertical = AceTheme.spacing.step),
+                    backdrop = glassBackdrop,
                 )
             }
         }

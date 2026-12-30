@@ -82,14 +82,26 @@ else
   fail=1
 fi
 
-# Comments are excluded: the design-system doc explains the rule in prose.
-rounded=$(grep -rn "RoundedCornerShape([0-9]" --include='*.kt' app designsystem 2>/dev/null \
-            | grep -vE ':\s*\*' | grep -v 'RoundedCornerShape(0.dp)' || true)
+# 6b. Geometry is the Material 3 Expressive shape scale in
+#     designsystem/src/main/kotlin/tab/aid/design/AceShape.kt. A screen that writes its
+#     own radius is a design-system regression, so the scale is the only place a rounded
+#     shape may be written.
+rounded=$(grep -rn "RoundedCornerShape(" --include='*.kt' app 2>/dev/null \
+            | grep -vE ':\s*\*' || true)
 if [ -z "${rounded}" ]; then
-  report "Square geometry (no rounded radii)" "ok"
+  report "Shape scale (no radii outside :designsystem)" "ok"
 else
-  report "Square geometry (no rounded radii)" "FOUND"
+  report "Shape scale (no radii outside :designsystem)" "FOUND"
   echo "${rounded}" >&2
+  fail=1
+fi
+
+# 6c. The theme must be the official Material 3 Expressive theme (MaterialExpressiveTheme,
+#     with its motion scheme and shape slots), not a hand-rolled MaterialTheme call.
+if grep -q "MaterialExpressiveTheme(" designsystem/src/main/kotlin/tab/aid/design/AceTheme.kt; then
+  report "Material 3 Expressive theme" "ok"
+else
+  report "Material 3 Expressive theme" "MISSING"
   fail=1
 fi
 

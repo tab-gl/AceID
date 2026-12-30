@@ -40,7 +40,7 @@ import tab.aid.design.AceOfflineBanner
 import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSectionLabel
 import tab.aid.design.AceSpinner
-import tab.aid.design.AceSquareShape
+import tab.aid.design.AceCircleShape
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextButton
@@ -184,7 +184,7 @@ private fun ApplicationRow(application: ConnectedApp) {
             Box(
                 Modifier
                     .size(42.dp)
-                    .clip(AceSquareShape)
+                    .clip(AceCircleShape)
                     .background(palette.ink),
                 contentAlignment = Alignment.Center,
             ) {

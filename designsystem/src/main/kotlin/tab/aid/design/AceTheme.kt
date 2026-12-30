@@ -6,8 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -25,7 +25,9 @@ import androidx.core.view.WindowCompat
 /**
  * Material 3 slots filled from the Ace ID palette, so stock components (dialogs,
  * snackbars, ripples, text selection) inherit the brand instead of Material's
- * purple. `primary` is ink, because in Ace ID the ink *is* the action colour.
+ * purple. `primary` is ink, because in Ace ID the ink *is* the action colour — the
+ * palette is monochrome, and the expressive colour that Material 3 Expressive would
+ * otherwise introduce (tonal primaries, container tints) stays ink and paper.
  */
 fun AcePalette.toColorScheme(): ColorScheme = if (isLight) {
     lightColorScheme(
@@ -100,27 +102,6 @@ fun AcePalette.toColorScheme(): ColorScheme = if (isLight) {
 }
 
 /**
- * Material shape slots mapped to Ace ID geometry.
- *
- * Ace ID has `--ace-radius: 0`: every corner is square. The single exception is
- * nothing at all — the system does not round anything, so neither do the slots.
- * The stepped/pixel-notched silhouette is a separate, opt-in shape used on brand
- * frames and the app mark, not a global radius.
- */
-// Built with copy(), not the constructor. compose-material3 in this BOM maps the
-// eight-slot `Shapes(...)` constructor to an internal overload, so calling it fails with
-// "Cannot access 'constructor(...)': it is internal in 'androidx.compose.material3.Shapes'"
-// — a message that names the constructor but not the cause. copy() is public, takes the
-// same slots, and leaves the slots Ace ID does not override at their defaults.
-val AceShapes = Shapes().copy(
-    extraSmall = AceSquareShape,
-    small = AceSquareShape,
-    medium = AceSquareShape,
-    large = AceSquareShape,
-    extraLarge = AceSquareShape,
-)
-
-/**
  * Root theme.
  *
  * [darkTheme] defaults to the system setting, matching the web app's behaviour of
@@ -153,8 +134,13 @@ fun AceIdTheme(
         LocalAcePalette provides palette,
         LocalAceSpacing provides AceSpacing(),
     ) {
-        MaterialTheme(
+        // Material 3 Expressive: the expressive motion scheme (springy spatial, gentle
+        // effects) and the rounded shape scale, with the Ace ID monochrome palette in the
+        // colour slots. Every stock component below inherits this, so a Button, a Switch,
+        // a ShortNavigationBar and the loading indicator all move and round the same way.
+        MaterialExpressiveTheme(
             colorScheme = palette.toColorScheme(),
+            motionScheme = MotionScheme.expressive(),
             typography = AceTypography,
             shapes = AceShapes,
             content = content,

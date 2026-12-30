@@ -42,6 +42,10 @@ data class AcePalette(
     // Modal scrim behind sheets/dialogs
     val scrim: Color,
 
+    // The tint drawn over a liquid-glass surface (AceGlass.kt), on top of the blurred
+    // and refracted content behind it. Translucent paper, so the palette stays monochrome.
+    val glass: Color,
+
     val isLight: Boolean,
 )
 
@@ -66,6 +70,7 @@ val AceLightPalette = AcePalette(
     success = Color(0xFF176B3A),
     successBackground = Color(0xFFEEF8F1),
     scrim = Color(0x6B111111),
+    glass = Color(0xB8FFFFFF),
     isLight = true,
 )
 
@@ -84,6 +89,7 @@ val AceDarkPalette = AcePalette(
     success = Color(0xFF4FD180),
     successBackground = Color(0xFF14281C),
     scrim = Color(0x99000000),
+    glass = Color(0xB81B1B18),
     isLight = false,
 )
 

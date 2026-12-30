@@ -48,7 +48,7 @@ import tab.aid.design.AceNoticeTone
 import tab.aid.design.AcePrimaryButton
 import tab.aid.design.AceProviderButton
 import tab.aid.design.AceSecondaryButton
-import tab.aid.design.AceSquareShape
+import tab.aid.design.AcePillShape
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextField
@@ -282,7 +282,7 @@ private fun MethodPill(label: String, symbol: AceSymbols, modifier: Modifier = M
     Row(
         modifier = modifier
             .height(40.dp)
-            .border(AceTheme.spacing.hairline, palette.lineSoft, AceSquareShape)
+            .border(AceTheme.spacing.hairline, palette.lineSoft, AcePillShape)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

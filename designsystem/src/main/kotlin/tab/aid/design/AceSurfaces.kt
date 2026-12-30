@@ -1,5 +1,6 @@
 package tab.aid.design
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -47,17 +49,21 @@ fun AceCard(
     contentPadding: Dp = AceTheme.spacing.cardPadding,
     containerColor: Color = AceTheme.palette.surface,
     borderColor: Color = if (strong) AceTheme.palette.line else AceTheme.palette.lineSoft,
-    shape: Shape = AceSquareShape,
+    shape: Shape = AceShapeLarge,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(containerColor)
-            .border(if (strong) AceTheme.spacing.hairline else AceTheme.spacing.hairline, borderColor, shape)
-            .padding(contentPadding),
-        content = content,
-    )
+    // A Material 3 Surface, so the card gets the container colour, the content colour
+    // and the tonal elevation the rest of the component set shares. The outline is the
+    // Ace ID hairline, not a shadow: on paper, a line reads better than a drop shadow.
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = containerColor,
+        contentColor = AceTheme.palette.ink,
+        border = BorderStroke(AceTheme.spacing.hairline, borderColor),
+    ) {
+        Column(modifier = Modifier.padding(contentPadding), content = content)
+    }
 }
 
 /**
@@ -70,7 +76,7 @@ fun AceCard(
 @Composable
 fun AceHardShadow(
     modifier: Modifier = Modifier,
-    shape: Shape = AceSquareShape,
+    shape: Shape = AceShapeLarge,
     color: Color = AceTheme.palette.surface,
     shadowColor: Color = AceTheme.palette.ink,
     offset: Dp = AceTheme.spacing.shadow,
@@ -172,10 +178,10 @@ fun AceStatusChip(
     val palette = AceTheme.palette
     Box(
         modifier = modifier
-            .clip(AceSquareShape)
+            .clip(AcePillShape)
             .background(if (filled) tone else Color.Transparent)
-            .border(AceTheme.spacing.hairline, tone, AceSquareShape)
-            .padding(horizontal = 6.dp, vertical = 3.dp),
+            .border(AceTheme.spacing.hairline, tone, AcePillShape)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
     ) {
         Text(
             text = label.uppercase(),
@@ -215,9 +221,9 @@ fun AceAvatar(
     Box(
         modifier = modifier
             .size(size)
-            .clip(AceSquareShape)
+            .clip(AceCircleShape)
             .background(background)
-            .border(AceTheme.spacing.hairline, border, AceSquareShape),
+            .border(AceTheme.spacing.hairline, border, AceCircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(

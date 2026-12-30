@@ -1,5 +1,6 @@
 package tab.aid.design
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -14,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -58,8 +61,9 @@ fun AceNotice(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(AceShapeMedium)
             .background(background)
-            .border(AceTheme.spacing.hairline, border)
+            .border(AceTheme.spacing.hairline, border, AceShapeMedium)
             .padding(horizontal = 13.dp, vertical = 12.dp)
             .semantics {
                 liveRegion = if (tone == AceNoticeTone.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite
@@ -97,8 +101,10 @@ private data class NoticeStyle(
 )
 
 /**
- * The empty state: a square glyph tile, an ink title, muted body copy and an optional
- * action. Square geometry throughout, no illustration.
+ * The empty state: a glyph tile, an ink title, muted body copy and an optional action.
+ * The tile is [acePixelShape] — Material 3 Expressive's pixel-stepped circle, the one
+ * silhouette in the system that is not a rounded rectangle, and the one that keeps the
+ * product's pixel character.
  */
 @Composable
 fun AceEmptyState(
@@ -109,6 +115,7 @@ fun AceEmptyState(
     action: (@Composable () -> Unit)? = null,
 ) {
     val palette = AceTheme.palette
+    val pixelShape = acePixelShape()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -117,8 +124,10 @@ fun AceEmptyState(
     ) {
         Box(
             Modifier
-                .size(44.dp)
-                .border(AceTheme.spacing.hairline, palette.lineSoft),
+                .size(52.dp)
+                .clip(pixelShape)
+                .background(palette.soft)
+                .border(AceTheme.spacing.hairline, palette.lineSoft, pixelShape),
             contentAlignment = Alignment.Center,
         ) {
             AceIcon(symbol = symbol, size = 20.dp, tint = palette.muted)
@@ -153,29 +162,31 @@ fun AceErrorState(
     retryLabel: String = "Try again",
 ) {
     val palette = AceTheme.palette
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(AceTheme.spacing.hairline, palette.danger, AceSquareShape)
-            .padding(AceTheme.spacing.card),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AceShapeMedium,
+        color = palette.surface,
+        border = BorderStroke(AceTheme.spacing.hairline, palette.danger),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AceIcon(symbol = AceSymbols.Alert, size = 16.dp, tint = palette.danger)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = title,
-                style = AceTypeScale.BodyStrong,
-                color = palette.danger,
-                modifier = Modifier.semantics {
-                    liveRegion = LiveRegionMode.Assertive
-                },
-            )
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(text = body, style = AceTypeScale.Small, color = palette.muted)
-        if (onRetry != null) {
-            Spacer(Modifier.height(AceTheme.spacing.card))
-            AceSecondaryButton(text = retryLabel, onClick = onRetry, enabled = true)
+        Column(modifier = Modifier.padding(AceTheme.spacing.card)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AceIcon(symbol = AceSymbols.Alert, size = 16.dp, tint = palette.danger)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = title,
+                    style = AceTypeScale.BodyStrong,
+                    color = palette.danger,
+                    modifier = Modifier.semantics {
+                        liveRegion = LiveRegionMode.Assertive
+                    },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(text = body, style = AceTypeScale.Small, color = palette.muted)
+            if (onRetry != null) {
+                Spacer(Modifier.height(AceTheme.spacing.card))
+                AceSecondaryButton(text = retryLabel, onClick = onRetry, enabled = true)
+            }
         }
     }
 }
@@ -189,7 +200,7 @@ fun AceErrorState(
 fun AceSkeleton(
     modifier: Modifier = Modifier,
     height: Dp = 16.dp,
-    corner: androidx.compose.ui.graphics.Shape = AceSquareShape,
+    corner: androidx.compose.ui.graphics.Shape = AceShapeSmall,
 ) {
     val palette = AceTheme.palette
     Box(
@@ -245,8 +256,9 @@ fun AceOfflineBanner(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(AceShapeMedium)
             .background(palette.soft)
-            .border(AceTheme.spacing.hairline, palette.line)
+            .border(AceTheme.spacing.hairline, palette.line, AceShapeMedium)
             .padding(horizontal = 13.dp, vertical = 10.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,

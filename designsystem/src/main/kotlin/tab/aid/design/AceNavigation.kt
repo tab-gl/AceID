@@ -1,33 +1,24 @@
 package tab.aid.design
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
+import com.kyant.backdrop.Backdrop
 
 /** One destination in the bottom bar. */
 data class AceNavItem(
@@ -39,13 +30,15 @@ data class AceNavItem(
 /**
  * The bottom navigation bar.
  *
- * Ace ID's own navigation is a flat, bordered strip rather than a Material
- * NavigationBar: the app's shell is a paper page with a caption bar. Each
- * destination is a square cell; the selected one inverts to ink (the same
- * inversion as its buttons) and is announced as selected to accessibility services.
+ * Material 3 Expressive's [ShortNavigationBar] — the official component — inside a
+ * liquid-glass capsule ([AceGlassSurface]) that floats over the page instead of sitting
+ * on a docked strip. The bar's own container is transparent so the glass shows through;
+ * the selected destination is marked by the component's pill indicator, in `soft`, with
+ * an ink icon and label.
  *
- * The bar is full-bleed with a 1dp top border and sits above the navigation inset,
- * which the shell supplies.
+ * [backdrop] is the recording of the content behind the bar (see [AceGlass.kt]). When
+ * it is null — a preview, or a screen with nothing behind the bar to refract — the
+ * bar is drawn on its own and stays legible.
  */
 @Composable
 fun AceBottomBar(
@@ -53,65 +46,79 @@ fun AceBottomBar(
     currentRoute: String?,
     onNavigate: (AceNavItem) -> Unit,
     modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
+) {
+    if (backdrop != null) {
+        AceGlassSurface(
+            backdrop = backdrop,
+            modifier = modifier,
+            shape = AcePillShape,
+        ) {
+            AceNavigationBar(
+                items = items,
+                currentRoute = currentRoute,
+                onNavigate = onNavigate,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    } else {
+        Box(modifier) {
+            AceNavigationBar(
+                items = items,
+                currentRoute = currentRoute,
+                onNavigate = onNavigate,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AceNavigationBar(
+    items: List<AceNavItem>,
+    currentRoute: String?,
+    onNavigate: (AceNavItem) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette = AceTheme.palette
-    Column(modifier = modifier.fillMaxWidth().background(palette.background)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(AceTheme.spacing.hairline)
-                .background(palette.line),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AceTheme.spacing.half, vertical = AceTheme.spacing.half),
-            horizontalArrangement = Arrangement.spacedBy(AceTheme.spacing.half),
-        ) {
-            items.forEach { item ->
-                val selected = item.route == currentRoute
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = AceTheme.spacing.minTouchTarget)
-                        .background(if (selected) palette.ink else androidx.compose.ui.graphics.Color.Transparent)
-                        .clickable(role = Role.Tab) { onNavigate(item) }
-                        .padding(vertical = 6.dp)
-                        .semantics {
-                            this.selected = selected
-                            this.role = Role.Tab
-                            this.contentDescription =
-                                if (selected) "${item.label}, selected" else item.label
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+    ShortNavigationBar(
+        modifier = modifier,
+        containerColor = Color.Transparent,
+        contentColor = palette.ink,
+        // The shell pads for the navigation bar itself; the component must not pad again.
+        windowInsets = WindowInsets(0, 0, 0, 0),
+    ) {
+        items.forEach { item ->
+            val selected = item.route == currentRoute
+            ShortNavigationBarItem(
+                selected = selected,
+                onClick = { onNavigate(item) },
+                icon = {
                     AceIcon(
                         symbol = item.symbol,
-                        size = 20.dp,
-                        tint = if (selected) palette.onInk else palette.muted,
+                        size = 22.dp,
+                        tint = if (selected) palette.ink else palette.muted,
                     )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = item.label,
-                        color = if (selected) palette.onInk else palette.muted,
-                        fontSize = 10.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        letterSpacing = 0.04.em,
-                        maxLines = 1,
-                    )
-                }
-            }
+                },
+                label = { Text(text = item.label, maxLines = 1) },
+                colors = ShortNavigationBarItemDefaults.colors(
+                    selectedIconColor = palette.ink,
+                    selectedTextColorTopIconPosition = palette.ink,
+                    selectedTextColorStartIconPosition = palette.ink,
+                    selectedIndicatorColor = palette.soft,
+                    unselectedIconColor = palette.muted,
+                    unselectedTextColor = palette.muted,
+                ),
+            )
         }
     }
 }
 
 /**
- * A square icon button with a hairline border — the product's back/close affordance
- * (`border: 1px solid var(--line); width/height 40px`).
+ * A round icon button — Material 3's [IconButton], not a drawn box.
  *
- * [size] is the touch target, not the visual box, and defaults to the 48dp platform
- * minimum; the hairline box is drawn at [AceSpacing.iconButton] inside it. Shrinking the
- * target is what makes a control pass review and fail a real thumb.
+ * [size] is the touch target (48dp by default, the platform minimum). The icon inside
+ * scales with it, so a 40dp button still reads at the same optical weight.
  */
 @Composable
 fun AceIconButton(
@@ -120,31 +127,28 @@ fun AceIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = AceTheme.spacing.minTouchTarget,
-    tint: androidx.compose.ui.graphics.Color = AceTheme.palette.ink,
+    tint: Color = AceTheme.palette.ink,
 ) {
-    val palette = AceTheme.palette
-    Box(
+    IconButton(
+        onClick = onClick,
+        // The size is applied here, not left to the component: M3's IconButton measures
+        // 40dp and its 48dp touch target comes from a separate minimum-size modifier that
+        // does not survive into a caller's layout. A 40dp target fails accessibility
+        // guidance on a phone, so AceIconButton owns the box.
         modifier = modifier
             .size(size)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
+        shape = AceCircleShape,
+        colors = IconButtonDefaults.iconButtonColors(contentColor = tint),
     ) {
-        Box(
-            modifier = Modifier
-                .size(AceTheme.spacing.iconButton)
-                .border(AceTheme.spacing.hairline, palette.line, AceSquareShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            AceIcon(symbol = symbol, size = AceTheme.spacing.iconButton * 0.42f, tint = tint)
-        }
+        AceIcon(symbol = symbol, size = size * 0.46f, tint = tint)
     }
 }
 
 /**
- * The back affordance: the pack's chevron rotated to point left, inside the same
- * square hairline box. The pack has a single downward chevron (matching the product's
- * own registry), so rotation is the correct transform rather than a second glyph.
+ * The back affordance: the pack's chevron rotated to point left, in the same round
+ * icon button. The pack has a single downward chevron (matching the product's own
+ * registry), so rotation is the correct transform rather than a second glyph.
  */
 @Composable
 fun AceBackButton(
@@ -153,25 +157,17 @@ fun AceBackButton(
     contentDescription: String = "Back",
 ) {
     val palette = AceTheme.palette
-    Box(
-        modifier = modifier
-            .size(AceTheme.spacing.minTouchTarget)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.semantics { this.contentDescription = contentDescription },
+        shape = AceCircleShape,
+        colors = IconButtonDefaults.iconButtonColors(contentColor = palette.ink),
     ) {
-        Box(
-            modifier = Modifier
-                .size(AceTheme.spacing.iconButton)
-                .border(AceTheme.spacing.hairline, palette.line, AceSquareShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            AceIcon(
-                symbol = AceSymbols.Chevron,
-                size = 16.dp,
-                tint = palette.ink,
-                modifier = Modifier.graphicsLayer { rotationZ = 90f },
-            )
-        }
+        AceIcon(
+            symbol = AceSymbols.Chevron,
+            size = 18.dp,
+            tint = palette.ink,
+            modifier = Modifier.graphicsLayer { rotationZ = 90f },
+        )
     }
 }

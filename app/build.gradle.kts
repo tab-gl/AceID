@@ -35,7 +35,7 @@ val aceIdClientId = aceIdProperty("aceid.clientId", "")
 
 android {
     namespace = "tab.aid.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "tab.aid.app"

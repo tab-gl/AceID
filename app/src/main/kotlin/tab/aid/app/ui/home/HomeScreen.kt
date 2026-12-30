@@ -45,7 +45,7 @@ import tab.aid.design.AceOfflineBanner
 import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSectionLabel
 import tab.aid.design.AceSpinner
-import tab.aid.design.AceSquareShape
+import tab.aid.design.AceCircleShape
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextButton
@@ -248,8 +248,8 @@ private fun ServiceCard(
             Box(
                 modifier = Modifier
                     .size(AceTheme.spacing.minTouchTarget)
-                    .clip(AceSquareShape)
-                    .border(AceTheme.spacing.hairline, palette.line, AceSquareShape),
+                    .clip(AceCircleShape)
+                    .border(AceTheme.spacing.hairline, palette.line, AceCircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 AceIcon(AceSymbols.Shield, size = 20.dp, tint = palette.muted)
@@ -378,7 +378,7 @@ private fun ApplicationsSection(
                     Box(
                         Modifier
                             .size(34.dp)
-                            .clip(AceSquareShape)
+                            .clip(AceCircleShape)
                             .background(palette.soft),
                         contentAlignment = Alignment.Center,
                     ) {

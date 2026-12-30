@@ -1,5 +1,6 @@
 package tab.aid.core
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -45,7 +46,7 @@ class ClaimCache(
     /** All entry, generation, and in-flight mutations share this lock. */
     private val lock = Any()
     private var entry: Entry? = null
-    private var inFlight: Deferred<Account>? = null
+    private var inFlight: Deferred<Result<Account>>? = null
 
     /**
      * Bumped by invalidation and trusted replacement. A fetch captures this value before
@@ -86,11 +87,14 @@ class ClaimCache(
         cached?.let { return it }
         val shared = checkNotNull(pending)
         shared.start()
-        return shared.await()
+        // The failure travels in the Result, so it reaches this caller only: a fetch that
+        // throws must not cancel the scope it was started on (a screen's scope would die
+        // on one network blip).
+        return shared.await().getOrThrow()
     }
 
     /** Must be called with [lock] held. The lazy job cannot run until a caller starts it. */
-    private fun startFetchLocked(fetch: suspend () -> Account): Deferred<Account> {
+    private fun startFetchLocked(fetch: suspend () -> Account): Deferred<Result<Account>> {
         val generationAtStart = generation
         val entryRevisionAtStart = entryRevision
         val pending = scope.async(start = CoroutineStart.LAZY) {
@@ -104,7 +108,10 @@ class ClaimCache(
                         entryRevision += 1
                     }
                 }
-                account
+                Result.success(account)
+            } catch (error: CancellationException) {
+                // Cancellation is not a failure to report: it must end the job as cancelled.
+                throw error
             } catch (error: Throwable) {
                 synchronized(lock) {
                     // Clear a stale entry after a failed forced refresh, but only if neither
@@ -114,7 +121,7 @@ class ClaimCache(
                         entryRevision += 1
                     }
                 }
-                throw error
+                Result.failure(error)
             }
         }
         inFlight = pending

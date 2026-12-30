@@ -20,14 +20,17 @@ Ace ID's visual language is **editorial paper-and-ink**:
 | --- | --- |
 | Background | Warm off-white paper (`--ace-bg: #F5F5F2`), not grey, not tinted |
 | Ink | Near-black (`--ace-fg: #111111`) used for text **and** borders **and** filled buttons |
-| Corners | `border-radius: 0` on cards, buttons, inputs, dialogs — **square**, always |
+| Corners | Material 3 Expressive shape scale: 8dp chips, 12dp fields, 16dp tiles, 24dp cards, 28dp sheets, full-round buttons and navigation indicator |
 | Borders | `1px solid var(--ace-line)`; `2px` for featured surfaces |
 | Shadow | Hard offset (`4px 4px 0`), plus one soft ambient shadow on the sign-in card |
 | Type | Figtree for UI, Instrument Serif for display headings |
 | Labels | Uppercase, 700–750, 9–12px, letter-spaced |
 | Accent | **There is none.** Ink on paper is the whole palette; colour appears only as semantic error/success |
 
-There is no gradient hero, no pill button, no rounded card, no drop-shadowed floating
+The web product's own CSS is still square; the Android app moved to the **Material 3
+Expressive** shape scale (see §3) and to the official Material 3 components, so the
+screens are built from the same component set as the platform. There is no gradient
+hero, no drop-shadowed floating
 action button, and no brand colour. A port that adds any of those is not Ace ID.
 
 ### The one thing that was wrong before this revision
@@ -103,17 +106,32 @@ second brand colour that the product does not have.
 
 ## 3. Geometry
 
-### Radii
+### The Material 3 Expressive shape scale
 
-`--ace-radius: 0`. Every Material shape slot is therefore `AceSquareShape`, and there
-is no rounded card, no pill, and no circular surface anywhere in app code.
+The app runs on **Material 3 Expressive** (`MaterialExpressiveTheme` from
+`androidx.compose.material3`, the official Kotlin package). Corners round with the size
+of the container instead of being square everywhere:
 
-### One shape only
+| Token | Radius | Used by |
+| --- | --- | --- |
+| `AceShapeExtraSmall` | 8dp | `AceShapes.extraSmall` — chips and badges |
+| `AceShapeSmall` | 12dp | `AceShapes.small` — text fields, skeletons |
+| `AceShapeMedium` | 16dp | `AceShapes.medium` — action tiles, notices, error states, provider buttons |
+| `AceShapeLarge` | 24dp | `AceShapes.large` — cards |
+| `AceShapeExtraLarge` | 28dp | `AceShapes.extraLarge` — sheets |
+| `AcePillShape` | 50% | buttons, text buttons, the navigation indicator, status chips |
+| `AceCircleShape` | 50% | avatars, icon tiles, icon buttons |
+| `AcePixelShape` | — | `MaterialShapes.PixelCircle` — the empty-state glyph tile |
 
-The product has a single radius, and it is zero. `AceSquareShape` is therefore the only
-shape in the module — there is no notch preset, no circular surface and no rounded
-variant to reach for, which is what keeps an Android port from drifting back towards
-Material. `tools/verify-build.sh` fails on any non-zero `RoundedCornerShape`.
+The shape slots (`AceShapes`) are handed to `MaterialExpressiveTheme`, so every stock
+component — `Button`, `OutlinedTextField`, `Switch`, `SegmentedButton`, `ListItem`,
+`ShortNavigationBar` — rounds the same way.
+
+### Where a radius may be written
+
+Only in `designsystem/src/main/kotlin/tab/aid/design/AceShape.kt`. A screen that writes
+its own `RoundedCornerShape(...)` is a design-system regression, and
+`tools/verify-build.sh` fails on one.
 
 ### Borders and shadows
 
@@ -217,8 +235,45 @@ switch to get wrong.
 
 ## 7. Components
 
-| Component | Maps to | Key measurements |
+| Component | Built on | Key measurements |
 | --- | --- | --- |
+| `AcePrimaryButton` | Material 3 `Button` | 50dp tall, pill, ink fill, surface label, 14sp/700; loading shows the Expressive `LoadingIndicator` |
+| `AceSecondaryButton` | Material 3 `OutlinedButton` | 50dp, pill, surface fill, 1dp ink outline, optional trailing chip |
+| `AceProviderButton` | Material 3 `OutlinedButton` | 52dp, 16dp corners, left-aligned icon + label |
+| `AceTextField` | Material 3 `OutlinedTextField` | floating label, 12dp corners, 1dp→2dp ink outline on focus, error colour + supporting text |
+| `AceSegmented` | Material 3 `SingleChoiceSegmentedButtonRow` | joined segments, selected segment inverts to ink, no check glyph |
+| `AceSwitchRow` | Material 3 `ListItem` + `Switch` | full-row target, ink track when on |
+| `AceListRow` | Material 3 `ListItem` | 56dp, leading glyph, chevron only when it navigates, one TalkBack node |
+| `AceActionTile` | Material 3 `Surface` + `ListItem` | 16dp corners, hairline, icon + title + supporting; `destructive` and `enabled` states |
+| `AceTextButton` | Material 3 `TextButton` | pill, 12sp/700, ≥48dp target, optional hairline outline |
+| `AceCopyableValue` | `AceIconButton` | mono value + copy button, confirms as `Copied` for 2s |
+| `AceCard` | Material 3 `Surface` | 24dp corners, 1dp border, `strong` adds the ink border |
+| `AceNotice` | — | 16dp corners, bordered block, 13dp padding, icon + text, live region |
+| `AceEmptyState` | — | `MaterialShapes.PixelCircle` glyph tile, ink title, muted body |
+| `AceErrorState` | Material 3 `Surface` | 16dp corners, danger border, retry only when retryable |
+| `AceListSkeleton` | — | soft 12dp blocks, no shimmer |
+| `AceOfflineBanner` | — | 16dp soft strip above retained content |
+| `AceBottomBar` | Material 3 `ShortNavigationBar` in a liquid-glass capsule | pill indicator, ink icon when selected, floats above the page |
+| `AceIconButton` | Material 3 `IconButton` | round, 48dp target, ripple |
+| `AceSpinner` | Material 3 Expressive `LoadingIndicator` | morphing indicator; a static ring when animations are off |
+| `AceStatusChip` | — | pill, 9sp uppercase, 1dp border |
+| `AceAvatar` | — | **circle**, 1dp ink border, initials |
+
+### Liquid glass
+
+`AceGlassSurface` (designsystem/AceGlass.kt) is the one effect that is not a stock
+component: it wraps [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+(`io.github.kyant0:backdrop`) — backdrop blur, lens refraction at the edge, a vibrancy
+lift and a specular rim. It needs a *source*: the shell records the content with
+`rememberAceGlassBackdrop()` + `Modifier.aceGlassSource(...)`, and the surfaces that
+float above it (`AceBottomBar`, the Settings affordance) draw it back through the
+effects. Only floating surfaces are glass; a card on the page background has nothing
+behind it to refract.
+
+The effects degrade: `lens` needs a runtime shader (API 33+), `blur` needs RenderEffect
+(API 31+), and the library skips whichever is unavailable.
+
+--- | --- | --- |
 | `AcePrimaryButton` | `button` | 50dp tall, square, ink fill, surface label, 14sp/700 |
 | `AceSecondaryButton` | `.qr-login-button`, `.qr-cancel` | 50dp, surface fill, 1dp line border |
 | `AceProviderButton` | `.social-button` | 52dp, left-aligned icon + label, 4dp hard shadow |
@@ -245,9 +300,15 @@ switch to get wrong.
 
 ## 8. Motion
 
-The product's timing tokens are `--ace-fast: .12s steps(3,end)` and
-`--ace-standard: .16s steps(4,end)` — discrete steps, matching the pixel shadows and
-square corners.
+The app animates on **Material 3 Expressive's motion scheme**:
+`MaterialExpressiveTheme(motionScheme = MotionScheme.expressive())`. Spatial movement
+(a screen arriving, an indicator sliding) uses the bouncy spatial spring; effects
+(fades, colour) use the gentler effects curve. Components read it themselves;
+`AceMotion.spatial()` and `AceMotion.effects()` expose the same specs to hand-written
+motion.
+
+The product's own timing tokens — `--ace-fast: .12s steps(3,end)` and
+`--ace-standard: .16s steps(4,end)` — are kept for the stepped paths:
 
 - `AceMotion.FAST_MS` / `STANDARD_MS` carry those durations.
 - `SteppedEasing(count)` implements `steps(n, end)`.
@@ -361,6 +422,6 @@ The design system is not documentation that code drifts away from. `tools/verify
 | Check | Catches |
 | --- | --- |
 | `DesignSystemTest` (Robolectric) | a palette, shape, spacing or type token drifting from the values in this document; a component losing its semantics |
-| `check-kotlin.py` | a component whose signature changed while a call site did not; a design symbol used without an import; a rounded radius or Material icon sneaking in |
+| `check-kotlin.py` | a component whose signature changed while a call site did not; a design symbol used without an import; a Material icon sneaking in |
 | `check-fonts.py` | a font binary that is truncated, or whose internal name/weight does not match the slot it is registered in |
 | `AceSymbols` ↔ `res/drawable` cross-check | an icon name with no glyph, or an untintable glyph that renders black in dark mode |

@@ -1,10 +1,13 @@
 package tab.aid.design
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasStateDescription
@@ -69,16 +72,23 @@ class DesignSystemTest {
     }
 
     @Test
-    fun theSystemIsSquare() {
-        // --ace-radius: 0. Every Material shape slot must therefore be provided by the
-        // square shape (the only other shape in the system is the decorative notch).
-        val square = androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
-        assertEquals(square, AceSquareShape)
-        assertEquals(square, AceShapes.extraSmall)
-        assertEquals(square, AceShapes.small)
-        assertEquals(square, AceShapes.medium)
-        assertEquals(square, AceShapes.large)
-        assertEquals(square, AceShapes.extraLarge)
+    fun theSystemRunsOnTheExpressiveShapeScale() {
+        // Material 3 Expressive: corners round with the size of the container, so the
+        // Material shape slots are the expressive scale rather than a right angle.
+        assertEquals(RoundedCornerShape(8.dp), AceShapeExtraSmall)
+        assertEquals(RoundedCornerShape(12.dp), AceShapeSmall)
+        assertEquals(RoundedCornerShape(16.dp), AceShapeMedium)
+        assertEquals(RoundedCornerShape(24.dp), AceShapeLarge)
+        assertEquals(RoundedCornerShape(28.dp), AceShapeExtraLarge)
+        assertEquals(AceShapeExtraSmall, AceShapes.extraSmall)
+        assertEquals(AceShapeSmall, AceShapes.small)
+        assertEquals(AceShapeMedium, AceShapes.medium)
+        assertEquals(AceShapeLarge, AceShapes.large)
+        assertEquals(AceShapeExtraLarge, AceShapes.extraLarge)
+        // A pill is a full round: buttons and the navigation indicator use it.
+        assertEquals(RoundedCornerShape(percent = 50), AcePillShape)
+        // The slots are a scale, not one shape repeated: a card is rounder than a chip.
+        assertTrue(AceShapes.extraSmall != AceShapes.large)
     }
 
     @Test
@@ -235,8 +245,10 @@ class DesignSystemTest {
                 )
             }
         }
-        compose.onNodeWithContentDescription("Identity, selected").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Home").assertIsDisplayed()
+        // Material 3's ShortNavigationBar announces selection through the selectable
+        // state, not through a "…, selected" content description.
+        compose.onNodeWithText("Identity").assertIsSelected()
+        compose.onNodeWithText("Home").assertIsNotSelected()
     }
 
     @Test

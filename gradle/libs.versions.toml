@@ -2,16 +2,19 @@
 # Versions are pinned to stable releases known to work together; see docs/build.md.
 
 [versions]
-agp = "8.13.0"
-kotlin = "2.2.20"
+agp = "9.1.1"
+kotlin = "2.4.21"
 
 coreKtx = "1.17.0"
 activityCompose = "1.11.0"
 lifecycle = "2.9.4"
 navigationCompose = "2.9.5"
-composeBom = "2025.10.01"
+composeBom = "2026.12.00"
 datastore = "1.1.7"
 biometric = "1.1.0"
+# Liquid glass (Kyant0/AndroidLiquidGlass): backdrop blur, lens refraction and the
+# specular rim. KMP artifact; on Android it resolves to backdrop-android.
+backdrop = "2.0.2"
 
 retrofit = "3.0.0"
 # Still on the last release that publishes com.squareup.okhttp3:okhttp-jvm, which the
@@ -50,6 +53,7 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
+backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -76,7 +80,7 @@ okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version
 # only `name` ("Group for alias 'ace-id-sdk' wasn't set"), and the whole build fails at
 # configuration. `flatDir` resolves `group:name:version` to `<name>-<version>.aar` and
 # ignores the group, so this value only has to be stable and truthful about provenance.
-ace-id-sdk = { group = "cc.ace-base", name = "ace-id-sdk-android", version = "0.2.5" }
+ace-id-sdk = { group = "cc.ace-base", name = "ace-id-sdk-android", version = "0.2.7" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

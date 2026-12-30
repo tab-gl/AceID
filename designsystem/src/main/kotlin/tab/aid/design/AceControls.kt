@@ -2,75 +2,82 @@ package tab.aid.design
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.delay
 
 /**
- * The primary action.
+ * The controls, built from Material 3 Expressive components.
  *
- * `button { width: 100%; min-height: 50px; border: 1px solid var(--foreground);
- * border-radius: 0; background: var(--foreground); color: var(--surface);
- * font-size: 14px; font-weight: 700 }`, with `:hover { background:#303030 }` and
- * `:active { transform: translateY(1px) }`.
+ * These used to be drawn by hand (a clipped Box with a border, a BasicTextField, a
+ * rotating square). They now wrap the official components — [Button], [OutlinedButton],
+ * [OutlinedTextField], [Switch], [SegmentedButton], [ListItem], [LoadingIndicator],
+ * [TextButton] — themed with the Ace ID monochrome palette by [AceIdTheme]. The Ace*
+ * signatures are unchanged, so no screen had to be rewritten to gain the expressive
+ * shape, the spring motion, the ripple and the state layers that come with them.
+ */
+
+/**
+ * The primary action — Material 3's [Button], filled with ink.
  *
- * The Android port keeps the square silhouette and the ink fill, maps hover to the
- * pressed state (ink lightened by the same amount), and renders [loading] as a
- * stepped square spinner instead of a Material circular indicator.
+ * The button is a pill ([AcePillShape]), 50dp tall like the web control. [loading]
+ * swaps the leading glyph for Material 3 Expressive's [LoadingIndicator] and disables
+ * the button, so a tap during a request cannot double-fire, and a screen reader is
+ * told the state through `stateDescription`.
  */
 @Composable
 fun AcePrimaryButton(
@@ -80,46 +87,35 @@ fun AcePrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     symbol: AceSymbols? = null,
-    shape: Shape = AceSquareShape,
+    shape: Shape = AcePillShape,
 ) {
     val palette = AceTheme.palette
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val interactive = enabled && !loading
-    val fill = when {
-        !interactive -> palette.ink.copy(alpha = 0.55f)
-        pressed -> if (palette.isLight) Color(0xFF303030) else palette.soft
-        else -> palette.ink
-    }
-    Row(
+    Button(
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = AceTheme.spacing.buttonHeight)
-            .clip(shape)
-            .background(fill)
-            .border(AceTheme.spacing.hairline, palette.ink.copy(alpha = if (interactive) 1f else 0.55f), shape)
-            // A button that ignores taps while loading must say so: without this a screen
-            // reader reports a live control that silently does nothing.
+            .heightIn(min = AceTheme.spacing.buttonHeight)
             .then(
                 if (loading) {
+                    // A button that ignores taps while loading must say so: without this a
+                    // screen reader reports a live control that silently does nothing.
                     Modifier.semantics { stateDescription = "Loading" }
                 } else {
                     Modifier
                 },
-            )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = interactive,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+            ),
+        enabled = enabled && !loading,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = palette.ink,
+            contentColor = palette.onInk,
+            disabledContainerColor = palette.ink.copy(alpha = 0.38f),
+            disabledContentColor = palette.onInk,
+        ),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     ) {
         if (loading) {
-            AceSpinner(color = palette.onInk, size = 18.dp)
+            AceSpinner(size = 18.dp, color = palette.onInk)
             Spacer(Modifier.width(10.dp))
         } else if (symbol != null) {
             AceIcon(symbol = symbol, size = 18.dp, tint = palette.onInk)
@@ -128,15 +124,15 @@ fun AcePrimaryButton(
         Text(
             text = text,
             style = AceTypeScale.Button,
-            color = palette.onInk,
             maxLines = 1,
         )
     }
 }
 
 /**
- * The secondary action: `background: var(--surface); color: var(--foreground);
- * border: 1px solid var(--line)` — exactly `.qr-login-button` / `.qr-cancel`.
+ * The secondary action — Material 3's [OutlinedButton]: paper fill, ink outline, ink
+ * label. [trailingLabel] renders the small status chip the product puts at the end of
+ * a row (a count, a "Recommended").
  */
 @Composable
 fun AceSecondaryButton(
@@ -146,28 +142,26 @@ fun AceSecondaryButton(
     enabled: Boolean = true,
     symbol: AceSymbols? = null,
     trailingLabel: String? = null,
-    shape: Shape = AceSquareShape,
+    shape: Shape = AcePillShape,
 ) {
     val palette = AceTheme.palette
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    Row(
+    OutlinedButton(
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = AceTheme.spacing.buttonHeight)
-            .clip(shape)
-            .background(if (pressed) palette.soft else palette.surface)
-            .border(AceTheme.spacing.hairline, palette.line, shape)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = if (trailingLabel != null) Arrangement.Start else Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+            .heightIn(min = AceTheme.spacing.buttonHeight),
+        enabled = enabled,
+        shape = shape,
+        border = BorderStroke(
+            AceTheme.spacing.hairline,
+            if (enabled) palette.line else palette.lineSoft,
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = palette.surface,
+            contentColor = palette.ink,
+            disabledContentColor = palette.muted,
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
         if (symbol != null) {
             AceIcon(symbol = symbol, size = 20.dp, tint = palette.ink)
@@ -176,7 +170,6 @@ fun AceSecondaryButton(
         Text(
             text = text,
             style = AceTypeScale.Button,
-            color = if (enabled) palette.ink else palette.muted,
             maxLines = 1,
             modifier = Modifier.weight(1f, fill = false),
         )
@@ -188,9 +181,8 @@ fun AceSecondaryButton(
 }
 
 /**
- * The provider/social button: left-aligned icon + label on a white square card with
- * the product's hard offset shadow (`box-shadow: 4px 4px 0`), which collapses on
- * press. Used for GitHub / Microsoft / Discord, matching `.social-button`.
+ * The provider/social button: an [OutlinedButton] with the provider's glyph, matched to
+ * `.social-button` (full width, 52dp, icon on the left).
  */
 @Composable
 fun AceProviderButton(
@@ -201,49 +193,37 @@ fun AceProviderButton(
     enabled: Boolean = true,
 ) {
     val palette = AceTheme.palette
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    AceHardShadow(
+    OutlinedButton(
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = AceTheme.spacing.buttonHeightLarge)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        color = palette.surface,
-        shadowColor = palette.ink,
-        offset = if (pressed) AceTheme.spacing.shadowSmall else AceTheme.spacing.shadow,
+            .heightIn(min = AceTheme.spacing.buttonHeightLarge),
+        enabled = enabled,
+        shape = AceShapeMedium,
+        border = BorderStroke(AceTheme.spacing.hairline, palette.line),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = palette.surface,
+            contentColor = palette.ink,
+            disabledContentColor = palette.muted,
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .border(AceTheme.spacing.hairline, palette.line)
-                .background(if (pressed) palette.soft else palette.surface)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start,
-        ) {
-            AceIcon(symbol = symbol, size = 20.dp, tint = palette.ink)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = label,
-                style = AceTypeScale.Button.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
-                color = palette.ink,
-                maxLines = 1,
-            )
-        }
+        AceIcon(symbol = symbol, size = 20.dp, tint = palette.ink)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = label,
+            style = AceTypeScale.Button,
+            maxLines = 1,
+        )
     }
 }
 
 /**
- * A tappable row: `min-height: 56px`, hairline separator supplied by the caller, ink
- * title with muted supporting text, optional leading glyph and trailing chevron.
+ * A tappable row — Material 3's [ListItem].
  *
- * The whole row is one TalkBack node with a button role.
+ * The whole row is one TalkBack node with a button role; the chevron only appears when
+ * the row actually navigates, because a chevron on a row that does nothing is a promise
+ * the row breaks.
  */
 @Composable
 fun AceListRow(
@@ -256,58 +236,63 @@ fun AceListRow(
     onClick: (() -> Unit)? = null,
 ) {
     val palette = AceTheme.palette
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            .padding(horizontal = AceTheme.spacing.card, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leading != null) {
-            AceIcon(symbol = leading, size = 20.dp, tint = palette.ink)
-            Spacer(Modifier.width(AceTheme.spacing.tight))
+    val supportingContent: (@Composable () -> Unit)? = if (supporting != null) {
+        { Text(text = supporting, style = AceTypeScale.Small, color = palette.muted) }
+    } else {
+        null
+    }
+    val leadingContent: (@Composable () -> Unit)? = if (leading != null) {
+        { AceIcon(symbol = leading, size = 20.dp, tint = palette.ink) }
+    } else {
+        null
+    }
+    val trailingContent: (@Composable () -> Unit)? = when {
+        trailing != null -> trailing
+        showChevron && onClick != null -> {
+            { AceIcon(symbol = AceSymbols.Chevron, size = 18.dp, tint = palette.muted) }
         }
-        Column(Modifier.weight(1f)) {
-            Text(text = title, style = AceTypeScale.BodyStrong, color = palette.ink)
-            if (supporting != null) {
-                Text(
-                    text = supporting,
-                    style = AceTypeScale.Small,
-                    color = palette.muted,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-        // The chevron is a navigation affordance, so it only appears when the row actually
-        // navigates. A chevron on a row that does nothing is a promise the row breaks.
-        if (trailing != null) {
-            Box(Modifier.padding(start = AceTheme.spacing.tight)) { trailing() }
-        } else if (showChevron && onClick != null) {
-            Box(Modifier.padding(start = AceTheme.spacing.tight)) {
-                AceIcon(symbol = AceSymbols.Chevron, size = 18.dp, tint = palette.muted)
-            }
-        }
+        else -> null
+    }
+    val colors = ListItemDefaults.colors(
+        containerColor = Color.Transparent,
+        contentColor = palette.ink,
+        supportingContentColor = palette.muted,
+        leadingContentColor = palette.ink,
+        trailingContentColor = palette.muted,
+    )
+    val headline: @Composable () -> Unit = {
+        Text(text = title, style = AceTypeScale.BodyStrong, color = palette.ink)
+    }
+
+    if (onClick != null) {
+        ListItem(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            leadingContent = leadingContent,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            colors = colors,
+            content = headline,
+        )
+    } else {
+        ListItem(
+            modifier = modifier.fillMaxWidth(),
+            leadingContent = leadingContent,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            colors = colors,
+            content = headline,
+        )
     }
 }
 
 /**
- * The labelled text input.
+ * The labelled text input — Material 3's [OutlinedTextField].
  *
- * `label { display:block; margin-bottom:8px; font-size:13px; font-weight:650 }` and
- * `input { width:100%; height:50px; padding:0 14px; border:1px solid var(--line);
- * border-radius:0; font-size:15px }` with `input:focus { border-color:
- * var(--foreground); box-shadow: <focus ring> }`.
- *
- * The focus ring is drawn as the 2dp ink border plus an inset 1dp outline, because
- * colour alone must not signal state (WCAG 1.4.1) — the label also turns ink on
- * focus, and errors are announced through the supporting text.
+ * The label floats into the outline instead of sitting above the box, the outline takes
+ * the error colour when [error] is set, and the message is announced through
+ * `contentDescription` when [errorAnnouncement] is supplied: the visible node keeps the
+ * message as text, while a screen reader hears the "Error: …" form.
  */
 @Composable
 fun AceTextField(
@@ -332,87 +317,81 @@ fun AceTextField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val palette = AceTheme.palette
-    var focused by remember { mutableStateOf(false) }
-    val borderColor = when {
-        !enabled -> palette.lineSoft
-        error != null -> palette.danger
-        focused -> palette.ink
-        else -> palette.line
+    val placeholderContent: (@Composable () -> Unit)? = if (placeholder != null) {
+        { Text(text = placeholder, style = AceTypeScale.Body, color = palette.muted) }
+    } else {
+        null
     }
-    Column(modifier) {
-        Text(
-            text = label,
-            style = AceTypeScale.Label,
-            color = when {
-                !enabled -> palette.muted
-                error != null -> palette.danger
-                focused -> palette.ink
-                else -> palette.ink
-            },
-            modifier = Modifier.padding(bottom = AceTheme.spacing.step),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = AceTheme.spacing.inputHeight)
-                .background(if (enabled) palette.surface else palette.soft)
-                .border(
-                    if (focused) AceTheme.spacing.border else AceTheme.spacing.hairline,
-                    borderColor,
-                    AceSquareShape,
-                )
-                .padding(start = 14.dp, end = if (trailing != null) 0.dp else 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f)) {
-                if (value.isEmpty() && placeholder != null) {
-                    Text(
-                        text = placeholder,
-                        style = AceTypeScale.Body,
-                        color = palette.muted.copy(alpha = 0.7f),
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    enabled = enabled,
-                    textStyle = LocalTextStyle.current.merge(AceTypeScale.Body).copy(color = palette.ink),
-                    cursorBrush = SolidColor(palette.ink),
-                    keyboardOptions = keyboardOptions,
-                    keyboardActions = keyboardActions,
-                    visualTransformation = visualTransformation,
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 13.dp)
-                        .onFocusChanged { focused = it.isFocused },
-                )
-            }
-            if (trailing != null) {
-                Box(Modifier.padding(start = 4.dp)) { trailing() }
-            }
-        }
-        if (error != null) {
-            // The announced form is the contentDescription: the visible text stays the
-            // message itself, while a screen reader hears "Error: …" so the state is not
-            // lost. Merging descendants would not help — merging concatenates the text
-            // property and leaves contentDescription beside it, so the two never become
-            // one string.
+    val supportingContent: (@Composable () -> Unit)? = if (error != null) {
+        {
             Text(
                 text = error,
                 style = AceTypeScale.Small,
                 color = palette.danger,
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .semantics {
-                        errorAnnouncement?.let { contentDescription = it }
-                    },
+                modifier = Modifier.semantics {
+                    errorAnnouncement?.let { contentDescription = it }
+                },
             )
         }
+    } else {
+        null
     }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        textStyle = AceTypeScale.Body,
+        label = { Text(text = label, style = AceTypeScale.Label) },
+        placeholder = placeholderContent,
+        trailingIcon = trailing,
+        supportingText = supportingContent,
+        isError = error != null,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = true,
+        shape = AceShapeSmall,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = palette.ink,
+            unfocusedTextColor = palette.ink,
+            disabledTextColor = palette.muted,
+            errorTextColor = palette.ink,
+            focusedContainerColor = palette.surface,
+            unfocusedContainerColor = palette.surface,
+            disabledContainerColor = palette.soft,
+            errorContainerColor = palette.surface,
+            cursorColor = palette.ink,
+            errorCursorColor = palette.danger,
+            focusedBorderColor = palette.ink,
+            unfocusedBorderColor = palette.line,
+            disabledBorderColor = palette.lineSoft,
+            errorBorderColor = palette.danger,
+            focusedLabelColor = palette.ink,
+            unfocusedLabelColor = palette.muted,
+            disabledLabelColor = palette.muted,
+            errorLabelColor = palette.danger,
+            focusedPlaceholderColor = palette.muted,
+            unfocusedPlaceholderColor = palette.muted,
+            disabledPlaceholderColor = palette.muted,
+            errorPlaceholderColor = palette.muted,
+            focusedSupportingTextColor = palette.muted,
+            unfocusedSupportingTextColor = palette.muted,
+            disabledSupportingTextColor = palette.muted,
+            errorSupportingTextColor = palette.danger,
+            focusedTrailingIconColor = palette.ink,
+            unfocusedTrailingIconColor = palette.muted,
+            disabledTrailingIconColor = palette.muted,
+            errorTrailingIconColor = palette.danger,
+        ),
+    )
 }
 
-/** A labelled switch row: title, supporting copy, and a square-track switch. */
+/**
+ * A labelled switch row — Material 3's [ListItem] with a [Switch] as its trailing
+ * content. The whole row toggles, so the target is the full 56dp row and not the
+ * 32dp switch alone.
+ */
 @Composable
 fun AceSwitchRow(
     title: String,
@@ -425,58 +404,56 @@ fun AceSwitchRow(
     enabled: Boolean = true,
 ) {
     val palette = AceTheme.palette
-    Row(
+    val supportingContent: (@Composable () -> Unit)? = if (description != null) {
+        { Text(text = description, style = AceTypeScale.Small, color = palette.muted) }
+    } else {
+        null
+    }
+    ListItem(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
+            ),
+        supportingContent = supportingContent,
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = palette.surface,
+                    checkedTrackColor = palette.ink,
+                    checkedBorderColor = palette.ink,
+                    uncheckedThumbColor = palette.surface,
+                    uncheckedTrackColor = palette.soft,
+                    uncheckedBorderColor = palette.line,
+                ),
             )
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = if (enabled) palette.ink else palette.muted,
+            supportingContentColor = palette.muted,
+        ),
+        content = {
             Text(
                 text = title,
                 style = AceTypeScale.BodyStrong,
                 color = if (enabled) palette.ink else palette.muted,
             )
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = AceTypeScale.Small,
-                    color = palette.muted,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-        Spacer(Modifier.width(AceTheme.spacing.card))
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-            thumbContent = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = palette.surface,
-                checkedTrackColor = palette.ink,
-                checkedBorderColor = palette.ink,
-                uncheckedThumbColor = palette.surface,
-                uncheckedTrackColor = palette.soft,
-                uncheckedBorderColor = palette.line,
-            ),
-        )
-    }
+        },
+    )
 }
 
 /**
- * A segmented choice for small, mutually exclusive sets (theme, a filter).
- *
- * The product expresses choices as bordered squares that invert to ink when
- * selected — the same inversion as its buttons — so there is no pill and no
- * sliding indicator here.
+ * A segmented choice for small, mutually exclusive sets (theme, a filter) — Material 3's
+ * [SingleChoiceSegmentedButtonRow]. The selected segment inverts to ink, the same
+ * inversion as the primary button; no check glyph is drawn, because the app carries its
+ * own icon pack and does not pull Material Icons in for one tick.
  */
 @Composable
 fun <T> AceSegmented(
@@ -486,42 +463,36 @@ fun <T> AceSegmented(
     modifier: Modifier = Modifier,
 ) {
     val palette = AceTheme.palette
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(AceTheme.spacing.hairline, palette.line),
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        options.forEach { (value, label) ->
-            val isSelected = value == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 44.dp)
-                    .background(if (isSelected) palette.ink else Color.Transparent)
-                    .toggleable(
-                        value = isSelected,
-                        role = Role.RadioButton,
-                        onValueChange = { if (it) onSelect(value) },
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = palette.ink,
+                    activeContentColor = palette.onInk,
+                    activeBorderColor = palette.ink,
+                    inactiveContainerColor = palette.surface,
+                    inactiveContentColor = palette.muted,
+                    inactiveBorderColor = palette.line,
+                ),
+                icon = {},
+                label = {
+                    Text(
+                        text = label,
+                        style = AceTypeScale.Button.copy(fontSize = 13.sp),
+                        maxLines = 1,
                     )
-                    .padding(vertical = 12.dp, horizontal = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = AceTypeScale.Button.copy(fontSize = 13.sp),
-                    color = if (isSelected) palette.onInk else palette.muted,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
+                },
+            )
         }
     }
 }
 
 /**
- * A pressable tile with an icon, title and supporting copy — the shape the product
- * uses for account actions in its sheets (`1px` border, square, soft surface).
+ * A pressable tile with an icon, title and supporting copy — a [ListItem] on a
+ * [Surface], so it keeps its own outline and shape while gaining Material's state layer.
  */
 @Composable
 fun AceActionTile(
@@ -534,85 +505,70 @@ fun AceActionTile(
     enabled: Boolean = true,
 ) {
     val palette = AceTheme.palette
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(
-                AceTheme.spacing.hairline,
-                if (destructive) palette.danger else palette.lineSoft,
-                AceSquareShape,
-            )
-            // One semantics node for tile, supporting line and chevron, so a screen
-            // reader says "Security settings, button" instead of reading three parts and
-            // announcing an unlabelled image.
-            .semantics(mergeDescendants = true) { role = Role.Button }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = AceTheme.spacing.card, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val foreground = when {
+        destructive -> palette.danger
+        !enabled -> palette.muted
+        else -> palette.ink
+    }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AceShapeMedium,
+        color = palette.surface,
+        border = BorderStroke(
+            AceTheme.spacing.hairline,
+            if (destructive) palette.danger else palette.lineSoft,
+        ),
     ) {
-        AceIcon(
-            symbol = symbol,
-            size = 20.dp,
-            tint = when {
-                destructive -> palette.danger
-                !enabled -> palette.muted
-                else -> palette.ink
+        // ListItem's own click overload, not a clickable wrapper around a static one: the
+        // item merges its title, supporting line and chevron into one node, so a screen
+        // reader says "Security settings, button" instead of reading three parts and
+        // announcing an unlabelled image.
+        ListItem(
+            onClick = onClick,
+            enabled = enabled,
+            leadingContent = { AceIcon(symbol = symbol, size = 20.dp, tint = foreground) },
+            trailingContent = { AceIcon(symbol = AceSymbols.Chevron, size = 18.dp, tint = palette.muted) },
+            supportingContent = {
+                Text(text = supporting, style = AceTypeScale.Small, color = palette.muted)
+            },
+            colors = ListItemDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = foreground,
+                supportingContentColor = palette.muted,
+            ),
+            content = {
+                Text(text = title, style = AceTypeScale.BodyStrong, color = foreground)
             },
         )
-        Spacer(Modifier.width(AceTheme.spacing.tight))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = AceTypeScale.BodyStrong,
-                color = when {
-                    destructive -> palette.danger
-                    !enabled -> palette.muted
-                    else -> palette.ink
-                },
-            )
-            Text(text = supporting, style = AceTypeScale.Small, color = palette.muted)
-        }
-        AceIcon(symbol = AceSymbols.Chevron, size = 18.dp, tint = palette.muted)
     }
 }
 
 /**
- * The global loading mark: a square outline rotating in eight stepped increments
- * (`.ace-loading`). It is decorative — callers announce the state in text — and it
- * stops when the system animator duration scale is off.
+ * The loading mark: Material 3 Expressive's [LoadingIndicator], which morphs between
+ * shapes while it runs. Decorative — callers announce the state in text — and it stops
+ * when the system animator duration scale is off.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AceSpinner(
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
     color: Color = AceTheme.palette.ink,
 ) {
-    // The platform check comes first: starting the infinite transition and then
-    // ignoring its value would still run the animation, which is exactly what a
-    // "remove animations" setting is asking us not to do.
     if (!AceMotion.animationsEnabled()) {
+        // Reduced motion: a static ring, drawn rather than animated.
         Box(
             modifier
                 .size(size)
-                .border(2.dp, color, AceSquareShape),
+                .background(color, AceCircleShape)
+                .padding(3.dp)
+                .background(AceTheme.palette.background, AceCircleShape),
         )
         return
     }
-    val transition = rememberInfiniteTransition(label = "ace-spinner")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 880, easing = SteppedEasing(8)),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "ace-spinner-rotation",
-    )
-    Box(
-        modifier = modifier
-            .size(size)
-            .graphicsLayer { rotationZ = rotation }
-            .border(2.dp, color, AceSquareShape),
+    LoadingIndicator(
+        modifier = modifier.size(size),
+        color = color,
     )
 }
 
@@ -621,9 +577,9 @@ fun AceSpinner(
 fun aceHairline(): BorderStroke = BorderStroke(AceTheme.spacing.hairline, AceTheme.palette.line)
 
 /**
- * The product's inline text link: uppercase, 12sp/700, square, hairline bordered when
- * [bordered]. Used where a card needs a secondary action that is not a full button
- * ("See all", "Try again", "Dismiss") without dropping below the 44dp minimum.
+ * The inline text link — Material 3's [TextButton], 12sp, ink. [bordered] adds the
+ * hairline outline where a card needs a secondary action that is not a full button
+ * ("See all", "Try again", "Dismiss") without dropping below the 48dp touch target.
  */
 @Composable
 fun AceTextButton(
@@ -634,19 +590,25 @@ fun AceTextButton(
     enabled: Boolean = true,
 ) {
     val palette = AceTheme.palette
-    Row(
-        modifier = modifier
-            .defaultMinSize(minHeight = AceTheme.spacing.minTouchTarget)
-            .then(if (bordered) Modifier.border(AceTheme.spacing.hairline, palette.line) else Modifier)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (bordered) AceTheme.spacing.tight else AceTheme.spacing.half),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+    TextButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = AceTheme.spacing.minTouchTarget),
+        enabled = enabled,
+        shape = AcePillShape,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = palette.ink,
+            disabledContentColor = palette.muted,
+        ),
+        border = if (bordered) BorderStroke(AceTheme.spacing.hairline, palette.line) else null,
+        contentPadding = PaddingValues(
+            horizontal = if (bordered) 14.dp else 10.dp,
+            vertical = 6.dp,
+        ),
     ) {
         Text(
             text = text,
             style = AceTypeScale.Button.copy(fontSize = 12.sp),
-            color = if (enabled) palette.ink else palette.muted,
+            maxLines = 1,
         )
     }
 }
@@ -668,8 +630,8 @@ fun AceCopyableValue(
     copyDescription: String = "Copy $label",
 ) {
     val palette = AceTheme.palette
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-    val view = androidx.compose.ui.platform.LocalView.current
+    val clipboard = LocalClipboardManager.current
+    val view = LocalView.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
@@ -699,7 +661,6 @@ fun AceCopyableValue(
                 // LocalHapticFeedback is a no-op when the user disabled touch feedback.
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
             },
-            size = 40.dp,
             tint = if (copied) palette.success else palette.muted,
         )
     }

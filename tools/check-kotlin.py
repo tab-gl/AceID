@@ -225,6 +225,11 @@ def design_declarations() -> dict[str, str]:
             )
         )
         names |= set(re.findall(r"^\s{4}([A-Z]\w*)[\(,]", source, re.M))  # enum entries
+        # Lowercase top-level functions and extension functions are public API too: the
+        # glass helpers are named by convention (rememberAceGlassBackdrop, aceGlassSource),
+        # not by the Ace* prefix.
+        names |= set(re.findall(r"^fun\s+(?:<[^>]+>\s*)?([a-z]\w+)\s*\(", source, re.M))
+        names |= set(re.findall(r"^fun\s+[\w.<>]+\.(\w+)\s*\(", source, re.M))
         for name in names:
             declared.setdefault(name, package)
     return declared

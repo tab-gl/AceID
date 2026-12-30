@@ -6,8 +6,43 @@ All notable changes to Ace ID for Android. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The design system now runs on Material 3 Expressive, in the monochrome palette.** The
+  theme is Google's `MaterialExpressiveTheme` with `MotionScheme.expressive()` and the
+  expressive shape scale (`AceShape.kt`: 8/12/16/24/28dp and a pill), and the hand-drawn
+  controls are now the official components: `Button`, `OutlinedButton`, `OutlinedTextField`,
+  `Switch`, `SingleChoiceSegmentedButtonRow`, `ListItem`, `TextButton` and the morphing
+  `LoadingIndicator`. The Ace* signatures did not change, so the screens keep their shape
+  while gaining the ripple, the state layers and the spring motion. The Material 3
+  version moves to 1.5.0 (Compose BOM 2026.12.00), with Kotlin 2.4.21 and AGP 8.13.2.
+- **The navigation bar and the Settings affordance are liquid glass.** They float over the
+  content as `AceGlassSurface`s on Kyant0/AndroidLiquidGlass (`io.github.kyant0:backdrop`
+  2.0.2): backdrop blur, edge refraction, a vibrancy lift and a specular rim, with the
+  `ShortNavigationBar` inside the capsule. The shell records the content behind them with
+  `rememberAceGlassBackdrop()`, and each effect is skipped on devices whose API level
+  cannot run it.
+- **Screen transitions use the expressive motion scheme**, and cards, chips, avatars and
+  icon tiles take the rounded shapes (a card is 24dp, a chip is a pill, an avatar is a
+  circle, the empty-state tile is `MaterialShapes.PixelCircle`). `AceSquareShape` is gone;
+  the static lane now fails on a radius written outside `:designsystem`.
+
 ### Fixed
 
+- **The build could not resolve the Ace ID SDK.** `libs.versions.toml` still named
+  `cc.ace-base:ace-id-sdk-android:0.2.5` while `tools/fetch-ace-id-sdk.sh` downloads and pins
+  0.2.7, so `:data` failed at dependency resolution and CI had been red since the 0.2.7
+  merge. The catalog now names 0.2.7, matching the fetch script and
+  `gradle/ace-id-sdk-0.2.7.sha256`.
+- **A failed account fetch could cancel the scope that started it.** `ClaimCache` ran its
+  shared fetch as a `Deferred<Account>` that rethrew, so a network blip cancelled the parent
+  job of whichever scope the cache was built on (a screen's scope, in the app). The deferred
+  now carries a `Result<Account>`: the failure is rethrown only to the caller that awaited
+  it, and cancellation still ends the job as cancelled.
+- **Two initials tests asserted an older algorithm.** `AccountTest` expected "YA" for
+  `yash@example.test` and "A" for a subject-only account; the implementation splits on
+  `@` and `.` and takes the first letter of each of the first two parts ("YE"), and a
+  one-word label takes its first two letters ("S"). The expectations now match the code.
 - **Resource checks could not prove that packaged UI assets actually render.** The Android
   launch themes now provide light/dark `currentColor` values for the vector icon pack, and
   pixel-render tests use Robolectric's native graphics because its legacy vector shadow does

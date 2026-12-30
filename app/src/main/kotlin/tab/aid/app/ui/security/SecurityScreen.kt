@@ -40,7 +40,7 @@ import tab.aid.design.AcePageHeading
 import tab.aid.design.AceSecondaryButton
 import tab.aid.design.AceSectionLabel
 import tab.aid.design.AceSpinner
-import tab.aid.design.AceSquareShape
+import tab.aid.design.AceCircleShape
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTheme
@@ -113,7 +113,7 @@ private fun SessionCard(state: SecurityViewModel.UiState, issuer: String) {
             Box(
                 Modifier
                     .size(44.dp)
-                    .clip(AceSquareShape)
+                    .clip(AceCircleShape)
                     .background(if (signedIn) palette.successBackground else palette.soft),
                 contentAlignment = Alignment.Center,
             ) {
@@ -332,8 +332,8 @@ private fun SignalsCard(
             Box(
                 Modifier
                     .size(24.dp)
-                    .clip(AceSquareShape)
-                    .border(AceTheme.spacing.hairline, palette.line, AceSquareShape),
+                    .clip(AceCircleShape)
+                    .border(AceTheme.spacing.hairline, palette.line, AceCircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 AceIcon(AceSymbols.Refresh, size = 14.dp, tint = palette.muted)

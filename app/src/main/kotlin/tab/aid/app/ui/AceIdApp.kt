@@ -27,7 +27,7 @@ import tab.aid.core.AppPreferences
 import tab.aid.core.SessionStatus
 import tab.aid.core.ThemeChoice
 import tab.aid.design.AceIdTheme
-import tab.aid.design.AceSquareShape
+import tab.aid.design.AceShapeMedium
 import tab.aid.design.AceTheme
 import tab.aid.design.AceTypeScale
 
@@ -159,7 +159,7 @@ fun AceIdApp(
                         Snackbar(
                             containerColor = AceTheme.palette.ink,
                             contentColor = AceTheme.palette.background,
-                            shape = AceSquareShape,
+                            shape = AceShapeMedium,
                         ) {
                             Text(text = data.visuals.message, style = AceTypeScale.Small)
                         }

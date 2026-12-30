@@ -5,7 +5,8 @@ signs people in with the existing Ace ID backend over OpenID Connect
 (Authorization Code + PKCE) using the official Ace ID Android SDK, and shows the
 account surfaces the backend actually exposes.
 
-Kotlin · Jetpack Compose · Material 3 (retinted to Ace ID) · Navigation Compose ·
+Kotlin · Jetpack Compose · Material 3 Expressive (monochrome Ace ID palette) ·
+Liquid glass surfaces (Kyant0/AndroidLiquidGlass) · Navigation Compose ·
 Coroutines/Flow · Retrofit + Kotlin Serialization · DataStore · Android Keystore
 (via the SDK).
 
@@ -29,13 +30,14 @@ business logic, keep a second token store, or embed a WebView of the web app.
 
 ## Design
 
-The app is a faithful port of Ace ID's own visual system, not a Material app in
-Ace colours: paper-and-ink palette, `border-radius: 0` everywhere, 1px hairline
-borders, hard offset shadows, Figtree for UI with Instrument Serif for display
-headings, the product's own icon pack, and stepped CSS-style motion that honours
-the device's "remove animations" setting. Every value is traced to its source in
-**[docs/design-system.md](docs/design-system.md)**, and the static lane fails the
-build if the system drifts.
+The app runs on **Material 3 Expressive** — Google's official `androidx.compose.material3`
+package (`MaterialExpressiveTheme`, the expressive motion scheme, the rounded shape
+scale, `ShortNavigationBar`, `LoadingIndicator`, `SegmentedButton`) — in Ace ID's
+monochrome paper-and-ink palette: Figtree for UI with Instrument Serif for display
+headings, the product's own icon pack, and floating surfaces (the navigation bar, the
+Settings affordance) made of liquid glass with Kyant0/AndroidLiquidGlass. Every value is
+traced to its source in **[docs/design-system.md](docs/design-system.md)**, and the
+static lane fails the build if the system drifts.
 
 ## Quick start
 
