@@ -2,16 +2,16 @@
 # Versions are pinned to stable releases known to work together; see docs/build.md.
 
 [versions]
-agp = "9.1.1"
-kotlin = "2.4.21"
+agp = "9.5.3"
+kotlin = "2.5.0"
 
-coreKtx = "1.17.0"
+coreKtx = "1.20.0"
 activityCompose = "1.11.0"
 lifecycle = "2.9.4"
-navigationCompose = "2.9.5"
+navigationCompose = "2.10.2"
 composeBom = "2026.12.00"
 datastore = "1.1.7"
-biometric = "1.1.0"
+biometric = "1.4.0"
 # Custom Tabs: the SDK opens the authorization endpoint in one. The SDK AAR is resolved
 # from a flatDir repository, so its own POM (and this dependency) never arrives — the
 # app declares it here at the version the SDK compiles against.
@@ -26,18 +26,18 @@ backdrop = "2.0.2"
 retrofit = "3.0.0"
 # Still on the last release that publishes com.squareup.okhttp3:okhttp-jvm, which the
 # Android build resolves. Pin bumping is not a drop-in here; see docs/build.md.
-okhttp = "5.1.0"
-kotlinxSerialization = "1.9.0"
-coroutines = "1.10.2"
-fragment = "1.8.9"
+okhttp = "5.5.1"
+kotlinxSerialization = "1.13.0"
+coroutines = "1.11.0"
+fragment = "1.9.2"
 
 junit = "4.13.2"
-mockwebserver = "5.1.0"
-robolectric = "4.16"
+mockwebserver = "5.5.1"
+robolectric = "4.18.1"
 androidxTestCore = "1.7.0"
 androidxTestExtJunit = "1.3.0"
 espresso = "3.7.0"
-coroutinesTest = "1.10.2"
+coroutinesTest = "1.11.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
