@@ -4,6 +4,11 @@ All notable changes to Ace ID for Android. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased — pull to refresh, alerts open Activity
+
+- Pull to refresh on Overview, Identity, Security, Applications and Activity.
+- Tapping a sign-in alert opens Activity instead of Overview.
+
 ## Unreleased — Material 3 Expressive shell, Developer mode
 
 - Profile headers show the picture and username, with the ID below in small copyable type.

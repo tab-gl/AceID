@@ -1,5 +1,6 @@
 package tab.aid.app
 
+import tab.aid.app.notify.PendingNavigation
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -44,6 +45,8 @@ class MainActivity : FragmentActivity() {
         container.activityProvider.attach(this)
         // A cold start can itself be the OIDC callback.
         consumeRedirect(intent)
+        // Not on recreation: the same intent is delivered again and would re-navigate.
+        if (savedInstanceState == null) consumeAlert(intent)
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             AceIdApp(
@@ -58,6 +61,7 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeRedirect(intent)
+        consumeAlert(intent)
     }
 
     override fun onStart() {
@@ -78,6 +82,12 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         container.activityProvider.detach(this)
         super.onStop()
+    }
+
+    private fun consumeAlert(intent: Intent?) {
+        if (intent?.getBooleanExtra(PendingNavigation.EXTRA_OPEN_ACTIVITY, false) == true) {
+            PendingNavigation.activity.value = true
+        }
     }
 
     private fun consumeRedirect(intent: Intent?) {

@@ -1,5 +1,8 @@
 package tab.aid.app.ui
 
+import tab.aid.app.notify.PendingNavigation
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -136,6 +139,15 @@ fun SignedInShell(
         if (currentRoute == Routes.HOME) homeViewModel.refreshQuietly()
     }
 
+    // A tapped sign-in alert lands on Activity, where the event it announced is.
+    val openActivity by PendingNavigation.activity.collectAsStateWithLifecycle()
+    LaunchedEffect(openActivity) {
+        if (openActivity) {
+            PendingNavigation.activity.value = false
+            navController.navigate(Routes.ACTIVITY) { launchSingleTop = true }
+        }
+    }
+
     // The recording the liquid-glass surfaces above the content refract (AceGlass.kt).
     // Only the NavHost is recorded: if the floating bar were inside the source it would
     // refract itself.
@@ -212,7 +224,7 @@ fun SignedInShell(
                             appViewModel.signOutLocally()
                         }
                     }
-                    ScreenScaffold {
+                    ScreenScaffold(refreshing = state.refreshing, onRefresh = viewModel::refresh) {
                         HomeScreen(
                             state = state,
                             onOpenIdentity = { navController.navigateSingleTop(Routes.IDENTITY) },
@@ -230,7 +242,7 @@ fun SignedInShell(
                         factory = AppViewModel.screenFactory { IdentityViewModel(container.sessionRepository, container.accountRepository) },
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
-                    ScreenScaffold {
+                    ScreenScaffold(refreshing = state.refreshing, onRefresh = viewModel::refresh) {
                         IdentityScreen(
                             state = state,
                             onRefresh = viewModel::refresh,
@@ -247,7 +259,7 @@ fun SignedInShell(
                         factory = AppViewModel.screenFactory { SecurityViewModel(container.sessionRepository, container.accountRepository) },
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
-                    ScreenScaffold {
+                    ScreenScaffold(refreshing = state.refreshing, onRefresh = viewModel::refresh) {
                         SecurityScreen(
                             state = state,
                             issuer = viewModel.issuer,
@@ -268,7 +280,7 @@ fun SignedInShell(
                     LaunchedEffect(state.sessionEnded) {
                         if (state.sessionEnded) appViewModel.signOutLocally()
                     }
-                    ScreenScaffold {
+                    ScreenScaffold(refreshing = state.refreshing, onRefresh = viewModel::refresh) {
                         ApplicationsScreen(
                             state = state,
                             onQueryChange = viewModel::onQueryChange,
@@ -285,7 +297,7 @@ fun SignedInShell(
                     LaunchedEffect(state.sessionEnded) {
                         if (state.sessionEnded) appViewModel.signOutLocally()
                     }
-                    ScreenScaffold(showBar = false) {
+                    ScreenScaffold(showBar = false, refreshing = state.refreshing, onRefresh = viewModel::refresh) {
                         val uriHandler = LocalUriHandler.current
                         ActivityScreen(
                             state = state,
@@ -461,8 +473,11 @@ fun SignedInShell(
  * headings still start below the system bars.
  */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun ScreenScaffold(
     showBar: Boolean = true,
+    refreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     // The navigation items (64dp) plus the scan button above them (56dp) and the gaps
@@ -481,7 +496,17 @@ private fun ScreenScaffold(
                 .fillMaxSize()
                 .padding(top = topReserve, bottom = bottomReserve),
         ) {
-            content()
+            if (onRefresh == null) {
+                content()
+            } else {
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    content()
+                }
+            }
         }
     }
 }
