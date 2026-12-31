@@ -438,6 +438,16 @@ fun AceSwitchRow(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
+                // Material 3 Expressive's switch marks its state on the thumb: a tick when
+                // it is on, a cross when it is off. The glyph comes from the app's own
+                // pack — Material Icons are not a dependency of this project.
+                thumbContent = {
+                    AceIcon(
+                        symbol = if (checked) AceSymbols.Check else AceSymbols.Close,
+                        size = 14.dp,
+                        tint = if (checked) palette.ink else palette.muted,
+                    )
+                },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = palette.surface,
                     checkedTrackColor = palette.ink,

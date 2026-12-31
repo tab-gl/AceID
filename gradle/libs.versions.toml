@@ -27,6 +27,8 @@ backdrop = "2.0.2"
 # QR code out of the luminance plane. ZXing is a plain Java library (no Play Services
 # dependency), so scanning works on a phone with no Google account on it.
 camerax = "1.7.0"
+# WorkManager: the periodic sign-in check (ActivityCheckWorker).
+work = "2.12.0"
 zxing = "3.6.0"
 
 retrofit = "3.0.0"
@@ -63,6 +65,7 @@ androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.r
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }

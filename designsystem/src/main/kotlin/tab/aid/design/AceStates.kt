@@ -1,5 +1,13 @@
 package tab.aid.design
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -196,6 +204,14 @@ fun AceErrorState(
  * there is no sweeping highlight — only a subtle pulse that respects the animator
  * duration scale.
  */
+/**
+ * One loading bar: a soft block with a light sweeping across it.
+ *
+ * The sweep is a gradient that travels left to right and repeats — the Skullet-style
+ * shimmer, drawn in Compose rather than a library. It runs on an infinite transition and
+ * stops dead when the system animator scale is off ([AceMotion.animationsEnabled]), where
+ * the block is simply flat.
+ */
 @Composable
 fun AceSkeleton(
     modifier: Modifier = Modifier,
@@ -203,11 +219,43 @@ fun AceSkeleton(
     corner: androidx.compose.ui.graphics.Shape = AceShapeSmall,
 ) {
     val palette = AceTheme.palette
+    val sweep = if (AceMotion.animationsEnabled()) {
+        val transition = rememberInfiniteTransition(label = "aceSkeleton")
+        transition.animateFloat(
+            initialValue = -0.4f,
+            targetValue = 1.4f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1_100, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "aceSkeletonSweep",
+        ).value
+    } else {
+        0f
+    }
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
-            .background(palette.soft, corner),
+            .clip(corner)
+            .drawBehind {
+                drawRect(palette.soft)
+                if (sweep != 0f) {
+                    val band = size.width * 0.45f
+                    val centre = size.width * sweep
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                palette.soft,
+                                palette.lineSoft.copy(alpha = 0.55f),
+                                palette.soft,
+                            ),
+                            startX = centre - band,
+                            endX = centre + band,
+                        ),
+                    )
+                }
+            },
     )
 }
 

@@ -295,6 +295,13 @@ STRINGS = {
     "scan_reauth_action": "サインインし直す",
     "scan_scan_again": "もう一度読み取る",
     "scan_done": "完了",
+    "settings_notifications": "サインイン通知",
+    "settings_notifications_description": "アカウントに新しいサインインが現れたら、控えめに通知します。",
+    "notification_channel_name": "サインイン通知",
+    "notification_channel_description": "Ace ID の新しいサインインとセキュリティの変更",
+    "notification_title": "新しいサインイン: %1$s",
+    "notification_more": "前回の確認からさらに %1$d 件",
+    "notification_body_fallback": "詳細は Ace ID を開いて確認してください",
 }
 
 # Japanese has exactly one plural category (`other`). Declaring `one` next to it is not

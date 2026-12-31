@@ -294,6 +294,13 @@ STRINGS = {
     "scan_reauth_action": "फिर से साइन इन करें",
     "scan_scan_again": "फिर से स्कैन करें",
     "scan_done": "हो गया",
+    "settings_notifications": "साइन-इन अलर्ट",
+    "settings_notifications_description": "आपके खाते में नया साइन-इन दिखने पर एक शांत सूचना।",
+    "notification_channel_name": "साइन-इन अलर्ट",
+    "notification_channel_description": "आपके Ace ID पर नए साइन-इन और सुरक्षा बदलाव",
+    "notification_title": "नया साइन-इन: %1$s",
+    "notification_more": "आपकी पिछली जाँच के बाद %1$d और",
+    "notification_body_fallback": "विवरण देखने के लिए Ace ID खोलें",
 }
 
 # Hindi's `one` form is used for 0 and 1 (CLDR: i = 0 or n = 1), so `one` cannot be a bare

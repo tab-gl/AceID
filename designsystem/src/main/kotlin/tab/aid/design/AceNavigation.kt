@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,7 +23,9 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,18 +47,17 @@ data class AceNavItem(
 )
 
 /**
- * The bottom navigation bar.
+ * The bottom navigation bar: Material 3 Expressive's [ShortNavigationBar] inside a
+ * floating liquid-glass capsule.
  *
- * Material 3 Expressive's [ShortNavigationBar] — the official component — with **no
- * container behind it**: the four items float straight over the page, and only the
- * selected destination carries the component's own pill indicator. There used to be a
- * glass capsule around the whole strip; it read as a bar of its own sitting on the
- * content, which is what the design review asked to remove. With nothing behind them the
- * items also stop cutting a hole in the page's own layering.
+ * The capsule is the Kyant0 recipe ([AceGlassSurface]): the page behind it — paper grid
+ * included, which is what makes the glass read as glass — is recorded into a layer and
+ * redrawn through vibrancy, an 8dp blur and a 24dp lens, with the library's highlight rim
+ * and shadow. It is inset from the screen edges by the shell, so it floats over the page
+ * instead of being welded to the bottom.
  *
- * The container colour is transparent and the component's window insets are zero: the
- * shell already pads for the navigation bar, and padding twice lifted the strip off the
- * bottom edge.
+ * [backdrop] is that recording. A caller with nothing behind the bar (a preview, a test)
+ * passes null and gets the plain strip, which is still legible.
  */
 @Composable
 fun AceBottomBar(
@@ -62,18 +65,33 @@ fun AceBottomBar(
     currentRoute: String?,
     onNavigate: (AceNavItem) -> Unit,
     modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
 ) {
     // The width is on the container, never on the bar itself. ShortNavigationBar's
     // measure policy splits constraints.maxWidth between its items and then constrains
     // each one to the incoming minWidth — with fillMaxWidth on the bar, minWidth equals
     // maxWidth, so every item is forced to the full width and only the first is on
     // screen (the "single Home pill" bug).
-    Box(modifier.fillMaxWidth()) {
-        AceNavigationBar(
-            items = items,
-            currentRoute = currentRoute,
-            onNavigate = onNavigate,
-        )
+    if (backdrop != null) {
+        AceGlassSurface(
+            backdrop = backdrop,
+            modifier = modifier.fillMaxWidth(),
+            shape = AcePillShape,
+        ) {
+            AceNavigationBar(
+                items = items,
+                currentRoute = currentRoute,
+                onNavigate = onNavigate,
+            )
+        }
+    } else {
+        Box(modifier.fillMaxWidth()) {
+            AceNavigationBar(
+                items = items,
+                currentRoute = currentRoute,
+                onNavigate = onNavigate,
+            )
+        }
     }
 }
 
@@ -94,6 +112,19 @@ private fun AceNavigationBar(
     ) {
         items.forEach { item ->
             val selected = item.route == currentRoute
+            // The icon pops when its destination is picked: it swells past full size on an
+            // under-damped spring and settles back, so the tap lands on the icon as well
+            // as on the indicator. Only the newly selected item animates — the others just
+            // return to rest.
+            val pop = remember { Animatable(1f) }
+            LaunchedEffect(selected) {
+                if (selected && AceMotion.animationsEnabled()) {
+                    pop.animateTo(1.22f, spring(dampingRatio = 0.34f, stiffness = 760f))
+                    pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 520f))
+                } else {
+                    pop.animateTo(1f, AceSprings.settle)
+                }
+            }
             ShortNavigationBarItem(
                 selected = selected,
                 onClick = { onNavigate(item) },
@@ -104,9 +135,22 @@ private fun AceNavigationBar(
                         tint = if (selected) palette.ink else palette.muted,
                         // Bold cut for the destination you are on, linear for the rest.
                         filled = selected,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = pop.value
+                            scaleY = pop.value
+                        },
                     )
                 },
-                label = { Text(text = item.label, maxLines = 1) },
+                // The label's weight follows the selection, so the selected destination
+                // reads as one weight with its bold icon instead of a thin label under a
+                // heavy glyph.
+                label = {
+                    Text(
+                        text = item.label,
+                        maxLines = 1,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    )
+                },
                 colors = ShortNavigationBarItemDefaults.colors(
                     selectedIconColor = palette.ink,
                     selectedTextColorTopIconPosition = palette.ink,

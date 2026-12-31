@@ -291,6 +291,13 @@ STRINGS = {
     "scan_reauth_action": "Se reconnecter",
     "scan_scan_again": "Scanner à nouveau",
     "scan_done": "Terminé",
+    "settings_notifications": "Alertes de connexion",
+    "settings_notifications_description": "Une notification discrète quand une nouvelle connexion apparaît sur votre compte.",
+    "notification_channel_name": "Alertes de connexion",
+    "notification_channel_description": "Nouvelles connexions et changements de sécurité sur votre Ace ID",
+    "notification_title": "Nouvelle connexion : %1$s",
+    "notification_more": "%1$d de plus depuis votre dernière vérification",
+    "notification_body_fallback": "Ouvrez Ace ID pour voir les détails",
 }
 
 PLURALS = {

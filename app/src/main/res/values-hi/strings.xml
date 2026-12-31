@@ -289,6 +289,13 @@
     <string name="scan_reauth_action">फिर से साइन इन करें</string>
     <string name="scan_scan_again">फिर से स्कैन करें</string>
     <string name="scan_done">हो गया</string>
+    <string name="settings_notifications">साइन-इन अलर्ट</string>
+    <string name="settings_notifications_description">आपके खाते में नया साइन-इन दिखने पर एक शांत सूचना।</string>
+    <string name="notification_channel_name">साइन-इन अलर्ट</string>
+    <string name="notification_channel_description">आपके Ace ID पर नए साइन-इन और सुरक्षा बदलाव</string>
+    <string name="notification_title">नया साइन-इन: %1$s</string>
+    <string name="notification_more">आपकी पिछली जाँच के बाद %1$d और</string>
+    <string name="notification_body_fallback">विवरण देखने के लिए Ace ID खोलें</string>
     <plurals name="home_apps_all">
         <item quantity="one">सभी %1$d ऐप</item>
         <item quantity="other">सभी %1$d ऐप्स</item>

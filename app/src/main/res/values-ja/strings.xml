@@ -289,6 +289,13 @@
     <string name="scan_reauth_action">サインインし直す</string>
     <string name="scan_scan_again">もう一度読み取る</string>
     <string name="scan_done">完了</string>
+    <string name="settings_notifications">サインイン通知</string>
+    <string name="settings_notifications_description">アカウントに新しいサインインが現れたら、控えめに通知します。</string>
+    <string name="notification_channel_name">サインイン通知</string>
+    <string name="notification_channel_description">Ace ID の新しいサインインとセキュリティの変更</string>
+    <string name="notification_title">新しいサインイン: %1$s</string>
+    <string name="notification_more">前回の確認からさらに %1$d 件</string>
+    <string name="notification_body_fallback">詳細は Ace ID を開いて確認してください</string>
     <plurals name="home_apps_all">
         <item quantity="other">%1$d 件のアプリすべて</item>
     </plurals>

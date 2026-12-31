@@ -289,6 +289,13 @@
     <string name="scan_reauth_action">Iniciar sesión de nuevo</string>
     <string name="scan_scan_again">Escanear otra vez</string>
     <string name="scan_done">Listo</string>
+    <string name="settings_notifications">Avisos de inicio de sesión</string>
+    <string name="settings_notifications_description">Una notificación discreta cuando aparezca un nuevo inicio de sesión en tu cuenta.</string>
+    <string name="notification_channel_name">Avisos de inicio de sesión</string>
+    <string name="notification_channel_description">Nuevos inicios de sesión y cambios de seguridad en tu Ace ID</string>
+    <string name="notification_title">Nuevo inicio de sesión: %1$s</string>
+    <string name="notification_more">%1$d más desde tu última comprobación</string>
+    <string name="notification_body_fallback">Abre Ace ID para ver los detalles</string>
     <plurals name="home_apps_all">
         <item quantity="one">Las %1$d aplicaciones</item>
         <item quantity="many">Las %1$d aplicaciones</item>

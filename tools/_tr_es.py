@@ -284,6 +284,13 @@ STRINGS = {
     "scan_reauth_action": "Iniciar sesión de nuevo",
     "scan_scan_again": "Escanear otra vez",
     "scan_done": "Listo",
+    "settings_notifications": "Avisos de inicio de sesión",
+    "settings_notifications_description": "Una notificación discreta cuando aparezca un nuevo inicio de sesión en tu cuenta.",
+    "notification_channel_name": "Avisos de inicio de sesión",
+    "notification_channel_description": "Nuevos inicios de sesión y cambios de seguridad en tu Ace ID",
+    "notification_title": "Nuevo inicio de sesión: %1$s",
+    "notification_more": "%1$d más desde tu última comprobación",
+    "notification_body_fallback": "Abre Ace ID para ver los detalles",
 }
 
 PLURALS = {

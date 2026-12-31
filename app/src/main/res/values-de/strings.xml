@@ -289,6 +289,13 @@
     <string name="scan_reauth_action">Neu anmelden</string>
     <string name="scan_scan_again">Erneut scannen</string>
     <string name="scan_done">Fertig</string>
+    <string name="settings_notifications">Anmeldehinweise</string>
+    <string name="settings_notifications_description">Eine leise Benachrichtigung, wenn sich etwas Neues auf deinem Konto anmeldet.</string>
+    <string name="notification_channel_name">Anmeldehinweise</string>
+    <string name="notification_channel_description">Neue Anmeldungen und Sicherheitsänderungen an deiner Ace ID</string>
+    <string name="notification_title">Neue Anmeldung: %1$s</string>
+    <string name="notification_more">%1$d weitere seit deiner letzten Prüfung</string>
+    <string name="notification_body_fallback">Öffne Ace ID für die Details</string>
     <plurals name="home_apps_all">
         <item quantity="one">Alle %1$d App</item>
         <item quantity="other">Alle %1$d Apps</item>

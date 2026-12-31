@@ -23,4 +23,9 @@ data class AppPreferences(
     val biometricLockEnabled: Boolean = false,
     /** Off by default: diagnostics, identifiers and developer pages stay hidden. */
     val developerMode: Boolean = false,
+    /**
+     * Periodic sign-in alerts. Off until the person turns them on in Settings, because a
+     * notification channel nobody asked for is the fastest way to be muted.
+     */
+    val notificationsEnabled: Boolean = false,
 )

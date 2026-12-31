@@ -60,6 +60,25 @@ android {
         buildConfigField("String", "ACE_ID_REDIRECT_URI", "\"tab.aid.app:/oauth/callback\"")
     }
 
+    /*
+     * Release signing.
+     *
+     * The keystore is never committed. CI decodes ACEID_KEYSTORE_BASE64 into a temporary
+     * file and exports its path (ACEID_KEYSTORE_FILE) plus the passwords and alias; a local
+     * `assembleRelease` without those variables stays unsigned, which is what it should be.
+     */
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("ACEID_KEYSTORE_FILE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("ACEID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ACEID_KEY_ALIAS")
+                keyPassword = System.getenv("ACEID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -70,6 +89,11 @@ android {
             buildConfigField("String", "ACE_ID_REDIRECT_URI", "\"tab.aid.app.debug:/oauth/callback\"")
         }
         release {
+            // Only when a keystore was supplied: an empty signing config fails the build
+            // with "Keystore file not set", which is the wrong error for a local build.
+            if (!System.getenv("ACEID_KEYSTORE_FILE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -229,6 +253,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.zxing.core)
+    implementation(libs.androidx.work.runtime)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

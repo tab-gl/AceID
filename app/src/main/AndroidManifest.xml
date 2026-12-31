@@ -12,6 +12,11 @@
     -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!--
+      Sign-in alerts (ActivityCheckWorker). Asked for when the switch is turned on in
+      Settings, never at launch; the worker does nothing while the preference is off.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
       required="false": the app is fully usable without a camera (signing in happens in
       the browser), so a device with no camera must still be able to install it. Declaring
       the feature is what stops the Play listing from implying one.

@@ -337,6 +337,15 @@
     <!-- %1$s is the claim's label; used as an accessibility label. -->
     <string name="identity_copy_claim">Copy %1$s</string>
     <string name="identity_manage_note">Passkeys, sign-in providers and deleting your ID are handled on the Ace ID website.</string>
+    <!-- Sign-in alerts (ActivityCheckWorker.kt, SettingsScreen.kt). -->
+    <string name="settings_notifications">Sign-in alerts</string>
+    <string name="settings_notifications_description">A quiet notification when a new sign-in shows up on your account.</string>
+    <string name="notification_channel_name">Sign-in alerts</string>
+    <string name="notification_channel_description">New sign-ins and security changes on your Ace ID</string>
+    <string name="notification_title">New sign-in: %1$s</string>
+    <string name="notification_more">%1$d more since your last check</string>
+    <string name="notification_body_fallback">Open Ace ID to see the details</string>
+
     <!--
       Scan a sign-in code (ScanScreen.kt, ScanViewModel.kt). The QR on the other
       screen is the website's own sign-in code; the number beside it is the six

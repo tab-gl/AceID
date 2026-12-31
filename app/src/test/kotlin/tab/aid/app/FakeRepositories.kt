@@ -204,6 +204,10 @@ class FakePreferencesRepository(initial: AppPreferences = AppPreferences()) : Pr
         state.value = state.value.copy(developerMode = enabled)
     }
 
+    override suspend fun setNotificationsEnabled(enabled: Boolean) {
+        state.value = state.value.copy(notificationsEnabled = enabled)
+    }
+
     override suspend fun setBiometricLockEnabled(enabled: Boolean) {
         state.value = state.value.copy(biometricLockEnabled = enabled)
     }

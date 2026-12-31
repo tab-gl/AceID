@@ -110,4 +110,7 @@ interface PreferencesRepository {
     suspend fun setBiometricLockEnabled(enabled: Boolean)
 
     suspend fun setDeveloperMode(enabled: Boolean)
+
+    /** Turns the periodic sign-in alerts on or off (the worker checks this each run). */
+    suspend fun setNotificationsEnabled(enabled: Boolean)
 }

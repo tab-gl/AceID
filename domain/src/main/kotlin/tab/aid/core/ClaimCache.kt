@@ -41,7 +41,7 @@ class ClaimCache(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
 ) {
 
-    private class Entry(val account: Account, val storedAt: Long)
+    private class Entry(val account: Account, val storedAt: Long, val authoritative: Boolean)
 
     /** All entry, generation, and in-flight mutations share this lock. */
     private val lock = Any()
@@ -65,6 +65,18 @@ class ClaimCache(
 
     /** A cached account that is still fresh, or null. Never triggers work. */
     suspend fun peek(): Account? = synchronized(lock) { entry?.takeIf(::isFresh)?.account }
+
+    /**
+     * Whether the fresh cached account came from a network read rather than a local seed.
+     *
+     * The SDK's projection is a cheap first paint, but it is not the account document:
+     * `/api/me` adds fields the token does not carry (the avatar's `avatar_url`, the
+     * `username` handle). A caller that needs those can ask for a network read instead of
+     * trusting the seed, and does it only until one network answer has landed.
+     */
+    suspend fun isAuthoritative(): Boolean = synchronized(lock) {
+        entry?.takeIf(::isFresh)?.authoritative == true
+    }
 
     /**
      * Returns the cached account, joins the in-flight fetch, or starts [fetch].
@@ -104,7 +116,9 @@ class ClaimCache(
                     // Invalidation/replacement may have happened while the request was out.
                     // It can still answer its original caller, but never seed a newer session.
                     if (generation == generationAtStart) {
-                        entry = Entry(account, now())
+                        // A network read is authoritative: it is the service's own document,
+                        // not a local projection that may be missing fields.
+                        entry = Entry(account, now(), authoritative = true)
                         entryRevision += 1
                     }
                 }
@@ -149,7 +163,7 @@ class ClaimCache(
         val previous = synchronized(lock) {
             generation += 1
             entryRevision += 1
-            entry = Entry(account, now())
+            entry = Entry(account, now(), authoritative = false)
             inFlight.also { inFlight = null }
         }
         previous?.cancel()
@@ -166,7 +180,7 @@ class ClaimCache(
     suspend fun putIfAbsent(account: Account) {
         synchronized(lock) {
             if (entry?.takeIf(::isFresh) == null) {
-                entry = Entry(account, now())
+                entry = Entry(account, now(), authoritative = false)
                 entryRevision += 1
             }
         }

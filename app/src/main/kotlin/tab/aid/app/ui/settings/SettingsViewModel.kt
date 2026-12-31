@@ -47,5 +47,9 @@ class SettingsViewModel(
         viewModelScope.launch { preferences.setDeveloperMode(enabled) }
     }
 
+    fun setNotifications(enabled: Boolean) {
+        viewModelScope.launch { preferences.setNotificationsEnabled(enabled) }
+    }
+
     fun signOut() = onSignOut()
 }

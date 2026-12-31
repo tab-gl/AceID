@@ -289,6 +289,13 @@
     <string name="scan_reauth_action">Se reconnecter</string>
     <string name="scan_scan_again">Scanner à nouveau</string>
     <string name="scan_done">Terminé</string>
+    <string name="settings_notifications">Alertes de connexion</string>
+    <string name="settings_notifications_description">Une notification discrète quand une nouvelle connexion apparaît sur votre compte.</string>
+    <string name="notification_channel_name">Alertes de connexion</string>
+    <string name="notification_channel_description">Nouvelles connexions et changements de sécurité sur votre Ace ID</string>
+    <string name="notification_title">Nouvelle connexion : %1$s</string>
+    <string name="notification_more">%1$d de plus depuis votre dernière vérification</string>
+    <string name="notification_body_fallback">Ouvrez Ace ID pour voir les détails</string>
     <plurals name="home_apps_all">
         <item quantity="one">Les %1$d applications</item>
         <item quantity="many">Les %1$d applications</item>

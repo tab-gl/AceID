@@ -1,5 +1,12 @@
 package tab.aid.app.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import tab.aid.core.AccountPage
 import tab.aid.app.ui.account.pageTitle
 import tab.aid.app.ui.LocalDeveloperMode
@@ -65,6 +72,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onSetDeveloperMode: (Boolean) -> Unit = {},
     onOpenPage: (AccountPage) -> Unit = {},
+    onSetNotifications: (Boolean) -> Unit = {},
 ) {
     val developer = LocalDeveloperMode.current
     val palette = AceTheme.palette
@@ -132,6 +140,32 @@ fun SettingsScreen(
                 description = stringResource(R.string.settings_haptics_description),
                 checked = preferences.hapticsEnabled,
                 onCheckedChange = onSetHaptics,
+            )
+            // Alerts need the runtime permission on Android 13+. It is asked for at the
+            // moment the switch goes on, not at launch, so the prompt arrives with the
+            // reason attached.
+            val context = LocalContext.current
+            val permissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) { granted ->
+                onSetNotifications(granted)
+            }
+            AceSwitchRow(
+                title = stringResource(R.string.settings_notifications),
+                description = stringResource(R.string.settings_notifications_description),
+                checked = preferences.notificationsEnabled,
+                onCheckedChange = { wanted ->
+                    if (!wanted) {
+                        onSetNotifications(false)
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        onSetNotifications(true)
+                    }
+                },
             )
             AceDivider()
             AceSwitchRow(

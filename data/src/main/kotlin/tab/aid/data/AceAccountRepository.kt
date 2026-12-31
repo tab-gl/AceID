@@ -90,7 +90,17 @@ class AceAccountRepository(
      */
     override suspend fun me(fresh: Boolean): Account {
         val cache = claims ?: return fetchMe()
-        return cache.get(force = fresh) { fetchMe() }
+        if (fresh) return cache.get(force = true) { fetchMe() }
+        val cached = cache.peek()
+        // A seeded account (the SDK's local projection, written at sign-in and on restore)
+        // is only a first paint: it can carry neither the avatar (`avatar_url`) nor the
+        // `username` handle, because those live on /api/me rather than in the token. When
+        // the fresh cached copy came from a seed and is missing either, read the service's
+        // own document once — after that the entry is authoritative and is used as-is.
+        val seededAndThin = cached != null && !cache.isAuthoritative() &&
+            (cached.username == null || cached.pictureUrl == null)
+        if (cached != null && !seededAndThin) return cached
+        return cache.get(force = true) { fetchMe() }
     }
 
     private suspend fun fetchMe(): Account = withContext(Dispatchers.IO) {

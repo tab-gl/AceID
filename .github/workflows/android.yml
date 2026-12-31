@@ -26,6 +26,10 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Secrets cannot be read in an `if:` directly; they are surfaced as job-level
+      # environment variables so the signing steps can test whether a keystore exists.
+      ACEID_KEYSTORE_BASE64: ${{ secrets.ACEID_KEYSTORE_BASE64 }}
 
     steps:
       - name: Checkout
@@ -125,7 +129,21 @@ jobs:
           echo "::notice title=AND-12 merged manifest::$(grep -o 'android:allowBackup="[^"]*"\|android:hasFragileUserData="[^"]*"' "$MANIFEST" | tr '\n' ' ')"
           # The element itself, so a maxSdkVersion (or its absence) is visible.
           echo "::notice title=AND-12 USE_FINGERPRINT element::$(grep -o '<uses-permission[^>]*USE_FINGERPRINT[^>]*>' "$MANIFEST" | head -1 | tr -d '\n')"
-      - name: Assemble unsigned release bundle
+      - name: Decode the release keystore
+        # Only when the repository has the signing secrets. The file lives in the runner's
+        # temp directory for this job and is never uploaded.
+        if: env.ACEID_KEYSTORE_BASE64 != ''
+        run: |
+          echo "$ACEID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ace-id-release.jks"
+          echo "ACEID_KEYSTORE_FILE=$RUNNER_TEMP/ace-id-release.jks" >> "$GITHUB_ENV"
+
+      - name: Assemble release APK
+        # Signed when ACEID_KEYSTORE_FILE is set (the step above), unsigned otherwise —
+        # app/build.gradle.kts reads the same variables.
+        env:
+          ACEID_KEYSTORE_PASSWORD: ${{ secrets.ACEID_KEYSTORE_PASSWORD }}
+          ACEID_KEY_ALIAS: ${{ secrets.ACEID_KEY_ALIAS }}
+          ACEID_KEY_PASSWORD: ${{ secrets.ACEID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
       # A red test run otherwise logs only "AssertionError at File.kt:263" — the line of
@@ -164,6 +182,17 @@ jobs:
         with:
           name: ace-id-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload signed release APK
+        # The release APK exists only when the keystore secret was present; without it the
+        # release build is unsigned and there is nothing to publish.
+        if: success() && env.ACEID_KEYSTORE_FILE != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ace-id-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
 

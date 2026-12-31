@@ -53,8 +53,12 @@ import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextButton
 import tab.aid.design.AceTheme
+import tab.aid.design.AceMorph
 import tab.aid.design.aceStagger
 import tab.aid.design.AceTypeScale
+
+/** The four things the Home body can be: loading, ended, loaded, or nothing yet. */
+private enum class HomePhase { Loading, Ended, Content, Empty }
 
 /**
  * Overview.
@@ -125,17 +129,29 @@ fun HomeScreen(
             Spacer(Modifier.height(AceTheme.spacing.card))
         }
 
-        when {
-            state.loading -> AceListSkeleton(rows = 3)
+        // The skeleton and the loaded page are one element (AceMorph): the skeleton card
+        // resizes into the real cards instead of being swapped out for them.
+        val phase = when {
+            state.loading -> HomePhase.Loading
+            state.account == null && state.sessionEnded -> HomePhase.Ended
+            state.account != null -> HomePhase.Content
+            else -> HomePhase.Empty
+        }
+        AceMorph(targetState = phase) { current ->
+        when (current) {
+            HomePhase.Loading -> AceListSkeleton(rows = 3)
 
-            state.account == null && state.sessionEnded -> {
+            HomePhase.Ended -> {
                 AceNotice(
                     text = stringResource(R.string.home_session_ended),
                     tone = AceNoticeTone.Warning,
                 )
             }
 
-            state.account != null -> {
+            HomePhase.Empty -> Unit
+
+            HomePhase.Content -> {
+                val account = state.account ?: return@AceMorph
                 if (state.offline) {
                     AceOfflineBanner(
                         message = stringResource(R.string.failure_offline),
@@ -148,7 +164,7 @@ fun HomeScreen(
                 // page assembles instead of appearing all at once. The modifier is on the
                 // wrapper, not the card, so the card itself keeps its own surface.
                 Box(Modifier.aceStagger(0)) {
-                    AccountCard(account = state.account, onOpen = onOpenIdentity)
+                    AccountCard(account = account, onOpen = onOpenIdentity)
                 }
                 Spacer(Modifier.height(AceTheme.spacing.card))
                 // Status is noise while everything works; it returns when something does not.
@@ -177,6 +193,7 @@ fun HomeScreen(
                     )
                 }
             }
+        }
         }
         Spacer(Modifier.height(AceTheme.spacing.display))
     }

@@ -292,6 +292,13 @@ STRINGS = {
     "scan_reauth_action": "Neu anmelden",
     "scan_scan_again": "Erneut scannen",
     "scan_done": "Fertig",
+    "settings_notifications": "Anmeldehinweise",
+    "settings_notifications_description": "Eine leise Benachrichtigung, wenn sich etwas Neues auf deinem Konto anmeldet.",
+    "notification_channel_name": "Anmeldehinweise",
+    "notification_channel_description": "Neue Anmeldungen und Sicherheitsänderungen an deiner Ace ID",
+    "notification_title": "Neue Anmeldung: %1$s",
+    "notification_more": "%1$d weitere seit deiner letzten Prüfung",
+    "notification_body_fallback": "Öffne Ace ID für die Details",
 }
 
 PLURALS = {

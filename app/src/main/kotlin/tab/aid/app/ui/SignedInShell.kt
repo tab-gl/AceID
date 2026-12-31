@@ -63,6 +63,8 @@ import tab.aid.app.ui.settings.SettingsScreen
 import tab.aid.app.ui.settings.SettingsViewModel
 import tab.aid.design.AceBackdrop
 import tab.aid.design.AceBottomBar
+import tab.aid.design.AceCircleShape
+import tab.aid.design.AceGlassSurface
 import tab.aid.design.AceIconButton
 import tab.aid.design.AceMark
 import tab.aid.design.AceNavItem
@@ -163,14 +165,18 @@ fun SignedInShell(
         }
     }
 
-    AceBackdrop(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().nestedScroll(fabScroll)) {
-            NavHost(
-                navController = navController,
-                startDestination = Routes.HOME,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .aceGlassSource(glassBackdrop),
+    Box(Modifier.fillMaxSize()) {
+        // What the glass surfaces refract. The recording covers the *paper as well as the
+        // page*: with only the NavHost recorded, the graph paper was not in the layer and
+        // the lens had nothing but flat white cards to bend, which is why the capsules
+        // read as opaque white pills. Recording the backdrop puts the grid lines behind
+        // the glass, and they visibly bend through the rim.
+        Box(Modifier.fillMaxSize().aceGlassSource(glassBackdrop)) {
+            AceBackdrop(modifier = Modifier.fillMaxSize()) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.HOME,
+                    modifier = Modifier.fillMaxSize().nestedScroll(fabScroll),
                 // Material 3 Expressive motion: the incoming screen fades in on the effects
                 // spec while it scales up on the spatial spring, so a tab switch reads as
                 // one object arriving rather than a crossfade.
@@ -376,6 +382,7 @@ fun SignedInShell(
                             onSetHaptics = viewModel::setHaptics,
                             onSetBiometricLock = viewModel::setBiometricLock,
                             onSetDeveloperMode = viewModel::setDeveloperMode,
+                            onSetNotifications = viewModel::setNotifications,
                             onOpenPage = { navController.navigate(it.path) { launchSingleTop = true } },
                             onSignOut = {
                                 navController.popBackStack(Routes.HOME, inclusive = false)
@@ -388,52 +395,59 @@ fun SignedInShell(
                         )
                     }
                 }
+                }
             }
+        }
 
-            // Settings entry point, top-right of the primary screens. The gear floats on
-            // its own: the glass disc behind it read as a bar across the top of the page,
-            // which is the chrome this shell is shedding.
-            if (currentRoute in PRIMARY_ROUTES) {
+        // Everything below floats over the recorded page, outside the recording: a glass
+        // surface inside the layer it refracts would draw itself into its own backdrop.
+
+        // Settings entry point, top-right of the primary screens: a floating glass disc.
+        if (currentRoute in PRIMARY_ROUTES) {
+            AceGlassSurface(
+                backdrop = glassBackdrop,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .systemBarsPadding()
+                    .padding(top = AceTheme.spacing.step, end = AceTheme.spacing.step),
+                shape = AceCircleShape,
+            ) {
                 SettingsAffordance(
                     onClick = { navController.navigateSingleTop(Routes.SETTINGS) },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .systemBarsPadding()
-                        .padding(top = AceTheme.spacing.step, end = AceTheme.spacing.step),
                 )
             }
+        }
 
-            // The navigation items float straight over the page — no capsule behind them
-            // (AceBottomBar). Hidden on sub-screens, which is where Settings, Activity and
-            // the scanner live.
-            if (currentRoute in PRIMARY_ROUTES) {
-                AceBottomBar(
-                    items = navItems(),
-                    currentRoute = currentRoute,
-                    onNavigate = { item -> navController.navigateSingleTop(item.route) },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = AceTheme.spacing.card, vertical = AceTheme.spacing.step),
-                )
-            }
+        // The navigation strip: a floating glass capsule, inset from the edges so the page
+        // is visible all round it and the capsule reads as a pane over the content rather
+        // than a bar welded to the bottom. Hidden on sub-screens.
+        if (currentRoute in PRIMARY_ROUTES) {
+            AceBottomBar(
+                items = navItems(),
+                currentRoute = currentRoute,
+                onNavigate = { item -> navController.navigateSingleTop(item.route) },
+                backdrop = glassBackdrop,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = AceTheme.spacing.card, vertical = AceTheme.spacing.step),
+            )
+        }
 
-            // The scan button. It sits above the navigation items, and it is the one
-            // surface in the shell that keeps a liquid-glass body: the page scrolling
-            // behind it bends through the rim (AceScanFab → AceGlassSurface).
-            if (currentRoute in PRIMARY_ROUTES) {
-                AceScanFab(
-                    contentDescription = stringResource(R.string.scan_fab),
-                    onClick = { navController.navigate(Routes.SCAN) { launchSingleTop = true } },
-                    backdrop = glassBackdrop,
-                    label = stringResource(R.string.scan_fab_label),
-                    expanded = fabExpanded,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(end = AceTheme.spacing.card, bottom = 96.dp),
-                )
-            }
+        // The scan button, above the navigation strip: the same glass, so the page bends
+        // through its rim too.
+        if (currentRoute in PRIMARY_ROUTES) {
+            AceScanFab(
+                contentDescription = stringResource(R.string.scan_fab),
+                onClick = { navController.navigate(Routes.SCAN) { launchSingleTop = true } },
+                backdrop = glassBackdrop,
+                label = stringResource(R.string.scan_fab_label),
+                expanded = fabExpanded,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(end = AceTheme.spacing.card, bottom = 96.dp),
+            )
         }
     }
 }
