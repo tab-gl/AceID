@@ -117,8 +117,11 @@ private fun AceNavigationBar(
             // as on the indicator. Only the newly selected item animates — the others just
             // return to rest.
             val pop = remember { Animatable(1f) }
-            LaunchedEffect(selected) {
-                if (selected && AceMotion.animationsEnabled()) {
+            // Read in the composition: animationsEnabled() is composable, and the effect
+            // below is not.
+            val animate = AceMotion.animationsEnabled()
+            LaunchedEffect(selected, animate) {
+                if (selected && animate) {
                     pop.animateTo(1.22f, spring(dampingRatio = 0.34f, stiffness = 760f))
                     pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 520f))
                 } else {

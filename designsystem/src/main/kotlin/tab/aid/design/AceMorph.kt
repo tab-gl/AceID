@@ -41,7 +41,7 @@ fun <T> AceMorph(
                 fadeOut(animationSpec = tween(durationMillis = 140)) +
                     scaleOut(targetScale = 0.98f),
             ).using(
-                SizeTransform(clip = false) {
+                SizeTransform(clip = false) { _, _ ->
                     spring(dampingRatio = 0.72f, stiffness = 380f)
                 },
             )
