@@ -105,6 +105,9 @@ data class MeResponse(
     @SerialName("email") val email: String? = null,
     @SerialName("email_verified") val emailVerified: JsonElement? = null,
     @SerialName("picture") val picture: String? = null,
+    // What accountResponse actually sends; the claim names above are tolerated aliases.
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("zoneinfo") val zoneInfo: String? = null,
     @SerialName("locale") val locale: String? = null,
     // The identity service's own profile fields, from the same /api/me document

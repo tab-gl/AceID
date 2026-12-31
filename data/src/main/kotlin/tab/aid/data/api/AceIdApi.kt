@@ -74,6 +74,13 @@ interface AceIdApi {
         @Header("Authorization") authorization: String,
     ): Response<DevicesResponse>
 
+    /** The documents behind the native account pages (`AccountPage.path`). */
+    @GET("api/me/{page}")
+    suspend fun accountPage(
+        @Header("Authorization") authorization: String,
+        @retrofit2.http.Path("page") page: String,
+    ): Response<kotlinx.serialization.json.JsonObject>
+
     /**
      * Approve a QR sign-in. `POST <issuer>/api/login/qr/approve`.
      *

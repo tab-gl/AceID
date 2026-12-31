@@ -1,5 +1,6 @@
 package tab.aid.app.ui.identity
 
+import tab.aid.design.aceHeading
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -75,7 +76,7 @@ fun EditProfileSheet(
                 .padding(bottom = AceTheme.spacing.card),
         ) {
             Text(
-                text = stringResource(R.string.identity_edit_title),
+                text = aceHeading(stringResource(R.string.identity_edit_title)),
                 style = AceTypeScale.Title,
                 color = palette.ink,
             )
@@ -159,6 +160,17 @@ fun EditProfileSheet(
             )
 
             Spacer(Modifier.height(AceTheme.spacing.card))
+            // Only an edited value is judged: a stored one is the server's business.
+            val today = java.time.LocalDate.now()
+            val dateInvalid = birthDate.isNotBlank() && birthDate != details.birthDate.orEmpty() &&
+                runCatching { java.time.LocalDate.parse(birthDate.trim()) }.getOrNull()
+                    ?.let { it.isAfter(today) || it.year < 1900 } != false
+            val yearInvalid = birthYear.isNotBlank() && birthYear != details.birthYear?.toString().orEmpty() &&
+                birthYear.toIntOrNull()?.let { it in 1900..today.year } != true
+            if (dateInvalid || yearInvalid) {
+                AceNotice(text = stringResource(R.string.identity_edit_birth_invalid), tone = AceNoticeTone.Error)
+                Spacer(Modifier.height(AceTheme.spacing.tight))
+            }
             AcePrimaryButton(
                 text = stringResource(
                     if (saving) R.string.identity_edit_saving else R.string.identity_edit_save,
@@ -175,7 +187,7 @@ fun EditProfileSheet(
                     )
                     onSave(ProfileChange.between(details, after))
                 },
-                enabled = !saving,
+                enabled = !saving && !dateInvalid && !yearInvalid,
                 loading = saving,
             )
             Spacer(Modifier.height(AceTheme.spacing.tight))

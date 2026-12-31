@@ -1,5 +1,6 @@
 package tab.aid.app.ui
 
+import tab.aid.design.aceHeading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -116,7 +117,7 @@ fun BiometricGate(container: AppContainer, content: @Composable () -> Unit) {
             AceSectionLabel(stringResource(R.string.biometric_locked))
             Spacer(Modifier.height(AceTheme.spacing.step))
             Text(
-                text = stringResource(R.string.biometric_title),
+                text = aceHeading(stringResource(R.string.biometric_title)),
                 style = AceTypeScale.Title,
                 color = AceTheme.palette.ink,
             )

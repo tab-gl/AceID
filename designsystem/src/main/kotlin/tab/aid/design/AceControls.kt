@@ -1,5 +1,7 @@
 package tab.aid.design
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -674,6 +676,52 @@ fun AceCopyableValue(
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
             },
             tint = if (copied) palette.success else palette.muted,
+        )
+    }
+}
+
+/** An identifier in small mono type; tapping the line copies it. */
+@Composable
+fun AceCopyId(
+    value: String,
+    copyDescription: String,
+    copiedDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = AceTheme.palette
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(2_000)
+            copied = false
+        }
+    }
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = copyDescription) {
+                clipboard.setText(AnnotatedString(value))
+                copied = true
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = value,
+            style = AceTypeScale.Mono.copy(fontSize = 11.sp),
+            color = palette.muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        AceIcon(
+            symbol = if (copied) AceSymbols.Check else AceSymbols.Copy,
+            size = 14.dp,
+            tint = if (copied) palette.success else palette.muted,
+            modifier = Modifier.semantics {
+                contentDescription = if (copied) copiedDescription else copyDescription
+            },
         )
     }
 }

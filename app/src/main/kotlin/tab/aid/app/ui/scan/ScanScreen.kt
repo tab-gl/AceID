@@ -1,5 +1,6 @@
 package tab.aid.app.ui.scan
 
+import tab.aid.design.aceHeading
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -180,7 +181,7 @@ private fun ApprovalSheet(
             when (val outcome = state.outcome) {
                 null -> {
                     Text(
-                        text = stringResource(R.string.scan_sheet_title),
+                        text = aceHeading(stringResource(R.string.scan_sheet_title)),
                         style = AceTypeScale.Title,
                         color = palette.ink,
                     )
@@ -273,7 +274,7 @@ private fun ScanResult(
     onAction: () -> Unit,
     busy: Boolean = false,
 ) {
-    Text(text = title, style = AceTypeScale.Title, color = AceTheme.palette.ink)
+    Text(text = aceHeading(title), style = AceTypeScale.Title, color = AceTheme.palette.ink)
     Spacer(Modifier.height(AceTheme.spacing.step))
     Text(text = body, style = AceTypeScale.Body, color = AceTheme.palette.muted)
     Spacer(Modifier.height(AceTheme.spacing.card))
@@ -311,7 +312,7 @@ private fun CameraScanner(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = stringResource(R.string.scan_camera_denied_title),
+                text = aceHeading(stringResource(R.string.scan_camera_denied_title)),
                 style = AceTypeScale.Title,
                 color = palette.ink,
                 textAlign = TextAlign.Center,
@@ -335,7 +336,14 @@ private fun CameraScanner(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val previewView = remember {
-        PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            // TextureView rather than the default SurfaceView: the page transition scales
+            // the whole screen, and a SurfaceView sits in its own window layer, so it would
+            // not scale with it. The cost is a frame of latency on a viewfinder nobody is
+            // recording.
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
     }
     val currentOnScanned by rememberUpdatedState(onScanned)
     DisposableEffect(lifecycleOwner) {

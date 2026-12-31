@@ -1,5 +1,11 @@
 package tab.aid.design
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -134,13 +140,16 @@ fun AceScanFab(
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = null,
     symbol: AceSymbols = AceSymbols.Qr,
+    label: String? = null,
+    expanded: Boolean = false,
 ) {
     val palette = AceTheme.palette
     val interaction = remember { MutableInteractionSource() }
     val body: @Composable BoxScope.() -> Unit = {
-        Box(
+        Row(
             modifier = Modifier
-                .size(56.dp)
+                .height(56.dp)
+                .widthIn(min = 56.dp)
                 .clip(AceCircleShape)
                 .clickable(
                     interactionSource = interaction,
@@ -148,10 +157,21 @@ fun AceScanFab(
                     role = Role.Button,
                     onClick = onClick,
                 )
-                .semantics { this.contentDescription = contentDescription },
-            contentAlignment = Alignment.Center,
+                .semantics { this.contentDescription = contentDescription }
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
             AceIcon(symbol = symbol, size = 24.dp, tint = palette.ink, filled = true)
+            AnimatedVisibility(visible = expanded && label != null) {
+                Text(
+                    text = label.orEmpty(),
+                    style = AceTypeScale.Button,
+                    color = palette.ink,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
         }
     }
     // Squash flatter than tall (stretch = true): a round button pressed reads better as a

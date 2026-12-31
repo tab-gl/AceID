@@ -300,7 +300,6 @@
     <string name="identity_unavailable_body">We couldn’t load your profile.</string>
     <string name="identity_refreshing">Refreshing your profile…</string>
     <!-- %1$s is the account's username, without the leading @. -->
-    <string name="identity_handle">@%1$s</string>
     <string name="identity_email_verified">Email verified</string>
     <string name="identity_email_unverified">Email unverified</string>
     <string name="identity_oidc_chip">Verified by Ace ID</string>
@@ -397,4 +396,23 @@
     <string name="event_finish_in_browser">Finish signing in from your browser.</string>
     <string name="event_sign_in_abandoned">That sign-in wasn’t completed. Try again when you’re ready.</string>
     <string name="event_redirect_rejected">The browser came back with a sign-in response Ace ID couldn’t accept. Try signing in again.</string>
+    <string name="scan_fab_label">Scan</string>
+    <string name="identity_copy_id">Copy your ID</string>
+    <string name="identity_id_copied">ID copied</string>
+    <string name="identity_edit_birth_invalid">Enter a real date in the past.</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_developer">Developer mode</string>
+    <string name="settings_developer_description">Show IDs, diagnostics and developer pages.</string>
+    <string name="page_signin_title">Sign-in methods</string>
+    <string name="page_browsers_title">Trusted browsers</string>
+    <string name="page_webhooks_title">Webhooks</string>
+    <string name="page_passkeys">Passkeys</string>
+    <string name="page_emails">Email addresses</string>
+    <string name="page_providers">Linked accounts</string>
+    <string name="page_authenticator">Authenticator app</string>
+    <string name="page_empty">Nothing here yet.</string>
+    <string name="page_manage">Manage on the web</string>
+    <string name="page_on">On</string>
+    <string name="page_off">Off</string>
+    <string name="page_current">Current</string>
 </resources>

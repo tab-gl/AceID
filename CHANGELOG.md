@@ -4,6 +4,16 @@ All notable changes to Ace ID for Android. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased — Material 3 Expressive shell, Developer mode
+
+- Profile headers show the picture and username, with the ID below in small copyable type.
+- Fixed: name, picture and ID were empty because `/api/me` sends `display_name`, `avatar_url` and `id`.
+- Developer mode (off by default) hides IDs tables, diagnostics, environment details and Webhooks.
+- New read-only pages: Sign-in methods, Trusted browsers, Webhooks.
+- The scan button is a labelled FAB that collapses on scroll; the graph paper is gone.
+- Headings set glyphs CS Asena lacks in Geist Mono.
+- Editing a birth date or year rejects impossible or future values.
+
 ## Unreleased — scan a sign-in, and a shell without the bars
 
 - **Scan a sign-in.** A floating scan button opens the camera; the QR code the Ace ID

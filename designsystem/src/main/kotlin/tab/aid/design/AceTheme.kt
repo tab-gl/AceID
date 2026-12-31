@@ -181,8 +181,7 @@ fun AceBackdrop(
     Box(
         modifier = modifier
             .background(palette.background)
-            .aceWash(enabled = withWash && palette.isLight)
-            .aceGraphPaper(),
+            .aceWash(enabled = withWash && palette.isLight),
     ) {
         content()
     }

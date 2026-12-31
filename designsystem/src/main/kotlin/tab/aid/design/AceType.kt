@@ -1,5 +1,8 @@
 package tab.aid.design
 
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -33,6 +36,19 @@ val GeistPixelFamily = FontFamily(
 val CsAsenaPixelFamily = FontFamily(
     Font(R.font.cs_asena_pixel, weight = FontWeight.Normal),
 )
+
+/** Geist Mono: identifiers, and every glyph the CS Asena demo cut does not have. */
+val GeistMonoFamily = FontFamily(
+    Font(R.font.geist_mono, weight = FontWeight.Normal),
+)
+
+/** CS Asena carries only A-Z, a-z and space; everything else is set in Geist Mono. */
+fun aceHeading(text: String): AnnotatedString = buildAnnotatedString {
+    append(text)
+    Regex("[^A-Za-z ]+").findAll(text).forEach {
+        addStyle(SpanStyle(fontFamily = GeistMonoFamily), it.range.first, it.range.last + 1)
+    }
+}
 
 /**
  * The type scale.
@@ -141,7 +157,7 @@ object AceTypeScale {
         letterSpacing = (-0.03).em,
     )
     val Mono = TextStyle(
-        fontFamily = FontFamily.Monospace,
+        fontFamily = GeistMonoFamily,
         fontSize = 13.sp,
         lineHeight = 18.sp,
     )
