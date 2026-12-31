@@ -14,6 +14,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -86,6 +87,9 @@ private val GraphEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 fun Modifier.aceGraphPaper(): Modifier {
     val palette = AceTheme.palette
     val reducedMotion = rememberReducedMotion()
+    // The pointer loop is not a CoroutineScope of its own (PointerInputScope is a Density),
+    // so the drift and light animations are launched in the composition's scope.
+    val scope = rememberCoroutineScope()
     val drift = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val lit = remember { Animatable(0f) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -95,7 +99,6 @@ fun Modifier.aceGraphPaper(): Modifier {
         .onSizeChanged { size = it }
         .pointerInput(reducedMotion) {
             if (reducedMotion) return@pointerInput
-            val scope = this
             val span = GraphDrift.toPx()
             awaitPointerEventScope {
                 while (true) {

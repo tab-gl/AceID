@@ -43,5 +43,9 @@ class SettingsViewModel(
         viewModelScope.launch { preferences.setBiometricLockEnabled(enabled) }
     }
 
+    fun setDeveloperMode(enabled: Boolean) {
+        viewModelScope.launch { preferences.setDeveloperMode(enabled) }
+    }
+
     fun signOut() = onSignOut()
 }

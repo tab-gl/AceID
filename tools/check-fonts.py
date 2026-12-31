@@ -23,10 +23,11 @@ FONT_DIR = Path(__file__).resolve().parent.parent / "designsystem/src/main/res/f
 # file -> (family, subfamily, OS/2 usWeightClass)
 EXPECTED = {
     "geist_pixel.ttf": ("Geist Pixel", "Regular", 400),
+    "geist_mono.ttf": ("Geist Mono", "Regular", 400),
     "cs_asena_pixel.otf": ("CS Asena Pixel Demo", "Regular", 400),
 }
 
-LICENCES = ("GEIST-PIXEL-OFL.txt", "CS-ASENA-PIXEL.txt")
+LICENCES = ("GEIST-MONO-OFL.txt", "GEIST-PIXEL-OFL.txt", "CS-ASENA-PIXEL.txt")
 
 # The licence texts live in assets/, not res/font/: AAPT rejects any file under res/ that
 # is not a recognised resource type, and a .txt licence there fails the build outright

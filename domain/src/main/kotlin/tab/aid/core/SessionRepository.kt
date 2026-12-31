@@ -108,4 +108,6 @@ interface PreferencesRepository {
     suspend fun setTheme(choice: ThemeChoice)
     suspend fun setHapticsEnabled(enabled: Boolean)
     suspend fun setBiometricLockEnabled(enabled: Boolean)
+
+    suspend fun setDeveloperMode(enabled: Boolean)
 }

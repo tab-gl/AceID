@@ -1,5 +1,9 @@
 package tab.aid.app.ui.identity
 
+import androidx.compose.ui.text.style.TextOverflow
+import tab.aid.design.aceHeading
+import tab.aid.design.AceCopyId
+import tab.aid.app.ui.LocalDeveloperMode
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -122,8 +126,10 @@ fun IdentityScreen(
                 Spacer(Modifier.height(AceTheme.spacing.card))
                 ProfileDetailsCard(account = state.account, onEdit = onOpenEditor)
                 Spacer(Modifier.height(AceTheme.spacing.card))
-                ClaimsCard(account = state.account)
-                Spacer(Modifier.height(AceTheme.spacing.card))
+                if (LocalDeveloperMode.current) {
+                    ClaimsCard(account = state.account)
+                    Spacer(Modifier.height(AceTheme.spacing.card))
+                }
                 ManageNotice()
             }
         }
@@ -196,21 +202,26 @@ private fun ProfileHeader(account: Account, emailVerified: Boolean?) {
                 size = 64.dp,
                 background = palette.ink,
                 foreground = palette.background,
+                imageUrl = account.pictureUrl,
             )
             Spacer(Modifier.width(AceTheme.spacing.tight))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = account.primaryLabel,
+                    text = aceHeading(account.handle),
                     style = AceTypeScale.Section.copy(fontSize = 22.sp, lineHeight = 26.sp),
                     color = palette.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                // Locals: public properties from another module cannot be smart cast.
-                val username = account.username
-                if (username != null) {
-                    Text(
-                        text = stringResource(R.string.identity_handle, username),
-                        style = AceTypeScale.Small,
-                        color = palette.muted,
+                val name = account.displayName
+                if (name != null && name != account.handle) {
+                    Text(text = name, style = AceTypeScale.Small, color = palette.muted)
+                }
+                if (account.subject.isNotBlank()) {
+                    AceCopyId(
+                        value = account.subject,
+                        copyDescription = stringResource(R.string.identity_copy_id),
+                        copiedDescription = stringResource(R.string.identity_id_copied),
                     )
                 }
                 val email = account.email
@@ -240,7 +251,9 @@ private fun ProfileHeader(account: Account, emailVerified: Boolean?) {
                     tone = if (emailVerified) palette.success else palette.ink,
                 )
                 Spacer(Modifier.width(8.dp))
-                AceStatusChip(label = stringResource(R.string.identity_oidc_chip), tone = palette.ink)
+                if (LocalDeveloperMode.current) {
+                    AceStatusChip(label = stringResource(R.string.identity_oidc_chip), tone = palette.ink)
+                }
             }
         }
     }

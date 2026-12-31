@@ -4,6 +4,38 @@ All notable changes to Ace ID for Android. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased — Material 3 Expressive shell, Developer mode
+
+- Profile headers show the picture and username, with the ID below in small copyable type.
+- Fixed: name, picture and ID were empty because `/api/me` sends `display_name`, `avatar_url` and `id`.
+- Developer mode (off by default) hides IDs tables, diagnostics, environment details and Webhooks.
+- New read-only pages: Sign-in methods, Trusted browsers, Webhooks.
+- The scan button is a labelled FAB that collapses on scroll; the graph paper is gone.
+- Headings set glyphs CS Asena lacks in Geist Mono.
+- Editing a birth date or year rejects impossible or future values.
+
+## Unreleased — scan a sign-in, and a shell without the bars
+
+- **Scan a sign-in.** A floating scan button opens the camera; the QR code the Ace ID
+  website shows for a sign-in is read, the six-digit number beside it is typed, and the
+  sign-in is approved or denied (`POST /api/login/qr/approve` / `reject`, with the app's
+  bearer token). Camera permission is asked for when the scanner opens, and the camera is
+  only ever used to read the code. New: `ScanScreen`, `ScanViewModel`, `LoginApprovalOutcome`,
+  `AccountRepository.approveLoginApproval` / `denyLoginApproval`, CameraX 1.7.0 and ZXing core.
+- **The bars are gone.** The capsule behind the navigation items and the disc behind the
+  settings gear are removed; the items and the gear float over the page, and only the
+  selected destination keeps its pill indicator. The scan button is the one surface that
+  keeps a liquid-glass body, now with the library's own recipe (vibrancy, blur 8dp,
+  lens 24dp, highlight, shadow) so the page behind bends through its rim.
+- **Gooey motion.** Buttons, the icon buttons, the back button and the scan button squash
+  under the finger and spring back through their rest size (`aceSquash`); the four Home
+  cards settle in one after another (`aceStagger`); page transitions are springs now —
+  the incoming page rises 24dp and swells from 94%, the outgoing one lifts and grows.
+- **Plain language.** The copy is rewritten for the people who use the app: no probes,
+  tokens, scopes, claims or "sensitive metadata" on screen — "Working normally", "Where
+  you're signed in", "Apps that use your Ace ID", "Your details". All five translations
+  regenerated.
+
 ## Unreleased — bug fixes
 
 - Biometric app lock was bypassed on every launch: the gate unlocked before the preference loaded.

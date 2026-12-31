@@ -1,5 +1,6 @@
 package tab.aid.app.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,7 @@ fun AceIdApp(
     AceIdTheme(darkTheme = dark) {
         // The haptics preference is honoured through one provider, so a screen cannot
         // vibrate with the switch off and no screen has to remember to ask.
+        CompositionLocalProvider(LocalDeveloperMode provides preferences.developerMode) {
         ProvideHaptics(enabled = preferences.hapticsEnabled) {
             val haptics = LocalHaptics.current
             // A completed sign-in is the one moment worth a confirmation beat. It is
@@ -166,6 +168,7 @@ fun AceIdApp(
                     },
                 )
             }
+        }
         }
     }
 }

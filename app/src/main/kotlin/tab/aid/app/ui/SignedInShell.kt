@@ -1,9 +1,21 @@
 package tab.aid.app.ui
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import tab.aid.core.AccountPage
+import tab.aid.app.ui.account.AccountPageViewModel
+import tab.aid.app.ui.account.AccountPageScreen
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -43,17 +55,18 @@ import tab.aid.app.ui.home.HomeScreen
 import tab.aid.app.ui.home.HomeViewModel
 import tab.aid.app.ui.identity.IdentityScreen
 import tab.aid.app.ui.identity.IdentityViewModel
+import tab.aid.app.ui.scan.ScanScreen
+import tab.aid.app.ui.scan.ScanViewModel
 import tab.aid.app.ui.security.SecurityScreen
 import tab.aid.app.ui.security.SecurityViewModel
 import tab.aid.app.ui.settings.SettingsScreen
 import tab.aid.app.ui.settings.SettingsViewModel
 import tab.aid.design.AceBackdrop
 import tab.aid.design.AceBottomBar
-import tab.aid.design.AceCircleShape
-import tab.aid.design.AceGlassSurface
 import tab.aid.design.AceIconButton
 import tab.aid.design.AceMark
 import tab.aid.design.AceNavItem
+import tab.aid.design.AceScanFab
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTheme
 import tab.aid.design.aceGlassSource
@@ -67,7 +80,10 @@ object Routes {
     const val APPLICATIONS = "applications"
     const val ACTIVITY = "activity"
     const val SETTINGS = "settings"
+    const val SCAN = "scan"
 }
+
+private val PRIMARY_ROUTES = setOf(Routes.HOME, Routes.IDENTITY, Routes.SECURITY, Routes.APPLICATIONS)
 
 /**
  * The navigation labels, built inside a composable so they come from resources. A top-level
@@ -122,19 +138,33 @@ fun SignedInShell(
     // Only the NavHost is recorded: if the floating bar were inside the source it would
     // refract itself.
     val glassBackdrop = rememberAceGlassBackdrop()
-    // The transition lambdas are not composable, so the two specs are read here and
-    // captured by them.
-    // The web's page transition, token for token: 220 ms on cubic-bezier(.22, 1, .36, 1),
-    // the new page rising 8dp and fading in, the old one lifting 6dp and fading out
-    // (tokens.css @view-transition). A tab switch therefore moves the way the site does.
+    // The transition lambdas are not composable, so the specs are read here and captured
+    // by them. The fade stays on the web's own curve (cubic-bezier(.22, 1, .36, 1), as in
+    // tokens.css @view-transition); the movement is a spring: the incoming page rises 24dp and swells from 94% while the outgoing one
+    // lifts and grows slightly past full size. The under-damped scale (0.62) overshoots
+    // its rest size by a hair, which is the part the eye reads as soft rather than as a
+    // slide. The rise spring is a little tighter so the page does not wobble.
     val pageEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-    val pageFade = tween<Float>(durationMillis = 220, easing = pageEasing)
-    val pageSlide = tween<androidx.compose.ui.unit.IntOffset>(durationMillis = 220, easing = pageEasing)
-    val riseIn = with(LocalDensity.current) { 8.dp.roundToPx() }
-    val liftOut = with(LocalDensity.current) { 6.dp.roundToPx() }
+    val pageFade = tween<Float>(durationMillis = 200, easing = pageEasing)
+    val pageSlide = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.78f, stiffness = 380f)
+    val pageScale = spring<Float>(dampingRatio = 0.62f, stiffness = 420f)
+    val riseIn = with(LocalDensity.current) { 24.dp.roundToPx() }
+    val liftOut = with(LocalDensity.current) { 16.dp.roundToPx() }
+
+    // The scan FAB shows its label until the page is scrolled down, then collapses.
+    var fabExpanded by remember { mutableStateOf(true) }
+    LaunchedEffect(currentRoute) { fabExpanded = true }
+    val fabScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -2f) fabExpanded = false else if (available.y > 2f) fabExpanded = true
+                return Offset.Zero
+            }
+        }
+    }
 
     AceBackdrop(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().nestedScroll(fabScroll)) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.HOME,
@@ -146,19 +176,23 @@ fun SignedInShell(
                 // one object arriving rather than a crossfade.
                 enterTransition = {
                     fadeIn(animationSpec = pageFade) +
-                        slideInVertically(animationSpec = pageSlide) { riseIn }
+                        slideInVertically(animationSpec = pageSlide) { riseIn } +
+                        scaleIn(initialScale = 0.94f, animationSpec = pageScale)
                 },
                 exitTransition = {
                     fadeOut(animationSpec = pageFade) +
-                        slideOutVertically(animationSpec = pageSlide) { -liftOut }
+                        slideOutVertically(animationSpec = pageSlide) { -liftOut } +
+                        scaleOut(targetScale = 1.04f, animationSpec = pageScale)
                 },
                 popEnterTransition = {
                     fadeIn(animationSpec = pageFade) +
-                        slideInVertically(animationSpec = pageSlide) { riseIn }
+                        slideInVertically(animationSpec = pageSlide) { riseIn } +
+                        scaleIn(initialScale = 0.94f, animationSpec = pageScale)
                 },
                 popExitTransition = {
                     fadeOut(animationSpec = pageFade) +
-                        slideOutVertically(animationSpec = pageSlide) { -liftOut }
+                        slideOutVertically(animationSpec = pageSlide) { -liftOut } +
+                        scaleOut(targetScale = 1.04f, animationSpec = pageScale)
                 },
             ) {
                 composable(Routes.HOME) {
@@ -257,6 +291,52 @@ fun SignedInShell(
                     }
                 }
 
+                composable(Routes.SCAN) {
+                    val viewModel: ScanViewModel = viewModel(
+                        factory = AppViewModel.screenFactory {
+                            ScanViewModel(container.accountRepository, container.environment.issuer)
+                        },
+                    )
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    // Full screen: the camera is the page, and the approval sheet floats
+                    // over it. No ScreenScaffold, so the preview runs edge to edge.
+                    ScanScreen(
+                        state = state,
+                        onClose = { navController.popBackStack() },
+                        onScanned = viewModel::onScanned,
+                        onCodeChange = viewModel::onCodeChange,
+                        onApprove = viewModel::approve,
+                        onDeny = viewModel::deny,
+                        onScanAgain = viewModel::scanAgain,
+                        onReauthenticate = appViewModel::reauthenticate,
+                        reauthenticating = appState.signingIn,
+                    )
+                }
+
+                AccountPage.entries.forEach { page ->
+                    composable(page.path) {
+                        val viewModel: AccountPageViewModel = viewModel(
+                            factory = AppViewModel.screenFactory {
+                                AccountPageViewModel(container.accountRepository, page)
+                            },
+                        )
+                        val state by viewModel.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(state.sessionEnded) {
+                            if (state.sessionEnded) appViewModel.signOutLocally()
+                        }
+                        ScreenScaffold(showBar = false) {
+                            val uriHandler = LocalUriHandler.current
+                            AccountPageScreen(
+                                page = page,
+                                state = state,
+                                onBack = { navController.popBackStack() },
+                                onRetry = viewModel::load,
+                                onManage = { uriHandler.openUri(ACCOUNT_URL) },
+                            )
+                        }
+                    }
+                }
+
                 composable(Routes.SETTINGS) {
                     // isSupported() queries the keyguard and hardware; the composable
                     // body runs on every recomposition, so the answer is remembered. The
@@ -295,6 +375,8 @@ fun SignedInShell(
                             onSetTheme = viewModel::setTheme,
                             onSetHaptics = viewModel::setHaptics,
                             onSetBiometricLock = viewModel::setBiometricLock,
+                            onSetDeveloperMode = viewModel::setDeveloperMode,
+                            onOpenPage = { navController.navigate(it.path) { launchSingleTop = true } },
                             onSignOut = {
                                 navController.popBackStack(Routes.HOME, inclusive = false)
                                 appViewModel.signOut()
@@ -308,27 +390,23 @@ fun SignedInShell(
                 }
             }
 
-            // Settings entry point, top-right of the primary screens. It floats over the
-            // page, so it is a glass circle: the gear sits on a surface that refracts the
-            // content scrolling under it.
-            if (currentRoute != Routes.SETTINGS && currentRoute != Routes.ACTIVITY) {
-                AceGlassSurface(
-                    backdrop = glassBackdrop,
+            // Settings entry point, top-right of the primary screens. The gear floats on
+            // its own: the glass disc behind it read as a bar across the top of the page,
+            // which is the chrome this shell is shedding.
+            if (currentRoute in PRIMARY_ROUTES) {
+                SettingsAffordance(
+                    onClick = { navController.navigateSingleTop(Routes.SETTINGS) },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .systemBarsPadding()
-                        .padding(top = 8.dp, end = AceTheme.spacing.screenGutter),
-                    shape = AceCircleShape,
-                ) {
-                    SettingsAffordance(
-                        onClick = { navController.navigateSingleTop(Routes.SETTINGS) },
-                    )
-                }
+                        .padding(top = AceTheme.spacing.step, end = AceTheme.spacing.step),
+                )
             }
 
-            // The floating bar. Hidden on sub-screens, which is where Settings and
-            // Activity live.
-            if (currentRoute != Routes.SETTINGS && currentRoute != Routes.ACTIVITY) {
+            // The navigation items float straight over the page — no capsule behind them
+            // (AceBottomBar). Hidden on sub-screens, which is where Settings, Activity and
+            // the scanner live.
+            if (currentRoute in PRIMARY_ROUTES) {
                 AceBottomBar(
                     items = navItems(),
                     currentRoute = currentRoute,
@@ -337,7 +415,23 @@ fun SignedInShell(
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(horizontal = AceTheme.spacing.card, vertical = AceTheme.spacing.step),
+                )
+            }
+
+            // The scan button. It sits above the navigation items, and it is the one
+            // surface in the shell that keeps a liquid-glass body: the page scrolling
+            // behind it bends through the rim (AceScanFab → AceGlassSurface).
+            if (currentRoute in PRIMARY_ROUTES) {
+                AceScanFab(
+                    contentDescription = stringResource(R.string.scan_fab),
+                    onClick = { navController.navigate(Routes.SCAN) { launchSingleTop = true } },
                     backdrop = glassBackdrop,
+                    label = stringResource(R.string.scan_fab_label),
+                    expanded = fabExpanded,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(end = AceTheme.spacing.card, bottom = 96.dp),
                 )
             }
         }
@@ -357,7 +451,9 @@ private fun ScreenScaffold(
     showBar: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val bottomReserve = if (showBar) 72.dp else 24.dp
+    // The navigation items (64dp) plus the scan button above them (56dp) and the gaps
+    // around both: content on a primary screen ends above the button, not under it.
+    val bottomReserve = if (showBar) 132.dp else 24.dp
     // Sub-screens draw their own back row and heading, so they do not need to clear the
     // top-right Settings button the primary screens carry.
     val topReserve = if (showBar) 56.dp else 8.dp

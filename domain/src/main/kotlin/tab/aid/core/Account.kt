@@ -31,6 +31,10 @@ data class Account(
             ?: email?.takeIf { it.isNotBlank() }
             ?: subject
 
+    /** The title of a profile header: the username, else [primaryLabel]. */
+    val handle: String
+        get() = username?.takeIf { it.isNotBlank() } ?: primaryLabel
+
     /** Initials for the avatar fallback, derived from the primary label. */
     val initials: String
         get() {

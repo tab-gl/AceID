@@ -45,6 +45,9 @@ interface AccountRepository {
      */
     suspend fun devices(): List<AccountDevice>
 
+    /** `GET /api/me/<page.path>`, projected to rows. Read-only; secrets are never read. */
+    suspend fun page(page: AccountPage): List<PageSection> = emptyList()
+
     /** Public health routes: `/health/live`, `/health/ready`, `/api/health`. */
     suspend fun serviceStatus(): ServiceStatus
 
@@ -68,6 +71,23 @@ interface AccountRepository {
         page: Int = 0,
         cursor: String? = null,
     ): ActivityPage
+
+    /**
+     * `POST /api/login/qr/approve` — approve the sign-in whose QR code was scanned.
+     *
+     * [request] and [secret] come from the scanned code (the QR on the other device is
+     * `<issuer>/login/qr/approve?request=…&secret=…`); [code] is the six-digit number
+     * the other screen shows, which the person types to prove they are looking at it.
+     *
+     * The route accepts the mobile app's bearer token, and requires it to have been
+     * issued recently: an older token answers 401, which is reported as
+     * [LoginApprovalOutcome.ReauthRequired] rather than as an expired session — the
+     * session is fine, this one action needs a fresh sign-in.
+     */
+    suspend fun approveLoginApproval(request: String, secret: String, code: String): LoginApprovalOutcome
+
+    /** `POST /api/login/qr/reject` — deny the sign-in whose QR code was scanned. */
+    suspend fun denyLoginApproval(request: String, secret: String): LoginApprovalOutcome
 
     companion object {
         /** The guide's maximum page size; larger requests are clamped server-side anyway. */

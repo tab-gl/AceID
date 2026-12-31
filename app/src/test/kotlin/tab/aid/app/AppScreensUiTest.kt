@@ -28,7 +28,6 @@ import tab.aid.core.ServiceHealth
 import tab.aid.core.ServiceStatus
 import tab.aid.core.SessionStatus
 import tab.aid.core.ThemeChoice
-import tab.aid.design.AceIdTheme
 
 /** Smoke-tests every signed-in destination with populated, real-shaped state. */
 @RunWith(RobolectricTestRunner::class)
@@ -47,7 +46,7 @@ class AppScreensUiTest {
     @Test
     fun identityRendersTheProfileAndClaimRows() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 IdentityScreen(
                     state = IdentityViewModel.UiState(
                         loading = false,
@@ -59,15 +58,14 @@ class AppScreensUiTest {
             }
         }
 
-        assertReachable("Your identity")
+        assertReachable("Your profile")
         // The display name appears in both the profile header and the claim list.
         assertReachable("Yash Sharma", index = 0)
         assertReachable("Yash Sharma", index = 1)
         assertReachable("yash@example.test")
-        assertReachable("SUBJECT")
-        assertReachable("user-1")
-        assertReachable("ADDITIONAL CLAIMS")
-        compose.onNodeWithContentDescription("Copy Subject").performClick()
+        assertReachable("ACCOUNT ID")
+        assertReachable("MORE DETAILS")
+        compose.onNodeWithContentDescription("Copy Account ID").performClick()
         compose.onNodeWithContentDescription("Copied").assertIsDisplayed()
     }
 
@@ -75,7 +73,7 @@ class AppScreensUiTest {
     fun connectedAppsRendersGrantDetailsAndRefreshControl() {
         var refreshes = 0
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 ApplicationsScreen(
                     state = ApplicationsViewModel.UiState(
                         loading = false,
@@ -92,9 +90,9 @@ class AppScreensUiTest {
         assertReachable("northstar-client")
         assertReachable("grant-1")
         assertReachable("OPENID")
-        assertReachable("NO SCOPES")
-        assertReachable("CLIENT ID")
-        assertReachable("GRANT ID")
+        assertReachable("NO EXTRA ACCESS")
+        assertReachable("APP ID")
+        assertReachable("ACCESS ID")
         assertReachable("Refresh")
         compose.onNodeWithText("Refresh").performClick()
         assertEquals(1, refreshes)
@@ -106,7 +104,7 @@ class AppScreensUiTest {
         var reauthentications = 0
         var manageActions = 0
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = SecurityViewModel.UiState(
                         loading = false,
@@ -125,30 +123,30 @@ class AppScreensUiTest {
             }
         }
 
-        assertReachable("Your session")
-        assertReachable("Session active")
-        assertReachable("ISSUER")
+        assertReachable("Your sign-in")
+        assertReachable("You’re signed in")
+        assertReachable("ACE ID ADDRESS")
         assertReachable("EMAIL")
-        assertReachable("EMAIL VERIFICATION")
-        assertReachable("Verified")
-        assertReachable("SERVICE SIGNALS")
-        assertReachable("Liveness")
-        assertReachable("Readiness")
-        assertReachable("Application health")
-        assertReachable("DEVICES")
+        assertReachable("EMAIL CONFIRMED")
+        assertReachable("ALL GOOD")
+        assertReachable("ACE ID STATUS")
+        assertReachable("Running")
+        assertReachable("Taking requests")
+        assertReachable("Overall")
+        assertReachable("WHERE YOU’RE SIGNED IN")
         assertReachable("Pixel 9")
         assertReachable("THIS DEVICE")
         assertReachable("Trusted", substring = true)
         assertReachable("Access revoked", substring = true)
         assertReachable("Unnamed device")
-        assertReachable("Recheck now")
+        assertReachable("Check again")
         assertReachable("Sign in again")
-        assertReachable("MANAGED BY ACE ID")
-        assertReachable("Manage your Ace ID")
+        assertReachable("CHANGED ON THE ACE ID WEBSITE")
+        assertReachable("Open your Ace ID")
 
-        compose.onNodeWithText("Recheck now").performClick()
+        compose.onNodeWithText("Check again").performClick()
         compose.onNodeWithText("Sign in again").performScrollTo().performClick()
-        compose.onNodeWithText("Manage your Ace ID").performScrollTo().performClick()
+        compose.onNodeWithText("Open your Ace ID").performScrollTo().performClick()
         assertEquals(1, refreshes)
         assertEquals(1, reauthentications)
         assertEquals(1, manageActions)
@@ -158,7 +156,7 @@ class AppScreensUiTest {
     fun securityDistinguishesUnavailableFromAnEmptyDeviceList() {
         val devices = mutableStateOf<List<AccountDevice>?>(null)
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = SecurityViewModel.UiState(loading = false, devices = devices.value),
                     issuer = "https://identity.ace-base.cc",
@@ -169,9 +167,9 @@ class AppScreensUiTest {
             }
         }
 
-        assertReachable("Device list unavailable right now.")
+        assertReachable("Couldn’t load your devices right now.")
         compose.runOnIdle { devices.value = emptyList() }
-        assertReachable("No devices are listed for this account.")
+        assertReachable("No devices yet.")
     }
 
     @Test
@@ -188,7 +186,7 @@ class AppScreensUiTest {
         )
 
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SettingsScreen(
                     onBack = { actions += "back" },
                     preferences = AppPreferences(),
@@ -209,7 +207,7 @@ class AppScreensUiTest {
         assertReachable("This device")
         assertReachable("APPEARANCE")
         assertReachable("BEHAVIOUR")
-        assertReachable("ENVIRONMENT")
+        assertReachable("APP DETAILS")
         assertReachable("SESSION")
         assertReachable("ABOUT")
         assertReachable("Haptic feedback")

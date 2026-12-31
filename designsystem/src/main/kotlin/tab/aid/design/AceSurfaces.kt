@@ -1,5 +1,8 @@
 package tab.aid.design
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -138,7 +141,7 @@ fun AcePageHeading(
             Spacer(Modifier.height(AceTheme.spacing.step))
         }
         Text(
-            text = title,
+            text = aceHeading(title),
             style = AceTypeScale.Display,
             color = palette.ink,
         )
@@ -217,7 +220,9 @@ fun AceAvatar(
     background: Color = Color.Transparent,
     foreground: Color = AceTheme.palette.ink,
     border: Color = AceTheme.palette.ink,
+    imageUrl: String? = null,
 ) {
+    val image = rememberRemoteImage(imageUrl)
     Box(
         modifier = modifier
             .size(size)
@@ -226,13 +231,22 @@ fun AceAvatar(
             .border(AceTheme.spacing.hairline, border, AceCircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = initials,
-            color = foreground,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.02.em,
-        )
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                text = initials,
+                color = foreground,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.02.em,
+            )
+        }
     }
 }
 

@@ -11,6 +11,7 @@ import tab.aid.core.ActivityEntry
 import tab.aid.core.ActivityPage
 import tab.aid.core.AccountDevice
 import tab.aid.core.ConnectedApp
+import tab.aid.core.LoginApprovalOutcome
 import tab.aid.core.AceFailure
 import tab.aid.core.AceIdConfig
 import tab.aid.core.AppPreferences
@@ -168,6 +169,22 @@ class FakeAccountRepository : AccountRepository {
         activityGate?.await()
         return activityResult(limit, page, cursor)
     }
+
+    /** What an approval answers with, and every call made, for the scan tests. */
+    var approveResult: (String, String, String) -> LoginApprovalOutcome = { _, _, _ -> LoginApprovalOutcome.Approved }
+    var denyResult: (String, String) -> LoginApprovalOutcome = { _, _ -> LoginApprovalOutcome.Denied }
+    var approveCalls: MutableList<Triple<String, String, String>> = mutableListOf()
+    var denyCalls: MutableList<Pair<String, String>> = mutableListOf()
+
+    override suspend fun approveLoginApproval(request: String, secret: String, code: String): LoginApprovalOutcome {
+        approveCalls += Triple(request, secret, code)
+        return approveResult(request, secret, code)
+    }
+
+    override suspend fun denyLoginApproval(request: String, secret: String): LoginApprovalOutcome {
+        denyCalls += request to secret
+        return denyResult(request, secret)
+    }
 }
 
 /** In-memory preferences. */
@@ -181,6 +198,10 @@ class FakePreferencesRepository(initial: AppPreferences = AppPreferences()) : Pr
 
     override suspend fun setHapticsEnabled(enabled: Boolean) {
         state.value = state.value.copy(hapticsEnabled = enabled)
+    }
+
+    override suspend fun setDeveloperMode(enabled: Boolean) {
+        state.value = state.value.copy(developerMode = enabled)
     }
 
     override suspend fun setBiometricLockEnabled(enabled: Boolean) {

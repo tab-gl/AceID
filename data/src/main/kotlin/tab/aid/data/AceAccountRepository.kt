@@ -1,5 +1,7 @@
 package tab.aid.data
 
+import tab.aid.core.PageSection
+import tab.aid.core.AccountPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -24,6 +26,7 @@ import tab.aid.core.ActivityEntry
 import tab.aid.core.ActivityPage
 import tab.aid.core.ClaimCache
 import tab.aid.core.ConnectedApp
+import tab.aid.core.LoginApprovalOutcome
 import tab.aid.core.ProfileChange
 import tab.aid.core.ProfileProjector
 import tab.aid.core.ServiceHealth
@@ -36,6 +39,7 @@ import tab.aid.data.api.ConnectedAppDto
 import tab.aid.data.api.ConnectedAppsResponse
 import tab.aid.data.api.DeviceDto
 import tab.aid.data.api.DevicesResponse
+import tab.aid.data.api.LoginApprovalRequest
 import tab.aid.data.api.MeResponse
 import tab.aid.data.api.ProfileUpdateRequest
 import tab.aid.data.api.ApiFactory
@@ -104,8 +108,8 @@ class AceAccountRepository(
      */
     private fun MeResponse.toAccount(): Account {
         val claims = buildMap<String, Any?> {
-            put("sub", subject)
-            put("name", name)
+            put("sub", subject ?: id)
+            put("name", name ?: displayName)
             put("given_name", givenName)
             put("middle_name", middleName)
             put("family_name", familyName)
@@ -128,7 +132,7 @@ class AceAccountRepository(
                     }
                 },
             )
-            put("picture", picture)
+            put("picture", picture ?: avatarUrl)
             put("zoneinfo", zoneInfo)
             put("locale", locale)
             // The identity service's own profile fields (src/server.js accountResponse):
@@ -208,6 +212,14 @@ class AceAccountRepository(
         body.devices.mapNotNull { it.toDomain() }
     }
 
+    override suspend fun page(page: AccountPage): List<PageSection> = withContext(Dispatchers.IO) {
+        val response: Response<JsonObject> = execute("me/${page.path}") { token ->
+            api.accountPage("Bearer $token", page.path)
+        }
+        val body = response.body() ?: throw AceFailure.ServerError()
+        AccountPageProjector.project(page, body)
+    }
+
     override suspend fun activity(limit: Int, page: Int, cursor: String?): ActivityPage = withContext(Dispatchers.IO) {
         // The guide caps the page at 100; asking for more would be silently clamped and
         // the app would then think a short page meant exhaustion.
@@ -241,6 +253,62 @@ class AceAccountRepository(
         // from the one requested.
         val next = (page.nextCursor ?: page.nextCursorCamel ?: page.cursor)?.takeIf { it.isNotBlank() }
         return ActivityPage(entries = rows, nextCursor = next, total = page.total)
+    }
+
+    override suspend fun approveLoginApproval(
+        request: String,
+        secret: String,
+        code: String,
+    ): LoginApprovalOutcome = decideLoginApproval(request, secret, code)
+
+    override suspend fun denyLoginApproval(
+        request: String,
+        secret: String,
+    ): LoginApprovalOutcome = decideLoginApproval(request, secret, null)
+
+    /**
+     * Approve (`code` given) or deny (`code` null) the sign-in behind a scanned QR code.
+     *
+     * Deliberately not routed through [execute]: that helper retries and maps every 401 to
+     * an expired session. Neither is right here. A retry could approve twice, and a 401 on
+     * this route means "sign in again first" (the token is older than eight hours) while
+     * the session itself is still perfectly valid — signing the person out would be a lie.
+     * The status codes therefore become [LoginApprovalOutcome] values, and only a real
+     * transport or server failure throws.
+     */
+    private suspend fun decideLoginApproval(
+        request: String,
+        secret: String,
+        code: String?,
+    ): LoginApprovalOutcome = withContext(Dispatchers.IO) {
+        val token = try {
+            tokenProvider()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            throw SdkFailureMapper.map(error)
+        }
+        val body = LoginApprovalRequest(request = request, secret = secret, approvalCode = code)
+        val response = try {
+            if (code == null) {
+                api.denyLoginApproval("Bearer $token", body)
+            } else {
+                api.approveLoginApproval("Bearer $token", body)
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            throw mapTransport(error)
+        }
+        when {
+            response.isSuccessful -> if (code == null) LoginApprovalOutcome.Denied else LoginApprovalOutcome.Approved
+            // "Sign in again first": the session is valid, the token is just not fresh.
+            response.code() == 401 -> LoginApprovalOutcome.ReauthRequired
+            // 404 is the service's answer for an unknown request, an expired one, and a
+            // number that does not match — it does not say which, so neither does this.
+            response.code() == 404 -> LoginApprovalOutcome.NotMatched
+            else -> throw mapHttp(response)
+        }
     }
 
     override suspend fun serviceStatus(): ServiceStatus = withContext(Dispatchers.IO) {

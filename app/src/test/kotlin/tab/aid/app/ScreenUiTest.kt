@@ -20,7 +20,6 @@ import tab.aid.app.ui.signin.SignInScreen
 import tab.aid.core.FailureKind
 import tab.aid.core.ServiceHealth
 import tab.aid.core.ServiceStatus
-import tab.aid.design.AceIdTheme
 
 /**
  * Screen-level Compose tests: the states a person actually meets.
@@ -79,7 +78,7 @@ class ScreenUiTest {
     @Test
     fun homeShowsIdentityHealthAndApplications() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 HomeScreen(
                     state = homeState(),
                     onOpenIdentity = {},
@@ -94,19 +93,19 @@ class ScreenUiTest {
         // The eyebrow is uppercased by AceEyebrow; the page title is not. This asserted
         // "YOUR ACE ID", which is the *title* text in caps — nothing renders that, so the
         // assertion could never pass.
-        assertReachable("OVERVIEW")
+        assertReachable("YOUR ACCOUNT")
         assertReachable("Your Ace ID")
         assertReachable("Yash Sharma")
         assertReachable("Refresh")
         // AceStatusChip renders its label uppercased.
-        assertReachable("ALL SYSTEMS OPERATIONAL")
+        assertReachable("WORKING NORMALLY")
         assertReachable("Northstar")
     }
 
     @Test
     fun homeExplainsOfflineWithoutHidingContent() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 HomeScreen(
                     state = homeState(offline = true),
                     onOpenIdentity = {},
@@ -128,7 +127,7 @@ class ScreenUiTest {
     fun homeApplicationErrorOffersARetry() {
         var retried = false
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 HomeScreen(
                     state = homeState(error = "Ace ID is having trouble right now. Try again in a moment."),
                     onOpenIdentity = {},
@@ -148,7 +147,7 @@ class ScreenUiTest {
     @Test
     fun signInExplainsThatTheBrowserHandlesThePassword() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SignInScreen(
                     signingIn = false,
                     misconfigured = false,
@@ -167,7 +166,7 @@ class ScreenUiTest {
     @Test
     fun signInShowsTheConfigurationRemedyWhenNoClientIdIsSet() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SignInScreen(
                     signingIn = false,
                     misconfigured = true,
@@ -187,7 +186,7 @@ class ScreenUiTest {
     fun signInSurfacesAMessageAndCanDismissIt() {
         var dismissed = false
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SignInScreen(
                     signingIn = false,
                     misconfigured = false,
@@ -207,7 +206,7 @@ class ScreenUiTest {
     @Test
     fun activityListsWhatTheServiceReturned() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 ActivityScreen(
                     state = ActivityViewModel.UiState(loading = false, entries = TestAccounts.activity),
                     onBack = {},
@@ -222,14 +221,14 @@ class ScreenUiTest {
         assertReachable("SECURITY")
         // The screen never implies it is the full record.
         assertReachable(
-            "Ace ID removes sensitive metadata from these entries before they reach this device.",
+            "Ace ID removes details like your exact location before showing them here.",
         )
     }
 
     @Test
     fun activityWithNothingRecordedSaysSo() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 ActivityScreen(
                     state = ActivityViewModel.UiState(loading = false, entries = emptyList()),
                     onBack = {},
@@ -246,7 +245,7 @@ class ScreenUiTest {
     fun activityFailureOffersRetryRatherThanAnEmptyList() {
         var retried = false
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 ActivityScreen(
                     state = ActivityViewModel.UiState(
                         loading = false,
@@ -272,7 +271,7 @@ class ScreenUiTest {
     fun theSocialProvidersStartAppSignIn() {
         var signIns = 0
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SignInScreen(
                     signingIn = false,
                     misconfigured = false,
@@ -293,7 +292,7 @@ class ScreenUiTest {
     @Test
     fun signInShowsProgressWhileTheBrowserIsOpen() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SignInScreen(
                     signingIn = true,
                     misconfigured = false,

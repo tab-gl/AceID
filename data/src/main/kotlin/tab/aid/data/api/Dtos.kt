@@ -105,6 +105,9 @@ data class MeResponse(
     @SerialName("email") val email: String? = null,
     @SerialName("email_verified") val emailVerified: JsonElement? = null,
     @SerialName("picture") val picture: String? = null,
+    // What accountResponse actually sends; the claim names above are tolerated aliases.
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("zoneinfo") val zoneInfo: String? = null,
     @SerialName("locale") val locale: String? = null,
     // The identity service's own profile fields, from the same /api/me document
@@ -220,4 +223,24 @@ data class ActivityLogPageDto(
 data class ApiErrorBody(
     val error: String? = null,
     val message: String? = null,
+)
+
+/**
+ * `POST /api/login/qr/approve` request body.
+ *
+ * `request` and `secret` are the two query parameters of the scanned QR
+ * (`<issuer>/login/qr/approve?request=…&secret=…`); `approval_code` is the six-digit
+ * number the other screen shows. The deny route takes the same body without the code.
+ */
+@Serializable
+data class LoginApprovalRequest(
+    val request: String,
+    val secret: String,
+    @SerialName("approval_code") val approvalCode: String? = null,
+)
+
+/** `{ "success": true }` — the answer of both login-approval routes. */
+@Serializable
+data class LoginApprovalResponse(
+    val success: Boolean? = null,
 )

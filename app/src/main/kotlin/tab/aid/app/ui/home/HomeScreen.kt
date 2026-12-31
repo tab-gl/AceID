@@ -1,5 +1,8 @@
 package tab.aid.app.ui.home
 
+import tab.aid.design.aceHeading
+import tab.aid.design.AceCopyId
+import tab.aid.app.ui.LocalDeveloperMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -50,6 +53,7 @@ import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextButton
 import tab.aid.design.AceTheme
+import tab.aid.design.aceStagger
 import tab.aid.design.AceTypeScale
 
 /**
@@ -72,6 +76,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val palette = AceTheme.palette
+    val developer = LocalDeveloperMode.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -87,36 +92,38 @@ fun HomeScreen(
             supporting = stringResource(R.string.home_supporting),
         )
         Spacer(Modifier.height(AceTheme.spacing.step))
-        // Refresh is always reachable here, not only from the offline banner, and it
-        // reports its own progress instead of looking inert while it runs.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = lastCheckedLabel(
-                    status = state.serviceStatus,
-                    refreshing = state.refreshing,
-                    checkingLabel = stringResource(R.string.home_checking),
-                    notCheckedLabel = stringResource(R.string.home_not_checked_yet),
-                    checkedLabel = stringResource(R.string.home_service_not_checked),
-                    justNowLabel = stringResource(R.string.home_checked_just_now),
-                    // The plural resource carries its own singular, so one call covers both;
-                    // the count is passed separately so languages with more than two forms
-                    // get the right one.
-                    minutesLabel = { value ->
-                        pluralStringResource(R.plurals.home_checked_minutes, value.toInt(), value.toInt())
-                    },
-                    hoursLabel = { value -> stringResource(R.string.home_checked_hours, value.toInt()) },
-                ),
-                style = AceTypeScale.Small,
-                color = palette.muted,
-                modifier = Modifier.weight(1f),
-            )
-            if (state.refreshing) {
-                AceSpinner(size = 16.dp, color = palette.muted)
-            } else {
-                AceTextButton(text = stringResource(R.string.home_refresh), onClick = onRefresh, bordered = true)
+        if (developer) {
+            // Refresh is always reachable here, not only from the offline banner, and it
+            // reports its own progress instead of looking inert while it runs.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = lastCheckedLabel(
+                        status = state.serviceStatus,
+                        refreshing = state.refreshing,
+                        checkingLabel = stringResource(R.string.home_checking),
+                        notCheckedLabel = stringResource(R.string.home_not_checked_yet),
+                        checkedLabel = stringResource(R.string.home_service_not_checked),
+                        justNowLabel = stringResource(R.string.home_checked_just_now),
+                        // The plural resource carries its own singular, so one call covers both;
+                        // the count is passed separately so languages with more than two forms
+                        // get the right one.
+                        minutesLabel = { value ->
+                            pluralStringResource(R.plurals.home_checked_minutes, value.toInt(), value.toInt())
+                        },
+                        hoursLabel = { value -> stringResource(R.string.home_checked_hours, value.toInt()) },
+                    ),
+                    style = AceTypeScale.Small,
+                    color = palette.muted,
+                    modifier = Modifier.weight(1f),
+                )
+                if (state.refreshing) {
+                    AceSpinner(size = 16.dp, color = palette.muted)
+                } else {
+                    AceTextButton(text = stringResource(R.string.home_refresh), onClick = onRefresh, bordered = true)
+                }
             }
+            Spacer(Modifier.height(AceTheme.spacing.card))
         }
-        Spacer(Modifier.height(AceTheme.spacing.card))
 
         when {
             state.loading -> AceListSkeleton(rows = 3)
@@ -137,24 +144,38 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(AceTheme.spacing.tight))
                 }
-                AccountCard(account = state.account, onOpen = onOpenIdentity)
+                // Each block settles in a beat after the one above it (aceStagger), so the
+                // page assembles instead of appearing all at once. The modifier is on the
+                // wrapper, not the card, so the card itself keeps its own surface.
+                Box(Modifier.aceStagger(0)) {
+                    AccountCard(account = state.account, onOpen = onOpenIdentity)
+                }
                 Spacer(Modifier.height(AceTheme.spacing.card))
-                ServiceCard(
-                    status = state.serviceStatus,
-                    errorKind = state.serviceErrorKind,
-                    errorDetail = state.serviceErrorDetail,
-                    onOpen = onOpenSecurity,
-                )
-                Spacer(Modifier.height(AceTheme.spacing.card))
-                ActivityCard(onOpen = onOpenActivity)
+                // Status is noise while everything works; it returns when something does not.
+                if (developer || state.serviceStatus?.health.let { it == ServiceHealth.Degraded || it == ServiceHealth.Unavailable }) {
+                    Box(Modifier.aceStagger(1)) {
+                        ServiceCard(
+                            status = state.serviceStatus,
+                            errorKind = state.serviceErrorKind,
+                            errorDetail = state.serviceErrorDetail,
+                            onOpen = onOpenSecurity,
+                        )
+                    }
+                    Spacer(Modifier.height(AceTheme.spacing.card))
+                }
+                Box(Modifier.aceStagger(2)) {
+                    ActivityCard(onOpen = onOpenActivity)
+                }
                 Spacer(Modifier.height(AceTheme.spacing.section))
-                ApplicationsSection(
-                    applications = state.applications,
-                    errorKind = state.applicationsErrorKind,
-                    errorDetail = state.applicationsErrorDetail,
-                    onOpen = onOpenApplications,
-                    onRetry = onRetry,
-                )
+                Box(Modifier.aceStagger(3)) {
+                    ApplicationsSection(
+                        applications = state.applications,
+                        errorKind = state.applicationsErrorKind,
+                        errorDetail = state.applicationsErrorDetail,
+                        onOpen = onOpenApplications,
+                        onRetry = onRetry,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(AceTheme.spacing.display))
@@ -171,25 +192,33 @@ private fun AccountCard(account: Account, onOpen: () -> Unit) {
                 size = 52.dp,
                 background = palette.ink,
                 foreground = palette.background,
+                imageUrl = account.pictureUrl,
             )
             Spacer(Modifier.width(AceTheme.spacing.tight))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = account.primaryLabel,
+                    text = aceHeading(account.handle),
                     style = AceTypeScale.Section.copy(fontSize = 20.sp, lineHeight = 24.sp),
                     color = palette.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // A local copy: a public property from another module cannot be smart cast.
-                val email = account.email
-                if (email != null && email != account.primaryLabel) {
+                val secondary = account.displayName?.takeIf { it != account.handle }
+                    ?: account.email?.takeIf { it != account.handle }
+                if (secondary != null) {
                     Text(
-                        text = email,
+                        text = secondary,
                         style = AceTypeScale.Small,
                         color = palette.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (account.subject.isNotBlank()) {
+                    AceCopyId(
+                        value = account.subject,
+                        copyDescription = stringResource(R.string.identity_copy_id),
+                        copiedDescription = stringResource(R.string.identity_id_copied),
                     )
                 }
             }
