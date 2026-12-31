@@ -254,6 +254,8 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.zxing.core)
     implementation(libs.androidx.work.runtime)
+    // The notification marker (NotificationMarker.kt) keeps its cursor in DataStore.
+    implementation(libs.androidx.datastore.preferences)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
