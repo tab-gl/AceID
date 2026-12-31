@@ -22,7 +22,10 @@ class AceIdApplication : Application() {
         container = DefaultAppContainer(this)
         // The periodic sign-in check is scheduled once; the worker itself does nothing
         // while the preference is off, so there is no need to schedule and cancel it as
-        // the switch moves.
-        ActivityCheckWorker.schedule(this)
+        // the switch moves. Guarded: on a device WorkManager's initializer has already run
+        // (it is an androidx.startup provider), but a unit test that instantiates the
+        // Application has no initializer and getInstance() throws. Losing the schedule in
+        // that case costs nothing; crashing the process would.
+        runCatching { ActivityCheckWorker.schedule(this) }
     }
 }
