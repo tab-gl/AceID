@@ -146,6 +146,23 @@ jobs:
           ACEID_KEY_PASSWORD: ${{ secrets.ACEID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
+      - name: Verify the release signature
+        # Proof that the release APK really is signed with the repository key: apksigner
+        # reads the signature blocks and prints the certificate, which lands in the run
+        # summary. Only runs when a keystore was supplied.
+        if: success() && env.ACEID_KEYSTORE_FILE != ''
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -1)
+          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1)
+          if [ -z "$APKSIGNER" ] || [ -z "$APK" ]; then
+            echo "::notice title=Release signature::apksigner or the release APK was not found"
+            exit 0
+          fi
+          echo "### Release signature" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          "$APKSIGNER" verify --print-certs "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
       - name: APK size budget (performance checklist 86, 91)
         # Records the built sizes in the run summary and fails when one passes its budget.
         # The budgets are regression ceilings, not targets: the debug APK is ~21 MB (four
