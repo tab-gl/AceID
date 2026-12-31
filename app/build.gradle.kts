@@ -258,7 +258,7 @@ val robolectricRuntime by configurations.creating {
 }
 
 dependencies {
-    robolectricRuntime("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricRuntime("org.robolectric:android-all-instrumented:17-robolectric-16653203-i7")
 }
 
 val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
