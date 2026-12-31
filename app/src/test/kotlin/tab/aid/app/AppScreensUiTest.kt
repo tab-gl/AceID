@@ -130,7 +130,7 @@ class AppScreensUiTest {
         assertReachable("ACE ID ADDRESS")
         assertReachable("EMAIL")
         assertReachable("EMAIL CONFIRMED")
-        assertReachable("All good")
+        assertReachable("ALL GOOD")
         assertReachable("ACE ID STATUS")
         assertReachable("Running")
         assertReachable("Taking requests")
@@ -220,7 +220,7 @@ class AppScreensUiTest {
         assertReachable("Sign out of this device")
         assertReachable("Privacy policy")
         assertReachable("Terms of service")
-        assertReachable("Open your Ace ID")
+        assertReachable("Manage your Ace ID")
         assertReachable("Delete my Ace ID")
 
         compose.onNodeWithText("Dark").performScrollTo().performClick()
@@ -229,7 +229,7 @@ class AppScreensUiTest {
         compose.onNodeWithText("Sign out of this device").performScrollTo().performClick()
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
         compose.onNodeWithText("Terms of service").performScrollTo().performClick()
-        compose.onNodeWithText("Open your Ace ID").performScrollTo().performClick()
+        compose.onNodeWithText("Manage your Ace ID").performScrollTo().performClick()
         compose.onNodeWithText("Delete my Ace ID").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Back").performScrollTo().performClick()
 

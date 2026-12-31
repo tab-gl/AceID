@@ -335,7 +335,14 @@ private fun CameraScanner(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val previewView = remember {
-        PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            // TextureView rather than the default SurfaceView: the page transition scales
+            // the whole screen, and a SurfaceView sits in its own window layer, so it would
+            // not scale with it. The cost is a frame of latency on a viewfinder nobody is
+            // recording.
+            implementationMode = PreviewView.ImplementationMode.COMPAT
+        }
     }
     val currentOnScanned by rememberUpdatedState(onScanned)
     DisposableEffect(lifecycleOwner) {
