@@ -37,6 +37,7 @@ class DataStorePreferencesRepository(
                 theme = ThemeChoice.fromStorage(stored[THEME]),
                 hapticsEnabled = stored[HAPTICS] ?: true,
                 biometricLockEnabled = stored[BIOMETRIC_LOCK] ?: false,
+                developerMode = stored[DEVELOPER] ?: false,
             )
         }
 
@@ -52,7 +53,12 @@ class DataStorePreferencesRepository(
         context.preferencesDataStore.edit { it[BIOMETRIC_LOCK] = enabled }
     }
 
+    override suspend fun setDeveloperMode(enabled: Boolean) {
+        context.preferencesDataStore.edit { it[DEVELOPER] = enabled }
+    }
+
     private companion object {
+        val DEVELOPER = booleanPreferencesKey("developer_mode")
         val THEME = stringPreferencesKey("theme")
         val HAPTICS = booleanPreferencesKey("haptics")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")

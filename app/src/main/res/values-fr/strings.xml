@@ -6,6 +6,25 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="scan_fab_label">Scanner</string>
+    <string name="identity_copy_id">Copier votre ID</string>
+    <string name="identity_id_copied">ID copié</string>
+    <string name="identity_edit_birth_invalid">Saisissez une date réelle et passée.</string>
+    <string name="settings_account">Compte</string>
+    <string name="settings_developer">Mode développeur</string>
+    <string name="settings_developer_description">Afficher les ID, les diagnostics et les pages développeur.</string>
+    <string name="page_signin_title">Méthodes de connexion</string>
+    <string name="page_browsers_title">Navigateurs de confiance</string>
+    <string name="page_webhooks_title">Webhooks</string>
+    <string name="page_passkeys">Clés d’accès</string>
+    <string name="page_emails">Adresses e-mail</string>
+    <string name="page_providers">Comptes associés</string>
+    <string name="page_authenticator">Application d’authentification</string>
+    <string name="page_empty">Rien pour le moment.</string>
+    <string name="page_manage">Gérer sur le Web</string>
+    <string name="page_on">Activé</string>
+    <string name="page_off">Désactivé</string>
+    <string name="page_current">Actuel</string>
     <string name="app_name">Ace ID</string>
     <string name="biometric_prompt_title">Déverrouiller Ace ID</string>
     <string name="biometric_locked">Verrouillé</string>
@@ -199,7 +218,6 @@
     <string name="identity_unavailable">Profil indisponible</string>
     <string name="identity_unavailable_body">Nous n’avons pas pu charger votre profil.</string>
     <string name="identity_refreshing">Actualisation de votre profil…</string>
-    <string name="identity_handle">@%1$s</string>
     <string name="identity_email_verified">E-mail vérifié</string>
     <string name="identity_email_unverified">E-mail non vérifié</string>
     <string name="identity_oidc_chip">Vérifié par Ace ID</string>

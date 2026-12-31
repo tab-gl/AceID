@@ -6,6 +6,25 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="scan_fab_label">スキャン</string>
+    <string name="identity_copy_id">IDをコピー</string>
+    <string name="identity_id_copied">IDをコピーしました</string>
+    <string name="identity_edit_birth_invalid">過去の正しい日付を入力してください。</string>
+    <string name="settings_account">アカウント</string>
+    <string name="settings_developer">開発者モード</string>
+    <string name="settings_developer_description">ID、診断情報、開発者向けページを表示します。</string>
+    <string name="page_signin_title">サインイン方法</string>
+    <string name="page_browsers_title">信頼済みブラウザ</string>
+    <string name="page_webhooks_title">Webhook</string>
+    <string name="page_passkeys">パスキー</string>
+    <string name="page_emails">メールアドレス</string>
+    <string name="page_providers">連携アカウント</string>
+    <string name="page_authenticator">認証アプリ</string>
+    <string name="page_empty">まだ何もありません。</string>
+    <string name="page_manage">ウェブで管理</string>
+    <string name="page_on">オン</string>
+    <string name="page_off">オフ</string>
+    <string name="page_current">現在</string>
     <string name="app_name">Ace ID</string>
     <string name="biometric_prompt_title">Ace ID のロックを解除</string>
     <string name="biometric_locked">ロック中</string>
@@ -199,7 +218,6 @@
     <string name="identity_unavailable">プロフィールを利用できません</string>
     <string name="identity_unavailable_body">プロフィールを読み込めませんでした。</string>
     <string name="identity_refreshing">プロフィールを更新しています…</string>
-    <string name="identity_handle">@%1$s</string>
     <string name="identity_email_verified">メールアドレス確認済み</string>
     <string name="identity_email_unverified">メールアドレス未確認</string>
     <string name="identity_oidc_chip">Ace ID で確認済み</string>

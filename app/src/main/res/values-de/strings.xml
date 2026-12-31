@@ -6,6 +6,25 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="scan_fab_label">Scannen</string>
+    <string name="identity_copy_id">Deine ID kopieren</string>
+    <string name="identity_id_copied">ID kopiert</string>
+    <string name="identity_edit_birth_invalid">Gib ein echtes Datum in der Vergangenheit ein.</string>
+    <string name="settings_account">Konto</string>
+    <string name="settings_developer">Entwicklermodus</string>
+    <string name="settings_developer_description">IDs, Diagnose und Entwicklerseiten anzeigen.</string>
+    <string name="page_signin_title">Anmeldemethoden</string>
+    <string name="page_browsers_title">Vertrauenswürdige Browser</string>
+    <string name="page_webhooks_title">Webhooks</string>
+    <string name="page_passkeys">Passkeys</string>
+    <string name="page_emails">E-Mail-Adressen</string>
+    <string name="page_providers">Verknüpfte Konten</string>
+    <string name="page_authenticator">Authenticator-App</string>
+    <string name="page_empty">Noch nichts vorhanden.</string>
+    <string name="page_manage">Im Web verwalten</string>
+    <string name="page_on">An</string>
+    <string name="page_off">Aus</string>
+    <string name="page_current">Aktuell</string>
     <string name="app_name">Ace ID</string>
     <string name="biometric_prompt_title">Ace ID entsperren</string>
     <string name="biometric_locked">Gesperrt</string>
@@ -199,7 +218,6 @@
     <string name="identity_unavailable">Profil nicht verfügbar</string>
     <string name="identity_unavailable_body">Wir konnten dein Profil nicht laden.</string>
     <string name="identity_refreshing">Profil wird aktualisiert…</string>
-    <string name="identity_handle">@%1$s</string>
     <string name="identity_email_verified">E-Mail bestätigt</string>
     <string name="identity_email_unverified">E-Mail nicht bestätigt</string>
     <string name="identity_oidc_chip">Von Ace ID bestätigt</string>

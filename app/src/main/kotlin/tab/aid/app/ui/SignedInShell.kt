@@ -1,5 +1,14 @@
 package tab.aid.app.ui
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import tab.aid.core.AccountPage
+import tab.aid.app.ui.account.AccountPageViewModel
+import tab.aid.app.ui.account.AccountPageScreen
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -74,6 +83,8 @@ object Routes {
     const val SCAN = "scan"
 }
 
+private val PRIMARY_ROUTES = setOf(Routes.HOME, Routes.IDENTITY, Routes.SECURITY, Routes.APPLICATIONS)
+
 /**
  * The navigation labels, built inside a composable so they come from resources. A top-level
  * `val` cannot call `stringResource`, which is how four English words ended up living in the
@@ -140,8 +151,20 @@ fun SignedInShell(
     val riseIn = with(LocalDensity.current) { 24.dp.roundToPx() }
     val liftOut = with(LocalDensity.current) { 16.dp.roundToPx() }
 
+    // The scan FAB shows its label until the page is scrolled down, then collapses.
+    var fabExpanded by remember { mutableStateOf(true) }
+    LaunchedEffect(currentRoute) { fabExpanded = true }
+    val fabScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -2f) fabExpanded = false else if (available.y > 2f) fabExpanded = true
+                return Offset.Zero
+            }
+        }
+    }
+
     AceBackdrop(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().nestedScroll(fabScroll)) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.HOME,
@@ -290,6 +313,30 @@ fun SignedInShell(
                     )
                 }
 
+                AccountPage.entries.forEach { page ->
+                    composable(page.path) {
+                        val viewModel: AccountPageViewModel = viewModel(
+                            factory = AppViewModel.screenFactory {
+                                AccountPageViewModel(container.accountRepository, page)
+                            },
+                        )
+                        val state by viewModel.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(state.sessionEnded) {
+                            if (state.sessionEnded) appViewModel.signOutLocally()
+                        }
+                        ScreenScaffold(showBar = false) {
+                            val uriHandler = LocalUriHandler.current
+                            AccountPageScreen(
+                                page = page,
+                                state = state,
+                                onBack = { navController.popBackStack() },
+                                onRetry = viewModel::load,
+                                onManage = { uriHandler.openUri(ACCOUNT_URL) },
+                            )
+                        }
+                    }
+                }
+
                 composable(Routes.SETTINGS) {
                     // isSupported() queries the keyguard and hardware; the composable
                     // body runs on every recomposition, so the answer is remembered. The
@@ -328,6 +375,8 @@ fun SignedInShell(
                             onSetTheme = viewModel::setTheme,
                             onSetHaptics = viewModel::setHaptics,
                             onSetBiometricLock = viewModel::setBiometricLock,
+                            onSetDeveloperMode = viewModel::setDeveloperMode,
+                            onOpenPage = { navController.navigate(it.path) { launchSingleTop = true } },
                             onSignOut = {
                                 navController.popBackStack(Routes.HOME, inclusive = false)
                                 appViewModel.signOut()
@@ -344,7 +393,7 @@ fun SignedInShell(
             // Settings entry point, top-right of the primary screens. The gear floats on
             // its own: the glass disc behind it read as a bar across the top of the page,
             // which is the chrome this shell is shedding.
-            if (currentRoute != Routes.SETTINGS && currentRoute != Routes.ACTIVITY && currentRoute != Routes.SCAN) {
+            if (currentRoute in PRIMARY_ROUTES) {
                 SettingsAffordance(
                     onClick = { navController.navigateSingleTop(Routes.SETTINGS) },
                     modifier = Modifier
@@ -357,7 +406,7 @@ fun SignedInShell(
             // The navigation items float straight over the page — no capsule behind them
             // (AceBottomBar). Hidden on sub-screens, which is where Settings, Activity and
             // the scanner live.
-            if (currentRoute != Routes.SETTINGS && currentRoute != Routes.ACTIVITY && currentRoute != Routes.SCAN) {
+            if (currentRoute in PRIMARY_ROUTES) {
                 AceBottomBar(
                     items = navItems(),
                     currentRoute = currentRoute,
@@ -372,11 +421,13 @@ fun SignedInShell(
             // The scan button. It sits above the navigation items, and it is the one
             // surface in the shell that keeps a liquid-glass body: the page scrolling
             // behind it bends through the rim (AceScanFab → AceGlassSurface).
-            if (currentRoute != Routes.SETTINGS && currentRoute != Routes.ACTIVITY && currentRoute != Routes.SCAN) {
+            if (currentRoute in PRIMARY_ROUTES) {
                 AceScanFab(
                     contentDescription = stringResource(R.string.scan_fab),
                     onClick = { navController.navigate(Routes.SCAN) { launchSingleTop = true } },
                     backdrop = glassBackdrop,
+                    label = stringResource(R.string.scan_fab_label),
+                    expanded = fabExpanded,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .windowInsetsPadding(WindowInsets.navigationBars)

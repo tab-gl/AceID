@@ -28,7 +28,6 @@ import tab.aid.core.ServiceHealth
 import tab.aid.core.ServiceStatus
 import tab.aid.core.SessionStatus
 import tab.aid.core.ThemeChoice
-import tab.aid.design.AceIdTheme
 
 /** Smoke-tests every signed-in destination with populated, real-shaped state. */
 @RunWith(RobolectricTestRunner::class)
@@ -47,7 +46,7 @@ class AppScreensUiTest {
     @Test
     fun identityRendersTheProfileAndClaimRows() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 IdentityScreen(
                     state = IdentityViewModel.UiState(
                         loading = false,
@@ -65,7 +64,6 @@ class AppScreensUiTest {
         assertReachable("Yash Sharma", index = 1)
         assertReachable("yash@example.test")
         assertReachable("ACCOUNT ID")
-        assertReachable("user-1")
         assertReachable("MORE DETAILS")
         compose.onNodeWithContentDescription("Copy Account ID").performClick()
         compose.onNodeWithContentDescription("Copied").assertIsDisplayed()
@@ -75,7 +73,7 @@ class AppScreensUiTest {
     fun connectedAppsRendersGrantDetailsAndRefreshControl() {
         var refreshes = 0
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 ApplicationsScreen(
                     state = ApplicationsViewModel.UiState(
                         loading = false,
@@ -106,7 +104,7 @@ class AppScreensUiTest {
         var reauthentications = 0
         var manageActions = 0
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = SecurityViewModel.UiState(
                         loading = false,
@@ -158,7 +156,7 @@ class AppScreensUiTest {
     fun securityDistinguishesUnavailableFromAnEmptyDeviceList() {
         val devices = mutableStateOf<List<AccountDevice>?>(null)
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = SecurityViewModel.UiState(loading = false, devices = devices.value),
                     issuer = "https://identity.ace-base.cc",
@@ -188,7 +186,7 @@ class AppScreensUiTest {
         )
 
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SettingsScreen(
                     onBack = { actions += "back" },
                     preferences = AppPreferences(),

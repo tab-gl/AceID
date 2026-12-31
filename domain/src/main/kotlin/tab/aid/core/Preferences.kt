@@ -21,4 +21,6 @@ data class AppPreferences(
     val theme: ThemeChoice = ThemeChoice.System,
     val hapticsEnabled: Boolean = true,
     val biometricLockEnabled: Boolean = false,
+    /** Off by default: diagnostics, identifiers and developer pages stay hidden. */
+    val developerMode: Boolean = false,
 )

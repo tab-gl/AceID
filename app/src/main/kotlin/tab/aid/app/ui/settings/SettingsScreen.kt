@@ -1,5 +1,8 @@
 package tab.aid.app.ui.settings
 
+import tab.aid.core.AccountPage
+import tab.aid.app.ui.account.pageTitle
+import tab.aid.app.ui.LocalDeveloperMode
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,7 +63,10 @@ fun SettingsScreen(
     onOpenIdentityWeb: () -> Unit,
     onOpenDeleteId: () -> Unit,
     modifier: Modifier = Modifier,
+    onSetDeveloperMode: (Boolean) -> Unit = {},
+    onOpenPage: (AccountPage) -> Unit = {},
 ) {
+    val developer = LocalDeveloperMode.current
     val palette = AceTheme.palette
     Column(
         modifier = modifier
@@ -77,6 +83,24 @@ fun SettingsScreen(
             supporting = stringResource(R.string.settings_supporting),
         )
         Spacer(Modifier.height(AceTheme.spacing.card))
+
+        AceCard(Modifier.fillMaxWidth()) {
+            AceSectionLabel(stringResource(R.string.settings_account))
+            Spacer(Modifier.height(AceTheme.spacing.half))
+            AccountPage.entries
+                .filter { developer || it != AccountPage.Webhooks }
+                .forEachIndexed { index, page ->
+                    if (index > 0) AceDivider()
+                    AceListRow(
+                        title = stringResource(pageTitle(page)),
+                        leading = AceSymbols.Shield,
+                        showChevron = true,
+                        onClick = { onOpenPage(page) },
+                    )
+                }
+        }
+
+        Spacer(Modifier.height(AceTheme.spacing.tight))
 
         AceCard(Modifier.fillMaxWidth()) {
             AceSectionLabel(stringResource(R.string.settings_appearance))
@@ -121,6 +145,13 @@ fun SettingsScreen(
                 enabled = biometricAvailable,
                 onCheckedChange = onSetBiometricLock,
             )
+            AceDivider()
+            AceSwitchRow(
+                title = stringResource(R.string.settings_developer),
+                description = stringResource(R.string.settings_developer_description),
+                checked = developer,
+                onCheckedChange = onSetDeveloperMode,
+            )
         }
 
         if (!biometricAvailable && preferences.biometricLockEnabled) {
@@ -133,28 +164,30 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(AceTheme.spacing.tight))
 
-        AceCard(Modifier.fillMaxWidth()) {
-            AceSectionLabel(stringResource(R.string.settings_environment))
-            Spacer(Modifier.height(AceTheme.spacing.step))
-            // Identifiers, not prose: a client id, an issuer and a redirect URI are read
-            // character by character and copied into AIDC, so they render in the mono
-            // face and wrap instead of truncating.
-            val clientId = config.clientId.takeIf { it.isNotBlank() }
-            if (clientId != null) {
-                AceKeyValue(label = stringResource(R.string.settings_client_id), value = clientId, mono = true)
-            } else {
-                AceNotice(
-                    text = stringResource(R.string.settings_no_client_id),
-                    tone = AceNoticeTone.Error,
-                )
+        if (developer) {
+            AceCard(Modifier.fillMaxWidth()) {
+                AceSectionLabel(stringResource(R.string.settings_environment))
+                Spacer(Modifier.height(AceTheme.spacing.step))
+                // Identifiers, not prose: a client id, an issuer and a redirect URI are read
+                // character by character and copied into AIDC, so they render in the mono
+                // face and wrap instead of truncating.
+                val clientId = config.clientId.takeIf { it.isNotBlank() }
+                if (clientId != null) {
+                    AceKeyValue(label = stringResource(R.string.settings_client_id), value = clientId, mono = true)
+                } else {
+                    AceNotice(
+                        text = stringResource(R.string.settings_no_client_id),
+                        tone = AceNoticeTone.Error,
+                    )
+                }
+                Spacer(Modifier.height(AceTheme.spacing.step))
+                AceKeyValue(label = stringResource(R.string.settings_issuer), value = config.issuer, mono = true)
+                Spacer(Modifier.height(AceTheme.spacing.step))
+                AceKeyValue(label = stringResource(R.string.settings_redirect_uri), value = config.redirectUri, mono = true)
             }
-            Spacer(Modifier.height(AceTheme.spacing.step))
-            AceKeyValue(label = stringResource(R.string.settings_issuer), value = config.issuer, mono = true)
-            Spacer(Modifier.height(AceTheme.spacing.step))
-            AceKeyValue(label = stringResource(R.string.settings_redirect_uri), value = config.redirectUri, mono = true)
-        }
 
-        Spacer(Modifier.height(AceTheme.spacing.tight))
+            Spacer(Modifier.height(AceTheme.spacing.tight))
+        }
 
         AceCard(Modifier.fillMaxWidth()) {
             AceSectionLabel(stringResource(R.string.settings_session))

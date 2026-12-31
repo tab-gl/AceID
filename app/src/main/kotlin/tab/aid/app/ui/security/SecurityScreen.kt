@@ -1,5 +1,6 @@
 package tab.aid.app.ui.security
 
+import tab.aid.app.ui.LocalDeveloperMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -87,8 +88,10 @@ fun SecurityScreen(
             SessionCard(state, issuer)
             Spacer(Modifier.height(AceTheme.spacing.card))
             // A recheck updates in place; only a first load is allowed to blank the card.
-            SignalsCard(state, onRefresh, onReauthenticate, reauthenticating)
-            Spacer(Modifier.height(AceTheme.spacing.card))
+            if (LocalDeveloperMode.current || state.status !is SessionStatus.SignedIn) {
+                SignalsCard(state, onRefresh, onReauthenticate, reauthenticating)
+                Spacer(Modifier.height(AceTheme.spacing.card))
+            }
             DevicesCard(state, lastSeenAgeMinutes)
             Spacer(Modifier.height(AceTheme.spacing.card))
             ManageCard(onOpenIdentityWeb)
@@ -151,8 +154,10 @@ private fun SessionCard(state: SecurityViewModel.UiState, issuer: String) {
         Spacer(Modifier.height(AceTheme.spacing.tight))
         AceDivider()
         Spacer(Modifier.height(AceTheme.spacing.tight))
-        InfoRow(stringResource(R.string.security_issuer), issuer)
-        Spacer(Modifier.height(AceTheme.spacing.step))
+        if (LocalDeveloperMode.current) {
+            InfoRow(stringResource(R.string.security_issuer), issuer)
+            Spacer(Modifier.height(AceTheme.spacing.step))
+        }
         InfoRow(stringResource(R.string.security_email), state.email ?: "—")
         Spacer(Modifier.height(AceTheme.spacing.step))
         InfoRow(

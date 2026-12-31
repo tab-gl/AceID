@@ -13,6 +13,12 @@ from the product's own `public/fonts/GeistPixelVF.woff2` and instanced at the fo
 default ELSH axis value. The full licence text ships with the binaries at
 `designsystem/src/main/assets/font-licences/GEIST-PIXEL-OFL.txt`.
 
+## Geist Mono
+
+Upstream: <https://github.com/vercel/geist-font> · Copyright Vercel, SIL Open Font License 1.1.
+Bundled as `designsystem/src/main/res/font/geist_mono.ttf` (from npm `geist@1.10.0`). Licence at
+`designsystem/src/main/assets/font-licences/GEIST-MONO-OFL.txt`.
+
 ## CS Asena Pixel
 
 Ace Yash's own pixel display face (demo cut, A–Z / a–z / space). Bundled as

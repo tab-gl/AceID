@@ -1,5 +1,7 @@
 package tab.aid.data
 
+import tab.aid.core.PageSection
+import tab.aid.core.AccountPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -106,8 +108,8 @@ class AceAccountRepository(
      */
     private fun MeResponse.toAccount(): Account {
         val claims = buildMap<String, Any?> {
-            put("sub", subject)
-            put("name", name)
+            put("sub", subject ?: id)
+            put("name", name ?: displayName)
             put("given_name", givenName)
             put("middle_name", middleName)
             put("family_name", familyName)
@@ -130,7 +132,7 @@ class AceAccountRepository(
                     }
                 },
             )
-            put("picture", picture)
+            put("picture", picture ?: avatarUrl)
             put("zoneinfo", zoneInfo)
             put("locale", locale)
             // The identity service's own profile fields (src/server.js accountResponse):
@@ -208,6 +210,14 @@ class AceAccountRepository(
         }
         val body = response.body() ?: DevicesResponse()
         body.devices.mapNotNull { it.toDomain() }
+    }
+
+    override suspend fun page(page: AccountPage): List<PageSection> = withContext(Dispatchers.IO) {
+        val response: Response<JsonObject> = execute("me/${page.path}") { token ->
+            api.accountPage("Bearer $token", page.path)
+        }
+        val body = response.body() ?: throw AceFailure.ServerError()
+        AccountPageProjector.project(page, body)
     }
 
     override suspend fun activity(limit: Int, page: Int, cursor: String?): ActivityPage = withContext(Dispatchers.IO) {

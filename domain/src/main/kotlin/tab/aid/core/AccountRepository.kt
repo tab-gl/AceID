@@ -45,6 +45,9 @@ interface AccountRepository {
      */
     suspend fun devices(): List<AccountDevice>
 
+    /** `GET /api/me/<page.path>`, projected to rows. Read-only; secrets are never read. */
+    suspend fun page(page: AccountPage): List<PageSection> = emptyList()
+
     /** Public health routes: `/health/live`, `/health/ready`, `/api/health`. */
     suspend fun serviceStatus(): ServiceStatus
 

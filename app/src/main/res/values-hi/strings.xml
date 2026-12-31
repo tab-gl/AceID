@@ -6,6 +6,25 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="scan_fab_label">स्कैन करें</string>
+    <string name="identity_copy_id">अपनी ID कॉपी करें</string>
+    <string name="identity_id_copied">ID कॉपी हो गई</string>
+    <string name="identity_edit_birth_invalid">बीते समय की सही तारीख डालें।</string>
+    <string name="settings_account">खाता</string>
+    <string name="settings_developer">डेवलपर मोड</string>
+    <string name="settings_developer_description">ID, डायग्नोस्टिक्स और डेवलपर पेज दिखाएँ।</string>
+    <string name="page_signin_title">साइन-इन के तरीके</string>
+    <string name="page_browsers_title">भरोसेमंद ब्राउज़र</string>
+    <string name="page_webhooks_title">वेबहुक</string>
+    <string name="page_passkeys">पासकी</string>
+    <string name="page_emails">ईमेल पते</string>
+    <string name="page_providers">जुड़े हुए खाते</string>
+    <string name="page_authenticator">ऑथेंटिकेटर ऐप</string>
+    <string name="page_empty">अभी यहाँ कुछ नहीं है।</string>
+    <string name="page_manage">वेब पर प्रबंधित करें</string>
+    <string name="page_on">चालू</string>
+    <string name="page_off">बंद</string>
+    <string name="page_current">मौजूदा</string>
     <string name="app_name">Ace ID</string>
     <string name="biometric_prompt_title">Ace ID अनलॉक करें</string>
     <string name="biometric_locked">लॉक है</string>
@@ -199,7 +218,6 @@
     <string name="identity_unavailable">प्रोफ़ाइल उपलब्ध नहीं</string>
     <string name="identity_unavailable_body">हम आपकी प्रोफ़ाइल लोड नहीं कर सके।</string>
     <string name="identity_refreshing">आपकी प्रोफ़ाइल रीफ़्रेश हो रही है…</string>
-    <string name="identity_handle">@%1$s</string>
     <string name="identity_email_verified">ईमेल सत्यापित</string>
     <string name="identity_email_unverified">ईमेल असत्यापित</string>
     <string name="identity_oidc_chip">Ace ID द्वारा सत्यापित</string>

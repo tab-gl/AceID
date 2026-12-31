@@ -18,7 +18,6 @@ import tab.aid.app.ui.security.SecurityViewModel
 import tab.aid.core.ServiceHealth
 import tab.aid.core.ServiceStatus
 import tab.aid.core.SessionStatus
-import tab.aid.design.AceIdTheme
 
 /**
  * Security screen behaviour around the one action this client can honestly offer
@@ -59,7 +58,7 @@ class SecurityScreenTest {
     fun aSignedInSessionCanReauthenticate() {
         var reauthenticated = 0
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = state(),
                     issuer = "https://identity.ace-base.cc",
@@ -78,7 +77,7 @@ class SecurityScreenTest {
     fun whileTheBrowserIsOpenTheActionIsNotOfferedTwice() {
         var reauthenticated = 0
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = state(),
                     issuer = "https://identity.ace-base.cc",
@@ -97,7 +96,7 @@ class SecurityScreenTest {
     @Test
     fun signedOutThereIsNothingToReauthenticate() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = state(SessionStatus.SignedOut),
                     issuer = "https://identity.ace-base.cc",
@@ -115,7 +114,7 @@ class SecurityScreenTest {
     @Test
     fun factorManagementIsDescribedAsManagedByTheService() {
         compose.setContent {
-            AceIdTheme(darkTheme = false) {
+            DevTheme {
                 SecurityScreen(
                     state = state(),
                     issuer = "https://identity.ace-base.cc",
