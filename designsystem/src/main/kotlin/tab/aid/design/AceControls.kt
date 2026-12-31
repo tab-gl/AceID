@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -90,11 +91,15 @@ fun AcePrimaryButton(
     shape: Shape = AcePillShape,
 ) {
     val palette = AceTheme.palette
+    // The button's own interaction source, so the squash below sees the same press the
+    // ripple does: a second source would never be pressed.
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = AceTheme.spacing.buttonHeight)
+            .aceSquash(interaction)
             .then(
                 if (loading) {
                     // A button that ignores taps while loading must say so: without this a
@@ -106,6 +111,7 @@ fun AcePrimaryButton(
             ),
         enabled = enabled && !loading,
         shape = shape,
+        interactionSource = interaction,
         colors = ButtonDefaults.buttonColors(
             containerColor = palette.ink,
             contentColor = palette.onInk,
@@ -145,13 +151,16 @@ fun AceSecondaryButton(
     shape: Shape = AcePillShape,
 ) {
     val palette = AceTheme.palette
+    val interaction = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = AceTheme.spacing.buttonHeight),
+            .heightIn(min = AceTheme.spacing.buttonHeight)
+            .aceSquash(interaction),
         enabled = enabled,
         shape = shape,
+        interactionSource = interaction,
         border = BorderStroke(
             AceTheme.spacing.hairline,
             if (enabled) palette.line else palette.lineSoft,
@@ -193,13 +202,16 @@ fun AceProviderButton(
     enabled: Boolean = true,
 ) {
     val palette = AceTheme.palette
+    val interaction = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = AceTheme.spacing.buttonHeightLarge),
+            .heightIn(min = AceTheme.spacing.buttonHeightLarge)
+            .aceSquash(interaction),
         enabled = enabled,
         shape = AceShapeMedium,
+        interactionSource = interaction,
         border = BorderStroke(AceTheme.spacing.hairline, palette.line),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = palette.surface,

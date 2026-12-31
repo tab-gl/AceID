@@ -74,6 +74,26 @@ interface AceIdApi {
         @Header("Authorization") authorization: String,
     ): Response<DevicesResponse>
 
+    /**
+     * Approve a QR sign-in. `POST <issuer>/api/login/qr/approve`.
+     *
+     * The route is the browser's own, and it accepts the mobile app's bearer token
+     * (src/routes/login-approval.js: `recentlyAuthenticatedUser` resolves a bearer token
+     * as well as a cookie). A token issued more than eight hours ago answers 401.
+     */
+    @POST("api/login/qr/approve")
+    suspend fun approveLoginApproval(
+        @Header("Authorization") authorization: String,
+        @Body body: LoginApprovalRequest,
+    ): Response<LoginApprovalResponse>
+
+    /** Deny a QR sign-in. `POST <issuer>/api/login/qr/reject`. */
+    @POST("api/login/qr/reject")
+    suspend fun denyLoginApproval(
+        @Header("Authorization") authorization: String,
+        @Body body: LoginApprovalRequest,
+    ): Response<LoginApprovalResponse>
+
     /** Public liveness probe. */
     @GET("health/live")
     suspend fun live(): Response<Unit>

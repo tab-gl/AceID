@@ -59,15 +59,15 @@ class AppScreensUiTest {
             }
         }
 
-        assertReachable("Your identity")
+        assertReachable("Your profile")
         // The display name appears in both the profile header and the claim list.
         assertReachable("Yash Sharma", index = 0)
         assertReachable("Yash Sharma", index = 1)
         assertReachable("yash@example.test")
-        assertReachable("SUBJECT")
+        assertReachable("ACCOUNT ID")
         assertReachable("user-1")
-        assertReachable("ADDITIONAL CLAIMS")
-        compose.onNodeWithContentDescription("Copy Subject").performClick()
+        assertReachable("MORE DETAILS")
+        compose.onNodeWithContentDescription("Copy Account ID").performClick()
         compose.onNodeWithContentDescription("Copied").assertIsDisplayed()
     }
 
@@ -92,9 +92,9 @@ class AppScreensUiTest {
         assertReachable("northstar-client")
         assertReachable("grant-1")
         assertReachable("OPENID")
-        assertReachable("NO SCOPES")
-        assertReachable("CLIENT ID")
-        assertReachable("GRANT ID")
+        assertReachable("NO EXTRA ACCESS")
+        assertReachable("APP ID")
+        assertReachable("ACCESS ID")
         assertReachable("Refresh")
         compose.onNodeWithText("Refresh").performClick()
         assertEquals(1, refreshes)
@@ -125,30 +125,30 @@ class AppScreensUiTest {
             }
         }
 
-        assertReachable("Your session")
-        assertReachable("Session active")
-        assertReachable("ISSUER")
+        assertReachable("Your sign-in")
+        assertReachable("You’re signed in")
+        assertReachable("ACE ID ADDRESS")
         assertReachable("EMAIL")
-        assertReachable("EMAIL VERIFICATION")
-        assertReachable("Verified")
-        assertReachable("SERVICE SIGNALS")
-        assertReachable("Liveness")
-        assertReachable("Readiness")
-        assertReachable("Application health")
-        assertReachable("DEVICES")
+        assertReachable("EMAIL CONFIRMED")
+        assertReachable("All good")
+        assertReachable("ACE ID STATUS")
+        assertReachable("Running")
+        assertReachable("Taking requests")
+        assertReachable("Overall")
+        assertReachable("WHERE YOU’RE SIGNED IN")
         assertReachable("Pixel 9")
         assertReachable("THIS DEVICE")
         assertReachable("Trusted", substring = true)
         assertReachable("Access revoked", substring = true)
         assertReachable("Unnamed device")
-        assertReachable("Recheck now")
+        assertReachable("Check again")
         assertReachable("Sign in again")
-        assertReachable("MANAGED BY ACE ID")
-        assertReachable("Manage your Ace ID")
+        assertReachable("CHANGED ON THE ACE ID WEBSITE")
+        assertReachable("Open your Ace ID")
 
-        compose.onNodeWithText("Recheck now").performClick()
+        compose.onNodeWithText("Check again").performClick()
         compose.onNodeWithText("Sign in again").performScrollTo().performClick()
-        compose.onNodeWithText("Manage your Ace ID").performScrollTo().performClick()
+        compose.onNodeWithText("Open your Ace ID").performScrollTo().performClick()
         assertEquals(1, refreshes)
         assertEquals(1, reauthentications)
         assertEquals(1, manageActions)
@@ -169,9 +169,9 @@ class AppScreensUiTest {
             }
         }
 
-        assertReachable("Device list unavailable right now.")
+        assertReachable("Couldn’t load your devices right now.")
         compose.runOnIdle { devices.value = emptyList() }
-        assertReachable("No devices are listed for this account.")
+        assertReachable("No devices yet.")
     }
 
     @Test
@@ -209,7 +209,7 @@ class AppScreensUiTest {
         assertReachable("This device")
         assertReachable("APPEARANCE")
         assertReachable("BEHAVIOUR")
-        assertReachable("ENVIRONMENT")
+        assertReachable("APP DETAILS")
         assertReachable("SESSION")
         assertReachable("ABOUT")
         assertReachable("Haptic feedback")
@@ -220,7 +220,7 @@ class AppScreensUiTest {
         assertReachable("Sign out of this device")
         assertReachable("Privacy policy")
         assertReachable("Terms of service")
-        assertReachable("Manage your Ace ID")
+        assertReachable("Open your Ace ID")
         assertReachable("Delete my Ace ID")
 
         compose.onNodeWithText("Dark").performScrollTo().performClick()
@@ -229,7 +229,7 @@ class AppScreensUiTest {
         compose.onNodeWithText("Sign out of this device").performScrollTo().performClick()
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
         compose.onNodeWithText("Terms of service").performScrollTo().performClick()
-        compose.onNodeWithText("Manage your Ace ID").performScrollTo().performClick()
+        compose.onNodeWithText("Open your Ace ID").performScrollTo().performClick()
         compose.onNodeWithText("Delete my Ace ID").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Back").performScrollTo().performClick()
 

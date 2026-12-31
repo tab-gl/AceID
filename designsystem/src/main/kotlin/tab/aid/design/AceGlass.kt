@@ -50,17 +50,19 @@ fun Modifier.aceGlassSource(backdrop: LayerBackdrop): Modifier = layerBackdrop(b
 /**
  * The glass recipe: lift the colours, soften them, then bend the edge.
  *
+ * The three effects and their sizes are the library's own (the LiquidBottomTabs sample in
+ * Kyant0/AndroidLiquidGlass): `vibrancy()` lifts the colours behind the glass so a
+ * monochrome surface does not go grey, `blur(8dp)` softens them, and `lens(24dp, 24dp)`
+ * bends content through a 24dp band at the rim — the refraction is what makes the edge
+ * read as glass rather than as a translucent white shape.
+ *
  * A top-level value, not an inline lambda, so every glass surface runs the same recipe
  * and none of them allocates a new effects block per recomposition.
  */
 private val AceGlassEffects: BackdropEffectScope.() -> Unit = {
-    // Lifts the colours behind the glass before the blur softens them, which is what
-    // keeps a monochrome surface from going grey.
     vibrancy()
-    blur(6.dp.toPx())
-    // The refraction band at the edge: 18dp deep, bending content by 32dp — the wider
-    // band is what makes the rim read as glass over a mostly paper-coloured page.
-    lens(18.dp.toPx(), 32.dp.toPx())
+    blur(8.dp.toPx())
+    lens(24.dp.toPx(), 24.dp.toPx())
 }
 
 /**

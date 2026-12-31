@@ -6,6 +6,20 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!--
+      The camera reads the QR code of an Ace ID sign-in (ScanScreen.kt). It is the only
+      thing the camera is used for, it is requested at the moment the scanner opens, and
+      nothing is recorded or stored: frames are decoded for a QR code and dropped.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!--
+      required="false": the app is fully usable without a camera (signing in happens in
+      the browser), so a device with no camera must still be able to install it. Declaring
+      the feature is what stops the Play listing from implying one.
+    -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <!--
       USE_FINGERPRINT is NOT declared here. It is contributed by androidx.biometric (an api
       dependency of :data) and appears in the merged manifest with no maxSdkVersion. That is
       intentional (AND-12): minSdk is 26, and API 26-27 need USE_FINGERPRINT for biometric unlock.

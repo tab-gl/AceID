@@ -50,6 +50,7 @@ import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTextButton
 import tab.aid.design.AceTheme
+import tab.aid.design.aceStagger
 import tab.aid.design.AceTypeScale
 
 /**
@@ -137,24 +138,35 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(AceTheme.spacing.tight))
                 }
-                AccountCard(account = state.account, onOpen = onOpenIdentity)
+                // Each block settles in a beat after the one above it (aceStagger), so the
+                // page assembles instead of appearing all at once. The modifier is on the
+                // wrapper, not the card, so the card itself keeps its own surface.
+                Box(Modifier.aceStagger(0)) {
+                    AccountCard(account = state.account, onOpen = onOpenIdentity)
+                }
                 Spacer(Modifier.height(AceTheme.spacing.card))
-                ServiceCard(
-                    status = state.serviceStatus,
-                    errorKind = state.serviceErrorKind,
-                    errorDetail = state.serviceErrorDetail,
-                    onOpen = onOpenSecurity,
-                )
+                Box(Modifier.aceStagger(1)) {
+                    ServiceCard(
+                        status = state.serviceStatus,
+                        errorKind = state.serviceErrorKind,
+                        errorDetail = state.serviceErrorDetail,
+                        onOpen = onOpenSecurity,
+                    )
+                }
                 Spacer(Modifier.height(AceTheme.spacing.card))
-                ActivityCard(onOpen = onOpenActivity)
+                Box(Modifier.aceStagger(2)) {
+                    ActivityCard(onOpen = onOpenActivity)
+                }
                 Spacer(Modifier.height(AceTheme.spacing.section))
-                ApplicationsSection(
-                    applications = state.applications,
-                    errorKind = state.applicationsErrorKind,
-                    errorDetail = state.applicationsErrorDetail,
-                    onOpen = onOpenApplications,
-                    onRetry = onRetry,
-                )
+                Box(Modifier.aceStagger(3)) {
+                    ApplicationsSection(
+                        applications = state.applications,
+                        errorKind = state.applicationsErrorKind,
+                        errorDetail = state.applicationsErrorDetail,
+                        onOpen = onOpenApplications,
+                        onRetry = onRetry,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(AceTheme.spacing.display))

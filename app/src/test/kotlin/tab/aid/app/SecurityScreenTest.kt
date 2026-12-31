@@ -125,6 +125,6 @@ class SecurityScreenTest {
                 )
             }
         }
-        assertReachable("Manage your Ace ID")
+        assertReachable("Open your Ace ID")
     }
 }

@@ -23,6 +23,12 @@ splashscreen = "1.2.0"
 # specular rim. KMP artifact; on Android it resolves to backdrop-android.
 backdrop = "2.0.2"
 
+# The QR scanner: CameraX for the preview and the frame stream, ZXing core to decode a
+# QR code out of the luminance plane. ZXing is a plain Java library (no Play Services
+# dependency), so scanning works on a phone with no Google account on it.
+camerax = "1.7.0"
+zxing = "3.5.3"
+
 retrofit = "3.0.0"
 # Still on the last release that publishes com.squareup.okhttp3:okhttp-jvm, which the
 # Android build resolves. Pin bumping is not a drop-in here; see docs/build.md.
@@ -52,6 +58,11 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }

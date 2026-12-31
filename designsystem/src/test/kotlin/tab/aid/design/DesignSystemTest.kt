@@ -252,7 +252,7 @@ class DesignSystemTest {
     }
 
     @Test
-    fun theGlassBottomBarLaysOutEveryDestination() {
+    fun theBottomBarLaysOutEveryDestination() {
         compose.setContent {
             AceIdTheme(darkTheme = false) {
                 AceBottomBar(
@@ -264,7 +264,6 @@ class DesignSystemTest {
                     ),
                     currentRoute = "home",
                     onNavigate = {},
-                    backdrop = NoOpBackdrop,
                 )
             }
         }
@@ -272,6 +271,24 @@ class DesignSystemTest {
         compose.onNodeWithText("Identity").assertIsDisplayed()
         compose.onNodeWithText("Security").assertIsDisplayed()
         compose.onNodeWithText("Applications").assertIsDisplayed()
+    }
+
+    @Test
+    fun theScanFabIsALabelledButtonThatReportsTaps() {
+        var clicked = false
+        compose.setContent {
+            AceIdTheme(darkTheme = false) {
+                AceScanFab(
+                    contentDescription = "Scan a QR code",
+                    onClick = { clicked = true },
+                    backdrop = NoOpBackdrop,
+                )
+            }
+        }
+        // The icon carries no text, so the description is the whole accessible name; the
+        // shell relies on it, and a button without one is unlabelled for a screen reader.
+        compose.onNodeWithContentDescription("Scan a QR code").assertIsDisplayed().performClick()
+        assertTrue(clicked)
     }
 
     @Test

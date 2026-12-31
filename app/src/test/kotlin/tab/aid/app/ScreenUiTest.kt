@@ -94,12 +94,12 @@ class ScreenUiTest {
         // The eyebrow is uppercased by AceEyebrow; the page title is not. This asserted
         // "YOUR ACE ID", which is the *title* text in caps — nothing renders that, so the
         // assertion could never pass.
-        assertReachable("OVERVIEW")
+        assertReachable("YOUR ACCOUNT")
         assertReachable("Your Ace ID")
         assertReachable("Yash Sharma")
         assertReachable("Refresh")
         // AceStatusChip renders its label uppercased.
-        assertReachable("ALL SYSTEMS OPERATIONAL")
+        assertReachable("WORKING NORMALLY")
         assertReachable("Northstar")
     }
 
@@ -222,7 +222,7 @@ class ScreenUiTest {
         assertReachable("SECURITY")
         // The screen never implies it is the full record.
         assertReachable(
-            "Ace ID removes sensitive metadata from these entries before they reach this device.",
+            "Ace ID removes details like your exact location before showing them here.",
         )
     }
 
