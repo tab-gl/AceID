@@ -7,9 +7,10 @@ will name it in every locale until it is.
 
 The translations are the work of the authoring session, not a professional localisation
 service: they are grammatically careful and use the register the product uses (calm, second
-person, no exclamation marks), but a native reviewer should still read them before a store
-release. What the checks guarantee is structural: every key present, every placeholder the
-same type and position, every plural form the language requires.
+person, no exclamation marks). They ship in the app as they are; the review debt is tracked in
+RELEASE-CHECKLIST.md (due 2027-01-31) and the store listing stays English until a native
+speaker has read a locale. What the checks guarantee is structural: every key present, every
+placeholder the same type and position, every plural form the language requires.
 
 Run: python3 tools/write-translations.py [--check]
   --check  fail if a generated file differs from what is on disk (CI-friendly)

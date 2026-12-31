@@ -1,7 +1,9 @@
 # Release checklist
 
 A store release is blocked by every item marked **open**. Items marked **accepted** are
-decisions already taken; each names the file that records the reasoning.
+decisions already taken; each names the file that records the reasoning. Items marked
+**tracked** are dated debts the release owner has decided to carry: they are not blockers, and
+they say what closes them.
 
 ## Store-submission risks (decision gates)
 
@@ -10,13 +12,14 @@ decisions already taken; each names the file that records the reasoning.
   hi or ja until a native reviewer has signed off that locale and this item is revised. This gate
   covers the listing only. It does not cover the in-app strings.
 
-- [ ] **OPEN — review debt for the five in-app locales.** Spanish, German, French, Hindi and
-  Japanese ship in the app and their strings have not been reviewed by a native speaker. Due
-  **2027-01-31** (proposed; the release owner should confirm). Closing it means a native speaker
-  reads every string in `values-<locale>/strings.xml`, and the reviewer, date and scope are recorded
-  in the status table in `docs/localisation.md`. If the release owner decides unreviewed strings
-  must not ship, the locale moves to the `present-not-shipped` state described in
-  `docs/localisation.md`. It is not removed from the tables.
+- [ ] **TRACKED — review debt for the five in-app locales (does not block the release).**
+  Spanish, German, French, Hindi and Japanese ship in the app and their strings have not been
+  reviewed by a native speaker; the release owner accepted that risk, so this is a dated debt and
+  not a gate. Due **2027-01-31** (proposed; the release owner should confirm). Closing it means a
+  native speaker reads every string in `values-<locale>/strings.xml`, and the reviewer, date and
+  scope are recorded in the status table in `docs/localisation.md`. If the release owner later
+  decides unreviewed strings must not ship, the locale moves to the `present-not-shipped` state
+  described in `docs/localisation.md`. It is not removed from the tables.
 
 - [ ] **OPEN — the app's contract with the service is not verified.** The fixtures in
   `data/src/test/resources/contract/` were transcribed from the audit, not captured from the

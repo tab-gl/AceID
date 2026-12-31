@@ -38,9 +38,11 @@ Keeping the table in a reviewable Python file, rather than only the XML, means:
 It proves **nothing about prose quality**. These translations were written in the authoring
 session, are grammatically careful, and use the product's register (second person, calm, no
 exclamation marks) — but they have not been read by a native reviewer. Treat the structure as
-verified and the wording as a good first draft. Before a store release, a native speaker should
-review each locale, and the plural forms deserve particular attention: they are the strings a
-translator most often gets subtly wrong.
+verified and the wording as a good first draft. The five locales ship in the app as they are: the
+review debt is tracked in `RELEASE-CHECKLIST.md` and due 2027-01-31, and the store listing stays
+English only until a native speaker has read a locale and the sign-off is recorded in the status
+table above. The plural forms deserve particular attention: they are the strings a translator
+most often gets subtly wrong.
 
 ## Choices worth knowing about
 
