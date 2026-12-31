@@ -152,18 +152,19 @@ fun SignedInShell(
     // Only the NavHost is recorded: if the floating bar were inside the source it would
     // refract itself.
     val glassBackdrop = rememberAceGlassBackdrop()
+    val haptics = LocalHaptics.current
     // The transition lambdas are not composable, so the specs are read here and captured
-    // by them. The fade stays on the web's own curve (cubic-bezier(.22, 1, .36, 1), as in
-    // tokens.css @view-transition); the movement is a spring: the incoming page rises 24dp and swells from 94% while the outgoing one
-    // lifts and grows slightly past full size. The under-damped scale (0.62) overshoots
-    // its rest size by a hair, which is the part the eye reads as soft rather than as a
-    // slide. The rise spring is a little tighter so the page does not wobble.
+    // by them. Snappy, not showy: the page moves 14dp and swells from 96% on a stiff
+    // spring (520), so the whole switch settles in about 250 ms instead of drifting in
+    // over half a second, and the fade is short enough not to blur the arrival. The
+    // scale keeps a little under-damping (0.68) — the hair of overshoot is what reads as
+    // soft rather than as a slide, without the wobble a looser spring gives.
     val pageEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-    val pageFade = tween<Float>(durationMillis = 200, easing = pageEasing)
-    val pageSlide = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.78f, stiffness = 380f)
-    val pageScale = spring<Float>(dampingRatio = 0.62f, stiffness = 420f)
-    val riseIn = with(LocalDensity.current) { 24.dp.roundToPx() }
-    val liftOut = with(LocalDensity.current) { 16.dp.roundToPx() }
+    val pageFade = tween<Float>(durationMillis = 160, easing = pageEasing)
+    val pageSlide = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.82f, stiffness = 520f)
+    val pageScale = spring<Float>(dampingRatio = 0.68f, stiffness = 560f)
+    val riseIn = with(LocalDensity.current) { 14.dp.roundToPx() }
+    val liftOut = with(LocalDensity.current) { 10.dp.roundToPx() }
 
     // The scan FAB shows its label until the page is scrolled down, then collapses.
     var fabExpanded by remember { mutableStateOf(true) }
@@ -195,22 +196,22 @@ fun SignedInShell(
                 enterTransition = {
                     fadeIn(animationSpec = pageFade) +
                         slideInVertically(animationSpec = pageSlide) { riseIn } +
-                        scaleIn(initialScale = 0.94f, animationSpec = pageScale)
+                        scaleIn(initialScale = 0.96f, animationSpec = pageScale)
                 },
                 exitTransition = {
                     fadeOut(animationSpec = pageFade) +
                         slideOutVertically(animationSpec = pageSlide) { -liftOut } +
-                        scaleOut(targetScale = 1.04f, animationSpec = pageScale)
+                        scaleOut(targetScale = 1.02f, animationSpec = pageScale)
                 },
                 popEnterTransition = {
                     fadeIn(animationSpec = pageFade) +
                         slideInVertically(animationSpec = pageSlide) { riseIn } +
-                        scaleIn(initialScale = 0.94f, animationSpec = pageScale)
+                        scaleIn(initialScale = 0.96f, animationSpec = pageScale)
                 },
                 popExitTransition = {
                     fadeOut(animationSpec = pageFade) +
                         slideOutVertically(animationSpec = pageSlide) { -liftOut } +
-                        scaleOut(targetScale = 1.04f, animationSpec = pageScale)
+                        scaleOut(targetScale = 1.02f, animationSpec = pageScale)
                 },
             ) {
                 composable(Routes.HOME) {
@@ -437,7 +438,12 @@ fun SignedInShell(
             AceBottomBar(
                 items = navItems(),
                 currentRoute = currentRoute,
-                onNavigate = { item -> navController.navigateSingleTop(item.route) },
+                onNavigate = { item ->
+                    // A light tick as the destination lands: the tactile half of the
+                    // icon's pop, and only when it is actually a change.
+                    if (item.route != currentRoute) haptics.tick()
+                    navController.navigateSingleTop(item.route)
+                },
                 backdrop = glassBackdrop,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
