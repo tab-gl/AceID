@@ -341,7 +341,7 @@ private fun CameraScanner(
             // the whole screen, and a SurfaceView sits in its own window layer, so it would
             // not scale with it. The cost is a frame of latency on a viewfinder nobody is
             // recording.
-            implementationMode = PreviewView.ImplementationMode.COMPAT
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
     }
     val currentOnScanned by rememberUpdatedState(onScanned)
