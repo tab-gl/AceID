@@ -80,9 +80,41 @@ with retry) are one click away, and they carry no ViewModel wiring to drift.
 ./gradlew testDebugUnitTest           # domain, data, design system, app (JVM)
 ./gradlew lintDebug                   # Android Lint, abortOnError = true
 ./gradlew assembleDebug               # debug APK (universal)
-./gradlew assembleRelease             # minified unsigned release
+./gradlew assembleRelease             # minified release; signed when a keystore is set
 ./gradlew connectedDebugAndroidTest   # instrumented Compose test (needs a device)
 ```
+
+### Release signing
+
+The keystore is never committed. `app/build.gradle.kts` reads four environment variables
+and signs `assembleRelease` when they are present; without them the release build stays
+unsigned.
+
+| Variable | Value |
+| --- | --- |
+| `ACEID_KEYSTORE_FILE` | path to the PKCS#12 keystore |
+| `ACEID_KEYSTORE_PASSWORD` | store password |
+| `ACEID_KEY_ALIAS` | key alias (`ace-id`) |
+| `ACEID_KEY_PASSWORD` | key password (the same as the store password for a PKCS#12 store) |
+
+In CI the keystore is not a file: `.github/workflows/android.yml` decodes
+`ACEID_KEYSTORE_BASE64` (the base64 of the `.p12`) into the runner's temp directory,
+exports `ACEID_KEYSTORE_FILE`, and the release APK is uploaded as `ace-id-release-apk`.
+The other three secrets carry the same names as the variables above. Without the secrets
+the signing steps are skipped and the build stays green.
+
+To generate a new key (any JDK, or `openssl`):
+
+```bash
+keytool -genkeypair -v -keystore ace-id-release.p12 -storetype PKCS12 \
+  -alias ace-id -keyalg RSA -keysize 2048 -validity 10950 \
+  -dname "CN=Ace ID for Android, O=The Ace Base, OU=Ace ID"
+base64 -w0 ace-id-release.p12   # -> ACEID_KEYSTORE_BASE64
+```
+
+Keep a copy of the keystore and its passwords somewhere durable: an APK update must be
+signed with the same key as the installed one, so losing it means a new application id or
+an uninstall on every device.
 
 Per-ABI APKs, when a build has to be handed out per architecture:
 
