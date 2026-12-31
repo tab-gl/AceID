@@ -5,16 +5,18 @@ decisions already taken; each names the file that records the reasoning.
 
 ## Store-submission risks (decision gates)
 
-- [ ] **OPEN — five shipped locales have no native review.** Spanish (`es`), German (`de`),
-  French (`fr`), Hindi (`hi`) and Japanese (`ja`) were written by the authoring session, not a
-  localisation service. Submitting a store listing in these languages is a release decision, and
-  it needs one of the following, recorded before submission:
-  - **(a)** a native reviewer's sign-off for each locale, named and dated in the status table in
-    `docs/localisation.md`; or
-  - **(b)** the five locale directories removed from the build, so the store listing is English
-    only until review is done.
+- [x] **DECIDED — the store listing is English only for the first release.** Recorded by the
+  release owner on 2026-12-23. No store listing text or screenshots are submitted in es, de, fr,
+  hi or ja until a native reviewer has signed off that locale and this item is revised. This gate
+  covers the listing only. It does not cover the in-app strings.
 
-  Owner of this decision: the release owner. Neither option has been chosen.
+- [ ] **OPEN — review debt for the five in-app locales.** Spanish, German, French, Hindi and
+  Japanese ship in the app and their strings have not been reviewed by a native speaker. Due
+  **2027-01-31** (proposed; the release owner should confirm). Closing it means a native speaker
+  reads every string in `values-<locale>/strings.xml`, and the reviewer, date and scope are recorded
+  in the status table in `docs/localisation.md`. If the release owner decides unreviewed strings
+  must not ship, the locale moves to the `present-not-shipped` state described in
+  `docs/localisation.md`. It is not removed from the tables.
 
 - [ ] **OPEN — the app's contract with the service is not verified.** The fixtures in
   `data/src/test/resources/contract/` were transcribed from the audit, not captured from the
