@@ -146,6 +146,43 @@ jobs:
           ACEID_KEY_PASSWORD: ${{ secrets.ACEID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
+      - name: APK size budget (performance checklist 86, 91)
+        # Records the built sizes in the run summary and fails when one passes its budget.
+        # The budgets are regression ceilings, not targets: the debug APK is ~21 MB (four
+        # ABIs, no shrinking) and the release APK is an order of magnitude smaller once R8
+        # and resource shrinking have run. Raise a number only with a measurement that
+        # says why.
+        run: |
+          set -uo pipefail
+          fail=0
+          {
+            echo "### APK sizes"
+            echo ""
+            echo "| APK | Size | Budget |"
+            echo "| --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          check() {
+            local label="$1" pattern="$2" budget_mb="$3"
+            local file
+            file=$(ls $pattern 2>/dev/null | head -1 || true)
+            if [ -z "$file" ]; then
+              echo "::notice title=APK size budget::no $label APK was built"
+              return 0
+            fi
+            local bytes mb
+            bytes=$(stat -c%s "$file")
+            mb=$(awk "BEGIN{printf \"%.2f\", $bytes/1048576}")
+            echo "| $label | ${mb} MB | ${budget_mb} MB |" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=APK size::$label $mb MB ($file)"
+            if awk "BEGIN{exit !($mb > $budget_mb)}"; then
+              echo "::error title=APK size budget::$label is ${mb} MB, over the ${budget_mb} MB budget"
+              fail=1
+            fi
+          }
+          check debug 'app/build/outputs/apk/debug/*.apk' 32
+          check release 'app/build/outputs/apk/release/*.apk' 16
+          exit $fail
+
       # A red test run otherwise logs only "AssertionError at File.kt:263" — the line of
       # the test's `fun ... = runTest {` declaration, not the failing assertion — while
       # the message itself sits in the JUnit XML inside the artifact zip. This prints it

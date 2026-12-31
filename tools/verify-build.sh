@@ -126,6 +126,15 @@ else
   fail=1
 fi
 
+# 7b2. Performance checklist 08: every catalog entry is referenced by a module.
+if python3 tools/check-unused-dependencies.py >/tmp/check-unused-deps.log 2>&1; then
+  report "Unused dependency catalog entries" "ok"
+else
+  report "Unused dependency catalog entries" "FAILED (tools/check-unused-dependencies.py)"
+  sed 's/^/    /' /tmp/check-unused-deps.log >&2
+  fail=1
+fi
+
 # 7c. Translations: every locale has every string, placeholders match by type and position,
 #     and every plural carries the forms its language requires. A missing translation falls
 #     back to English silently; a mistyped placeholder crashes only in that locale, on a device.

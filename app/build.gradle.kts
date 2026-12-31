@@ -264,6 +264,9 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
+    // Leak detection in debug builds only (performance checklist 65): it installs an
+    // Activity/Fragment watcher and reports retained objects after a GC. Not in release.
+    debugImplementation(libs.leakcanary.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

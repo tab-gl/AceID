@@ -25,16 +25,16 @@ than passed — a missing test is not a pass.
 
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
-| 01 | Show loading skeletons | ✅ | `AceListSkeleton` on the loading state of Home, Identity, Security, Applications and Activity (`*Screen.kt`) |
+| 01 | Show loading skeletons | ✅ | `AceListSkeleton` with a shimmer sweep (`AceSkeleton`), and `AceMorph` resizes the skeleton into the loaded cards as one element (Home). Reduced motion leaves the bars flat |
 | 02 | Progressive content loading | ✅ | Home renders each of its three cards from its own result as the parallel loads land (`HomeViewModel`) |
 | 03 | Optimistic UI with rollback | ✅ | Local preferences (theme, haptics, app lock) apply instantly; profile save waits for the server because the POST is not idempotent |
 | 04 | Avoid unnecessary re-renders | ✅ | `StateFlow` + `collectAsStateWithLifecycle`; the graph paper writes draw-phase state only, so pointer moves recompose nothing |
 | 05 | Virtualize large lists | ✅ | Activity log is a `LazyColumn` with stable `key = { it.id }` |
 | 06 | Prevent layout shifts | ✅ | Compose; skeletons and cards reserve their own space, no late-arriving layout |
 | 07 | Code splitting | — | One APK; R8 removes what is unused |
-| 08 | Remove unused code and dependencies | ⚠️ | Dependencies are declared once in `gradle/libs.versions.toml` and R8 strips unused code; no automated unused-dependency check |
+| 08 | Remove unused code and dependencies | ✅ | `tools/check-unused-dependencies.py` runs in `verify-build.sh --static`: every catalog alias and version entry must be referenced by a module; R8 strips unused code |
 | 09 | Move heavy work off the UI thread | ✅ | Every repository call is `withContext(Dispatchers.IO)` |
-| 10 | Optimize animations and transitions | ✅ | 220 ms page transitions on the product's cubic-bezier; expressive motion scheme; graph paper animates a draw phase, not a composition |
+| 10 | Optimize animations and transitions | ✅ | Spring page transitions; press squash and tab pop read `AceMotion.animationsEnabled()` so the system animator scale turns them off; graph paper animates a draw phase, not a composition |
 | 11 | Defer non-critical third-party scripts | — | No third-party SDKs or scripts |
 | 12 | Smart prefetching | — | No predictive prefetch; the shared claim cache removes the repeat fetch instead |
 
@@ -104,16 +104,16 @@ than passed — a missing test is not a pass.
 | --- | --- | --- | --- |
 | 63 | Improve cold and warm app startup | ✅ | Splash holds until the session is restored (`MainActivity`); the dependency graph is lazy |
 | 64 | Reduce app download size | ✅ | `isMinifyEnabled` + `isShrinkResources`; vector icons; opt-in per-ABI splits |
-| 65 | Detect and fix memory leaks | ⚠️ | No leak detector (LeakCanary is not a dependency); listeners are disposed and the Activity is held by a weak reference (`ActivityProvider`) |
+| 65 | Detect and fix memory leaks | ✅ | LeakCanary 2.14 on `debugImplementation` only (`app/build.gradle.kts`); listeners are disposed and the Activity is held by a weak reference (`ActivityProvider`). Reports appear on a debug device |
 | 66 | Optimize battery consumption | ✅ | No sensors, no wake locks, no polling |
-| 67 | Minimize unnecessary background activity | ✅ | No services or workers; nothing runs in the background |
+| 67 | Minimize unnecessary background activity | ✅ | One WorkManager job (`ActivityCheckWorker`) every six hours, and it returns immediately unless the Settings switch is on |
 | 68 | Offline support and local storage | ✅ | Offline banner, cached claims, DataStore preferences, a failed refresh keeps the rows on screen |
-| 69 | Optimize background data synchronization | ✅ | No background sync; refresh happens on foreground return |
+| 69 | Optimize background data synchronization | ✅ | No background sync; refresh happens on foreground return. The alert worker reads one page of 25 entries per six hours and only while enabled |
 | 70 | Enable production build optimizations | ✅ | Release: R8 minify + resource shrinking + `proguard-android-optimize.txt` |
 | 71 | Android Baseline and Startup Profiles | ⚠️ | None yet; generating one needs a device or emulator, which this sandbox does not have |
 | 72 | Delay non-critical SDK initialization | ✅ | Everything in `AppContainer` is `lazy`; `Application.onCreate` builds the container only |
 | 73 | Find ANRs, UI hangs and dropped frames | 🔬 | No profiler run here; no in-app frame or ANR reporting |
-| 74 | Optimize GPS, camera and sensor usage | — | The app uses none |
+| 74 | Optimize GPS, camera and sensor usage | ✅ | No GPS or sensors. The camera is bound only while the QR scanner screen is composed and unbound on dispose (`ScanScreen`) |
 
 ### AI-powered applications (75–84)
 
@@ -126,12 +126,12 @@ than passed — a missing test is not a pass.
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
 | 85 | Measure performance before optimization | 🔬 | Needs a release build on a device |
-| 86 | Set performance budgets | ⚠️ | No written budget for startup or frame time |
+| 86 | Set performance budgets | ⚠️ | Size budget enforced in CI (debug 32 MB, release 16 MB, reported in the run summary). No written budget yet for startup or frame time |
 | 87 | Audit Core Web Vitals | — | Not a website |
 | 88 | Measure API p50, p95 and p99 | — | Server-side telemetry |
 | 89 | Test on low-end mobile devices | 🔬 | No device here |
 | 90 | Test on slow and unstable networks | 🔬 | No device here; the offline path is covered by unit tests |
-| 91 | Analyze app size | ⚠️ | CI builds the release APK but no size report is recorded |
+| 91 | Analyze app size | ✅ | The "APK size budget" CI step records the built debug and release APK sizes in the run summary and fails over budget |
 | 92 | Test with realistic large datasets | ✅ | Activity paging tested at the contract's page-depth cap; cursor and page fixtures |
 | 93 | Load, stress and spike tests | — | Server-side |
 | 94 | Long-duration soak testing | 🔬 | Not run |
@@ -238,12 +238,26 @@ than passed — a missing test is not a pass.
 
 ---
 
-## What this pass changed
+## What the 2026-12-30 pass changed
 
 - **Checklist 28 (jitter):** retry delays now add up to 50% jitter
   (`AceAccountRepository.jittered`); `Retry-After` is still honoured as sent.
 - **Item 61 (dependency updates):** `.github/dependabot.yml` for Gradle and GitHub
   Actions, weekly, grouped.
-- Everything else that needed work above is left as a named gap rather than a guessed
-  fix: baseline profiles, a leak detector, crash reporting, a performance budget, a
-  size report and release-build measurements all need a device or a product decision.
+
+## What the 2026-12-31 pass changed
+
+- **08 (unused dependencies):** `tools/check-unused-dependencies.py`, wired into
+  `verify-build.sh --static`; it fails on a catalog alias or version entry no module uses.
+- **65 (memory leaks):** LeakCanary 2.14, debug builds only.
+- **86 / 91 (size budget, app size):** the "APK size budget" step in `android.yml`
+  measures both APKs, writes them to the run summary and fails over budget.
+- **01 (skeletons):** the skeleton shimmers and morphs into the loaded content through one
+  `AceMorph` container instead of being swapped for it.
+- **67 / 69 (background work):** the periodic sign-in alert worker — six-hourly, opt-in,
+  one 25-entry page per run.
+- **74 (camera):** the QR scanner binds the camera only while its screen is composed.
+
+Still open, each needing a device or a product decision rather than a code change:
+baseline profiles (71), a startup/frame budget (86), RUM and crash reporting (95, 97),
+benchmarks (99), and any before-and-after measurement (85, 100).
