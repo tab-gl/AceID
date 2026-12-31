@@ -72,6 +72,9 @@ android {
             val storePath = System.getenv("ACEID_KEYSTORE_FILE")
             if (!storePath.isNullOrBlank()) {
                 storeFile = file(storePath)
+                // The generated release key is a PKCS#12 store; naming the type keeps the
+                // build from guessing from the file extension.
+                storeType = "PKCS12"
                 storePassword = System.getenv("ACEID_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ACEID_KEY_ALIAS")
                 keyPassword = System.getenv("ACEID_KEY_PASSWORD")
