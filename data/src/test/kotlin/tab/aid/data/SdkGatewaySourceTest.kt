@@ -56,8 +56,11 @@ class SdkGatewaySourceTest {
         // resolve; the count is converted explicitly rather than left to overload choice.
         val replacements = Regex("claims\\?\\.replace\\(signedIn\\.account\\)").findAll(text).count()
         assertEquals(
-            "Every sign-in path (login, redirect callback, device grant) must replace the cache",
-            3L,
+            // Two paths replace the cache: the redirect callback (which is also where the
+            // browser sign-in lands while the PAR workaround is in place) and the device
+            // grant. signIn() itself awaits the redirect instead of exchanging the code.
+            "Every sign-in path (redirect callback, device grant) must replace the cache",
+            2L,
             replacements.toLong(),
         )
         assertFalse(
