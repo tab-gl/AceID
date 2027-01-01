@@ -24,6 +24,7 @@ import android.os.Process
 import android.os.SystemClock
 import androidx.compose.ui.platform.LocalContext
 import app.tab.aid.CrashGuard
+import app.tab.aid.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
