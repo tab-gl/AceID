@@ -1,11 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solar Icon Set (clipboard-linear) — CC BY 4.0, https://icon-sets.iconify.design/solar/. Converted to a VectorDrawable, bound to ?attr/currentColor. -->
+<!-- Hugeicons (clipboard) — MIT, https://icon-sets.iconify.design/hugeicons/. Converted to a VectorDrawable, bound to ?attr/currentColor. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#00000000" android:strokeColor="?attr/currentColor" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M16 4.00174C18.175 4.01385 19.3529 4.1103 20.1213 4.87868C21 5.75736 21 7.17157 21 10V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H9C6.17157 22 4.75736 22 3.87868 21.1213C3 20.2426 3 18.8284 3 16V10C3 7.17157 3 5.75736 3.87868 4.87868C4.64706 4.1103 5.82497 4.01385 8 4.00174"/>
-    <path android:fillColor="#00000000" android:strokeColor="?attr/currentColor" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M8 14H16"/>
-    <path android:fillColor="#00000000" android:strokeColor="?attr/currentColor" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M7 10.5H17"/>
-    <path android:fillColor="#00000000" android:strokeColor="?attr/currentColor" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M9 17.5H15"/>
-    <path android:fillColor="#00000000" android:strokeColor="?attr/currentColor" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M9.5 6H14.5C15.3284 6 16 5.32843 16 4.5V3.5C16 2.67157 15.3284 2 14.5 2H9.5C8.67157 2 8 2.67157 8 3.5V4.5C8 5.32843 8.67157 6 9.5 6Z"/>
+    <path android:pathData="m17.024 3.034l-.955-.255c-2.7-.72-4.05-1.079-5.113-.468c-1.064.61-1.426 1.953-2.15 4.637l-1.022 3.797c-.724 2.685-1.086 4.027-.471 5.085c.614 1.057 1.964 1.417 4.664 2.136l.954.255c2.7.72 4.05 1.079 5.114.468c1.063-.61 1.425-1.953 2.148-4.637l1.023-3.797c.724-2.685 1.085-4.027.471-5.085s-1.963-1.417-4.664-2.136Z"
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/currentColor"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M16.854 7.433c0 .814-.664 1.474-1.483 1.474c-.818 0-1.482-.66-1.482-1.474s.664-1.474 1.482-1.474c.82 0 1.483.66 1.483 1.474Z"
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/currentColor"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="m12 20.946l-.952.26c-2.694.733-4.04 1.1-5.102.477c-1.06-.622-1.422-1.99-2.143-4.728l-1.021-3.872c-.722-2.737-1.083-4.106-.47-5.184C2.842 6.966 4 7 5.5 7"
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/currentColor"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

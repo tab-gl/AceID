@@ -42,6 +42,18 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — Hugeicons, an animated tab, pills everywhere
+
+- **Icons are Hugeicons now** (MIT) instead of the Solar Icon Set: all 40 `AceSymbols`
+  glyphs regenerated from the set's SVG source into `ic_ace_*_linear.xml` (the set's own
+  1.5 stroke) and `ic_ace_*_bold.xml` (same geometry at 2.2, the selected cut), still
+  bound to `?attr/currentColor`. Brand marks (logo, Instagram, Bluesky) unchanged.
+- **The current tab animates** — `NavBeat` keyframes on the selected bottom-bar icon,
+  after hugeicons-animated's gestures: home squashes and hops, the person's head bobs,
+  the shield bounces, the grid ripples. Reduced motion still rests.
+- **Everything is round**: chips and fields are pills (50%), tiles 24dp, cards 28dp,
+  sheets 32dp; buttons were already pills.
+
 ## Unreleased — PrismalAGSL replaces Kyant0 for the glass
 
 - **Liquid glass is now styropyr0/PrismalAGSL** (`com.github.styropyr0:PrismalAGSL` 1.0.7,

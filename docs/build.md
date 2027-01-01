@@ -211,9 +211,9 @@ What *was* verified in the sandbox:
   error rule in this repo cites the file it came from (`docs/backend-integration.md`).
 - Font binaries were produced from the OFL Fontsource releases and inspected
   (names, weights, upright/italic).
-- The interface glyph drawables in `designsystem/src/main/res/drawable/` are the Solar
-  Icon Set's `linear` and `bold` cuts (`ic_ace_*_linear.xml`, `ic_ace_*_bold.xml`),
-  converted from the set's SVG source and bound to `?attr/currentColor` for tinting; the
+- The interface glyph drawables in `designsystem/src/main/res/drawable/` are Hugeicons
+  (`ic_ace_*_linear.xml`, `ic_ace_*_bold.xml`), converted from the set's SVG source and
+  bound to `?attr/currentColor` for tinting; the
   brand marks (`ic_ace_mark.xml`, `ic_ace_logo.xml`, `ic_ace_instagram.xml`,
   `ic_ace_bluesky.xml`) stay Ace ID artwork. CI verifies every glyph is tintable.
 - `AceSymbols` references were cross-checked against the generated drawable

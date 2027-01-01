@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Status-bar glyph for the sign-in alert: a simple shield, drawn to the 24dp status icon
-  grid with a solid fill so the system can tint it. Kept apart from the Solar pack because
+  grid with a solid fill so the system can tint it. Kept apart from the Hugeicons pack because
   status icons must be a single-colour silhouette with no padding of their own.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

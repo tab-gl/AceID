@@ -12,18 +12,20 @@ import androidx.compose.ui.unit.dp
 /**
  * The Ace ID icon pack.
  *
- * The app's interface glyphs are the Solar Icon Set
- * (https://icon-sets.iconify.design/solar, CC BY 4.0), 24×24. Every symbol carries two
- * cuts of its glyph: [icon] is Solar's `linear` cut and [boldIcon] its `bold` cut, each
- * converted from the set's SVG source to a `VectorDrawable` with fill/stroke bound to
- * `?attr/currentColor` so it can be tinted. Nothing is redrawn.
+ * The app's interface glyphs are the Hugeicons set
+ * (https://icon-sets.iconify.design/hugeicons, MIT), 24×24, rounded stroke geometry.
+ * Every symbol carries two cuts of its glyph: [icon] is the set's own 1.5 stroke and
+ * [boldIcon] the same geometry at 2.2 — the heavier cut the selected destination wears.
+ * Each is converted from the set's SVG source to a `VectorDrawable` with fill/stroke
+ * bound to `?attr/currentColor` so it can be tinted. Nothing is redrawn.
  *
  * [AceIcon] draws the linear cut by default and the bold cut when `filled = true` — the
- * bottom bar uses the bold cut for the selected destination.
+ * bottom bar uses the bold cut for the selected destination, and animates it on the
+ * way in (see `AceNavIcon` in AceNavigation.kt, after hugeicons-animated's gestures).
  *
  * Ace ID's own brand marks (the logo, and the Instagram and Bluesky marks) are not in
- * Solar and stay the product's artwork, so they have one cut for both. Provider logos
- * live in [AceProvider].
+ * Hugeicons and stay the product's artwork, so they have one cut for both. Provider
+ * logos live in [AceProvider].
  */
 enum class AceSymbols(val icon: Int, val boldIcon: Int = icon) {
     User(R.drawable.ic_ace_user_linear, R.drawable.ic_ace_user_bold),

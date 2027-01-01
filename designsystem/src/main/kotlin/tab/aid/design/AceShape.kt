@@ -20,16 +20,17 @@ import androidx.compose.ui.unit.dp
  * louder.
  *
  * The slots are named after what they hold rather than after a size, because that is
- * how the components pick them: [AceShapeExtraSmall] for chips and badges,
- * [AceShapeSmall] for fields, [AceShapeMedium] for tiles, [AceShapeLarge] for cards,
- * [AceShapeExtraLarge] for sheets, and [AcePillShape] for buttons and the navigation
- * indicator.
+ * how the components pick them: [AceShapeExtraSmall] for chips and badges and
+ * [AceShapeSmall] for fields are full pills (50% of the short side), [AceShapeMedium]
+ * for tiles, [AceShapeLarge] for cards, [AceShapeExtraLarge] for sheets, and
+ * [AcePillShape] for buttons and the navigation indicator. Every control is round now —
+ * there is no square corner left in the interface.
  */
-val AceShapeExtraSmall: CornerBasedShape = RoundedCornerShape(8.dp)
-val AceShapeSmall: CornerBasedShape = RoundedCornerShape(12.dp)
-val AceShapeMedium: CornerBasedShape = RoundedCornerShape(16.dp)
-val AceShapeLarge: CornerBasedShape = RoundedCornerShape(24.dp)
-val AceShapeExtraLarge: CornerBasedShape = RoundedCornerShape(28.dp)
+val AceShapeExtraSmall: CornerBasedShape = RoundedCornerShape(percent = 50)
+val AceShapeSmall: CornerBasedShape = RoundedCornerShape(percent = 50)
+val AceShapeMedium: CornerBasedShape = RoundedCornerShape(24.dp)
+val AceShapeLarge: CornerBasedShape = RoundedCornerShape(28.dp)
+val AceShapeExtraLarge: CornerBasedShape = RoundedCornerShape(32.dp)
 
 /** A full round: `50%` of the short side. Material 3 Expressive buttons are pills. */
 val AcePillShape: CornerBasedShape = RoundedCornerShape(percent = 50)

@@ -75,11 +75,11 @@ class DesignSystemTest {
     fun theSystemRunsOnTheExpressiveShapeScale() {
         // Material 3 Expressive: corners round with the size of the container, so the
         // Material shape slots are the expressive scale rather than a right angle.
-        assertEquals(RoundedCornerShape(8.dp), AceShapeExtraSmall)
-        assertEquals(RoundedCornerShape(12.dp), AceShapeSmall)
-        assertEquals(RoundedCornerShape(16.dp), AceShapeMedium)
-        assertEquals(RoundedCornerShape(24.dp), AceShapeLarge)
-        assertEquals(RoundedCornerShape(28.dp), AceShapeExtraLarge)
+        assertEquals(RoundedCornerShape(percent = 50), AceShapeExtraSmall)
+        assertEquals(RoundedCornerShape(percent = 50), AceShapeSmall)
+        assertEquals(RoundedCornerShape(24.dp), AceShapeMedium)
+        assertEquals(RoundedCornerShape(28.dp), AceShapeLarge)
+        assertEquals(RoundedCornerShape(32.dp), AceShapeExtraLarge)
         assertEquals(AceShapeExtraSmall, AceShapes.extraSmall)
         assertEquals(AceShapeSmall, AceShapes.small)
         assertEquals(AceShapeMedium, AceShapes.medium)

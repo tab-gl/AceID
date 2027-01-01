@@ -30,16 +30,18 @@ Liquid-glass surfaces (backdrop sampling, AGSL lens refraction, specular rim and
 shadow), resolved from JitPack as `com.github.styropyr0:PrismalAGSL:1.0.7` and not
 vendored into this repository.
 
-## Solar Icon Set
+## Hugeicons
 
-Upstream: <https://icon-sets.iconify.design/solar> · © 480 Design · **CC BY 4.0**
-(<https://creativecommons.org/licenses/by/4.0/>).
+Upstream: <https://icon-sets.iconify.design/hugeicons> · © Hugeicons · **MIT License**
+(<https://opensource.org/licenses/MIT>).
 
 The interface glyphs in `designsystem/src/main/res/drawable/ic_ace_*_linear.xml` and
-`ic_ace_*_bold.xml` are Solar's `linear` and `bold` cuts of its 24×24 icons, converted
-from the set's SVG source. The only modification is that `fill` / `stroke` is bound to
-`?attr/currentColor` so a `VectorDrawable` can be tinted; geometry is untouched.
-Attribution: "Solar Icon Set by 480 Design, licensed under CC BY 4.0."
+`ic_ace_*_bold.xml` are Hugeicons' 24×24 rounded-stroke icons, converted from the set's
+SVG source (the `@iconify-json/hugeicons` data). The only modification is that `fill` /
+`stroke` is bound to `?attr/currentColor` so a `VectorDrawable` can be tinted, and the
+bold cut is the same geometry at a 2.2 stroke; the shapes are untouched. The selected
+bottom-bar icon's beat follows the gestures of the MIT
+[hugeicons-animated](https://github.com/enesgules/hugeicons-animated) collection.
 
 ## Ace ID brand artwork
 

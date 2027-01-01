@@ -20,7 +20,7 @@ Ace ID's visual language is **editorial paper-and-ink**:
 | --- | --- |
 | Background | Warm off-white paper (`--ace-bg: #F5F5F2`), not grey, not tinted |
 | Ink | Near-black (`--ace-fg: #111111`) used for text **and** borders **and** filled buttons |
-| Corners | Material 3 Expressive shape scale: 8dp chips, 12dp fields, 16dp tiles, 24dp cards, 28dp sheets, full-round buttons and navigation indicator |
+| Corners | Fully rounded throughout: pills for chips, fields, buttons and the navigation indicator; 24dp tiles, 28dp cards, 32dp sheets |
 | Borders | `1px solid var(--ace-line)`; `2px` for featured surfaces |
 | Shadow | Hard offset (`4px 4px 0`), plus one soft ambient shadow on the sign-in card |
 | Type | Geist Pixel for UI, CS Asena Pixel for display headings |
@@ -114,11 +114,11 @@ of the container instead of being square everywhere:
 
 | Token | Radius | Used by |
 | --- | --- | --- |
-| `AceShapeExtraSmall` | 8dp | `AceShapes.extraSmall` — chips and badges |
-| `AceShapeSmall` | 12dp | `AceShapes.small` — text fields, skeletons |
-| `AceShapeMedium` | 16dp | `AceShapes.medium` — action tiles, notices, error states, provider buttons |
-| `AceShapeLarge` | 24dp | `AceShapes.large` — cards |
-| `AceShapeExtraLarge` | 28dp | `AceShapes.extraLarge` — sheets |
+| `AceShapeExtraSmall` | pill (50%) | `AceShapes.extraSmall` — chips and badges |
+| `AceShapeSmall` | pill (50%) | `AceShapes.small` — text fields, skeletons |
+| `AceShapeMedium` | 24dp | `AceShapes.medium` — action tiles, notices, error states, provider buttons |
+| `AceShapeLarge` | 28dp | `AceShapes.large` — cards |
+| `AceShapeExtraLarge` | 32dp | `AceShapes.extraLarge` — sheets |
 | `AcePillShape` | 50% | buttons, text buttons, the navigation indicator, status chips |
 | `AceCircleShape` | 50% | avatars, icon tiles, icon buttons |
 | `AcePixelShape` | — | `MaterialShapes.PixelCircle` — the empty-state glyph tile |
@@ -206,30 +206,31 @@ transform can never be forgotten.
 
 ### The icon pack
 
-The interface glyphs are the **Solar Icon Set** (CC BY 4.0,
-<https://icon-sets.iconify.design/solar>), 24×24. Each of the 39 `AceSymbols` glyphs
-that Solar has an equivalent for ships two cuts of the set's artwork: its `linear` cut
-in `designsystem/src/main/res/drawable/ic_ace_*_linear.xml` and its `bold` cut in
+The interface glyphs are the **Hugeicons** set (MIT,
+<https://icon-sets.iconify.design/hugeicons>), 24×24 rounded-stroke geometry. Each of
+the 40 `AceSymbols` glyphs ships two cuts: the set's own 1.5 stroke in
+`designsystem/src/main/res/drawable/ic_ace_*_linear.xml` and the same geometry at 2.2 in
 `ic_ace_*_bold.xml`. They are the set's own path data, converted from its SVG source to
 a `VectorDrawable`; the only change is that fill/stroke is bound to `?attr/currentColor`
 so it can be tinted. Nothing is redrawn.
 
 `AceSymbols` keeps the product's vocabulary (`User`, `Shield`, `Key`, `Qr`, `Devices`,
-`Gear`, …) so call sites never name a Solar icon: each entry carries the linear cut as
-`icon` and the bold cut as `boldIcon`. `AceIcon` draws the linear cut by default;
+`Gear`, …) so call sites never name a Hugeicons icon: each entry carries the linear cut
+as `icon` and the bold cut as `boldIcon`. `AceIcon` draws the linear cut by default;
 `filled = true` draws the bold one, and the bottom bar passes `filled = selected` so the
-destination you are on is bold and the rest are linear.
+destination you are on is bold and the rest are linear — and animates the newly
+selected one (a scale-and-hop beat on `AceNavIcon`, after hugeicons-animated's gestures).
 
 | Rule | Implementation |
 | --- | --- |
 | Never substitute Material Icons | No `material-icons-*` dependency exists; the strings `Icons.Default` / `Icons.Filled` appear nowhere |
-| Preserve the 24×24 box and silhouette | Path data comes from Solar's SVG source unmodified |
+| Preserve the 24×24 box and silhouette | Path data comes from Hugeicons' SVG source unmodified |
 | Brand marks are not icon-set glyphs | The logo, the fingerprint mark and the Instagram and Bluesky marks stay Ace ID's own artwork, one cut for both |
 | Provider logos stay separate | Provider marks are not in the pack; the app does not fake them |
 
-Solar's linear cut is a 1.5 stroke; the bold cut is a solid fill, so a bold glyph is
-optically heavier than a linear one at the same `size` — which is what marks the
-selected tab.
+Hugeicons' linear cut is a 1.5 stroke; the bold cut is the same path at 2.2, so a bold
+glyph is optically heavier than a linear one at the same `size` — which is what marks
+the selected tab.
 
 ### Brand
 
@@ -248,12 +249,12 @@ selected tab.
 | --- | --- | --- |
 | `AcePrimaryButton` | Material 3 `Button` | 50dp tall, pill, ink fill, surface label, 14sp/700; loading shows the Expressive `LoadingIndicator` |
 | `AceSecondaryButton` | Material 3 `OutlinedButton` | 50dp, pill, surface fill, 1dp ink outline, optional trailing chip |
-| `AceProviderButton` | Material 3 `OutlinedButton` | 52dp, 16dp corners, left-aligned icon + label |
-| `AceTextField` | Material 3 `OutlinedTextField` | floating label, 12dp corners, 1dp→2dp ink outline on focus, error colour + supporting text |
+| `AceProviderButton` | Material 3 `OutlinedButton` | 52dp, pill, left-aligned icon + label |
+| `AceTextField` | Material 3 `OutlinedTextField` | floating label, pill, 1dp→2dp ink outline on focus, error colour + supporting text |
 | `AceSegmented` | Material 3 `SingleChoiceSegmentedButtonRow` | joined segments, selected segment inverts to ink, no check glyph |
 | `AceSwitchRow` | Material 3 `ListItem` + `Switch` | full-row target, ink track when on |
 | `AceListRow` | Material 3 `ListItem` | 56dp, leading glyph, chevron only when it navigates, one TalkBack node |
-| `AceActionTile` | Material 3 `Surface` + `ListItem` | 16dp corners, hairline, icon + title + supporting; `destructive` and `enabled` states |
+| `AceActionTile` | Material 3 `Surface` + `ListItem` | 24dp corners, hairline, icon + title + supporting; `destructive` and `enabled` states |
 | `AceTextButton` | Material 3 `TextButton` | pill, 12sp/700, ≥48dp target, optional hairline outline |
 | `AceCopyableValue` | `AceIconButton` | mono value + copy button, confirms as `Copied` for 2s |
 | `AceCard` | Material 3 `Surface` | 24dp corners, 1dp border, `strong` adds the ink border |
@@ -420,7 +421,7 @@ designsystem/src/main/kotlin/tab/aid/design/
   AceType.kt        GeistPixelFamily, CsAsenaPixelFamily, AceTypeScale, AceTypography
   AceShape.kt       AceSquareShape (the only shape in the system)
   AceDimens.kt      AceSpacing (measured values), LocalAceSpacing
-  AceSymbol.kt      AceSymbols (Solar linear + bold cuts), AceIcon
+  AceSymbol.kt      AceSymbols (Hugeicons linear + bold cuts), AceIcon
   AceBrand.kt       AceMark, AceBrandLockup
   AceSurfaces.kt    AceCard, AceHardShadow, AcePageHeading, AceEyebrow, AceDivider,
                     AceStatusChip, AceSectionLabel, AceAvatar, AceKeyValue
@@ -434,7 +435,7 @@ designsystem/src/main/kotlin/tab/aid/design/
   AceMotion.kt      AceMotion, SteppedEasing
 
 designsystem/src/main/res/
-  drawable/ic_ace_*_linear.xml, ic_ace_*_bold.xml   the Solar Icon Set glyphs
+  drawable/ic_ace_*_linear.xml, ic_ace_*_bold.xml   the Hugeicons glyphs
   drawable/ic_ace_mark.xml, ic_ace_logo.xml, ic_ace_instagram.xml, ic_ace_bluesky.xml   brand marks
   font/*.ttf, *.otf            Geist Pixel (SIL OFL 1.1) and the CS Asena Pixel demo cut
   assets/font-licences/*.txt   their OFL 1.1 texts

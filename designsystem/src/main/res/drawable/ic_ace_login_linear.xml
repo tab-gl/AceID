@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solar Icon Set (login-linear) — CC BY 4.0, https://icon-sets.iconify.design/solar/. Converted to a VectorDrawable, bound to ?attr/currentColor. -->
+<!-- Hugeicons (login-01) — MIT, https://icon-sets.iconify.design/hugeicons/. Converted to a VectorDrawable, bound to ?attr/currentColor. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#00000000" android:strokeColor="?attr/currentColor" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4"/>
-    <path android:fillColor="#00000000" android:strokeColor="?attr/currentColor" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4 12H14M11 15L14 12L11 9"/>
+    <path android:pathData="M8 8c0-.575 0-.822.045-1.075A2.98 2.98 0 0 1 9.833 4.7c.24-.1.523-.165 1.09-.294l2.728-.623c3.39-.774 5.084-1.161 6.217-.27C21 4.405 21 6.126 21 9.568v4.864c0 3.442 0 5.164-1.132 6.055c-1.133.891-2.827.504-6.217-.27l-2.728-.623c-.567-.13-.85-.194-1.09-.294a2.98 2.98 0 0 1-1.788-2.225C8 16.822 8 16.575 8 16"
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/currentColor"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M13 9s3 2.21 3 3s-3 3-3 3m2.5-3H3"
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/currentColor"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -112,20 +114,22 @@ private fun AceNavigationBar(
     ) {
         items.forEach { item ->
             val selected = item.route == currentRoute
-            // The icon pops when its destination is picked: it swells past full size on an
-            // under-damped spring and settles back, so the tap lands on the icon as well
-            // as on the indicator. Only the newly selected item animates — the others just
-            // return to rest.
-            val pop = remember { Animatable(1f) }
+            // The beat the destination plays when it becomes current, after the gestures
+            // of the hugeicons-animated collection: home squashes and hops, the person's
+            // head bobs, the shield bounces, the grid ripples. One progress 0..1 drives
+            // the keyframes, so every glyph's beat is data, not code. Only the newly
+            // selected item animates; the others sit at rest.
+            val beat = remember(item.symbol) { navBeat(item.symbol) }
+            val progress = remember { Animatable(1f) }
             // Read in the composition: animationsEnabled() is composable, and the effect
             // below is not.
             val animate = AceMotion.animationsEnabled()
             LaunchedEffect(selected, animate) {
                 if (selected && animate) {
-                    pop.animateTo(1.22f, spring(dampingRatio = 0.34f, stiffness = 760f))
-                    pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 520f))
+                    progress.snapTo(0f)
+                    progress.animateTo(1f, tween(durationMillis = beat.durationMs, easing = LinearEasing))
                 } else {
-                    pop.animateTo(1f, AceSprings.settle)
+                    progress.snapTo(1f)
                 }
             }
             ShortNavigationBarItem(
@@ -139,8 +143,10 @@ private fun AceNavigationBar(
                         // Bold cut for the destination you are on, linear for the rest.
                         filled = selected,
                         modifier = Modifier.graphicsLayer {
-                            scaleX = pop.value
-                            scaleY = pop.value
+                            val t = progress.value
+                            scaleX = beat.scaleX.at(t)
+                            scaleY = beat.scaleY.at(t)
+                            translationY = beat.translateY.at(t) * size.height
                         },
                     )
                 },
@@ -306,4 +312,79 @@ fun AceBackButton(
             modifier = Modifier.graphicsLayer { rotationZ = 90f },
         )
     }
+}
+
+
+/**
+ * One tab icon's beat: the keyframes a glyph plays when its destination becomes current.
+ *
+ * The numbers are the hugeicons-animated gestures (enesgules/hugeicons-animated, MIT),
+ * in icon fractions: [translateY] is a share of the glyph's height and the scales are
+ * multipliers around its centre. [times] runs 0..1 over [durationMs]. Values between
+ * keyframes are interpolated linearly, which is what the collection's `times` + ease
+ * lists amount to at 60fps on a 22dp glyph.
+ */
+internal class NavBeat(
+    val durationMs: Int,
+    val times: List<Float>,
+    val translateY: List<Float>,
+    val scaleX: List<Float>,
+    val scaleY: List<Float>,
+) {
+    /** The value of [values] at [progress], piecewise linear over [times]. */
+    fun List<Float>.at(progress: Float): Float {
+        if (progress <= times.first()) return first()
+        for (i in 1 until times.size) {
+            if (progress <= times[i]) {
+                val span = times[i] - times[i - 1]
+                val f = if (span <= 0f) 1f else (progress - times[i - 1]) / span
+                return this[i - 1] + (this[i] - this[i - 1]) * f
+            }
+        }
+        return last()
+    }
+}
+
+/** The beat for [symbol]; a plain pop for anything without its own gesture. */
+internal fun navBeat(symbol: AceSymbols): NavBeat = when (symbol) {
+    // home-01: a welcoming hop — the house crouches, springs up, lands with a squash.
+    AceSymbols.Home -> NavBeat(
+        durationMs = 850,
+        times = listOf(0f, 0.18f, 0.42f, 0.6f, 0.78f, 1f),
+        translateY = listOf(0f, 0f, -0.08f, 0f, 0f, 0f),
+        scaleX = listOf(1f, 1.06f, 0.97f, 1.05f, 0.99f, 1f),
+        scaleY = listOf(1f, 0.9f, 1.05f, 0.93f, 1.02f, 1f),
+    )
+    // user: the head bobs and stretches as the shoulders settle.
+    AceSymbols.User -> NavBeat(
+        durationMs = 700,
+        times = listOf(0f, 0.16f, 0.38f, 0.6f, 0.8f, 1f),
+        translateY = listOf(0f, -0.02f, -0.09f, -0.02f, -0.01f, 0f),
+        scaleX = listOf(1f, 1f, 0.98f, 1f, 1f, 1f),
+        scaleY = listOf(1f, 0.95f, 1.03f, 0.93f, 1f, 1f),
+    )
+    // shield-02: a bounce, the shield dips and lifts.
+    AceSymbols.Shield -> NavBeat(
+        durationMs = 750,
+        times = listOf(0f, 0.12f, 0.3f, 0.66f, 0.84f, 1f),
+        translateY = listOf(0f, 0.02f, -0.06f, -0.06f, 0.01f, 0f),
+        scaleX = listOf(1f, 1.02f, 0.98f, 0.98f, 1f, 1f),
+        scaleY = listOf(1f, 0.98f, 1.03f, 1.03f, 1f, 1f),
+    )
+    // grid-view: the tiles assemble with a ripple — the glyph ducks, pops past full
+    // size and settles.
+    AceSymbols.Grid -> NavBeat(
+        durationMs = 600,
+        times = listOf(0f, 0.2f, 0.6f, 1f),
+        translateY = listOf(0f, 0.05f, -0.02f, 0f),
+        scaleX = listOf(1f, 0.74f, 1.1f, 1f),
+        scaleY = listOf(1f, 0.74f, 1.1f, 1f),
+    )
+    else -> NavBeat(
+        durationMs = 420,
+        times = listOf(0f, 0.5f, 1f),
+        translateY = listOf(0f, 0f, 0f),
+        scaleX = listOf(1f, 1.18f, 1f),
+        scaleY = listOf(1f, 1.18f, 1f),
+    )
 }

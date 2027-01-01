@@ -48,7 +48,7 @@ than passed — a missing test is not a pass.
 | 16 | Prioritize critical visible images | — | No raster images |
 | 17 | Compress videos | — | No video |
 | 18 | Optimize fonts, weights and subsets | ✅ | Two faces only: Geist Pixel 843 KB → 644 KB (subset to Basic Latin + Latin-1/Extended-A + punctuation + currency + every character the six locale string files use) and CS Asena Pixel 32 KB kept whole (A–Z a–z and space). Geist Mono was removed entirely; identifiers are Geist Pixel with tabular figures. No Reserved Font Name in the OFL, so the subset ships under the same licence |
-| 19 | Use SVG for suitable icons | ✅ | Vector drawables: 39 Solar glyphs in linear + bold cuts, plus the brand marks |
+| 19 | Use SVG for suitable icons | ✅ | Vector drawables: 40 Hugeicons glyphs in linear + bold cuts, plus the brand marks |
 | 20 | Avoid unnecessary autoplay media | — | No media |
 
 ### API & network (21–35)
