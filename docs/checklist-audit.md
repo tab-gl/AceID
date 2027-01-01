@@ -112,7 +112,7 @@ than passed — a missing test is not a pass.
 | 70 | Enable production build optimizations | ✅ | Release: R8 minify + resource shrinking + `proguard-android-optimize.txt` |
 | 71 | Android Baseline and Startup Profiles | ⚠️ | None yet; generating one needs a device or emulator, which this sandbox does not have |
 | 72 | Delay non-critical SDK initialization | ✅ | Everything in `AppContainer` is `lazy`; `Application.onCreate` builds the container only |
-| 73 | Find ANRs, UI hangs and dropped frames | 🔬 | No profiler run here; no in-app frame or ANR reporting |
+| 73 | Find ANRs, UI hangs and dropped frames | ✅ | Debug builds enable `StrictMode` (`detectAll` and leak detection, log-only) in `AceIdApplication`. Measured frame and ANR numbers still need a device (🔬 in row 85) |
 | 74 | Optimize GPS, camera and sensor usage | ✅ | No GPS or sensors. The camera is bound only while the QR scanner screen is composed and unbound on dispose (`ScanScreen`) |
 
 ### AI-powered applications (75–84)

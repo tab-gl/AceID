@@ -6,6 +6,7 @@ All notable changes to Ace ID for Android. The format follows
 
 ## Unreleased — pull to refresh, alerts open Activity
 
+- Debug builds log main-thread I/O and leaked objects (StrictMode); release is unchanged.
 - Pull to refresh on Overview, Identity, Security, Applications and Activity.
 - Tapping a sign-in alert opens Activity instead of Overview.
 
