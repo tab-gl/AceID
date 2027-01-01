@@ -51,6 +51,7 @@ fun failureMessage(kind: FailureKind?, detail: String? = null): String {
         FailureKind.ResponseRejected -> stringResource(R.string.failure_response_rejected)
         FailureKind.ActivityCursorInvalid -> stringResource(R.string.failure_activity_cursor_invalid)
         FailureKind.ActivityPageLimit -> stringResource(R.string.failure_activity_page_limit)
+        FailureKind.CodeExpired -> stringResource(R.string.failure_code_expired)
         // Handled above; listed so the compiler asks for a decision if a kind is added.
         FailureKind.Configuration, FailureKind.Unknown -> detail.orEmpty()
     }
