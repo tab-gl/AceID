@@ -289,7 +289,8 @@ class AppViewModel(
             FailureKind.SecureConnection,
             FailureKind.ResponseRejected,
             FailureKind.ActivityCursorInvalid,
-            FailureKind.ActivityPageLimit -> eventFor(failure)
+            FailureKind.ActivityPageLimit,
+            FailureKind.CodeExpired -> eventFor(failure)
             // Protocol failures are not actionable through the exception text. Give the
             // user a safe explanation instead of leaking provider data or showing a generic
             // transport error.

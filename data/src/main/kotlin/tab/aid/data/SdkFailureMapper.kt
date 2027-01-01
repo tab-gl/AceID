@@ -51,6 +51,7 @@ internal object SdkFailureMapper {
         when (oauthErrorCode) {
             "invalid_grant" -> return AceFailure.SessionExpired()
             "slow_down" -> return AceFailure.RateLimited()
+            "expired_token" -> return AceFailure.CodeExpired()
             "server_error", "temporarily_unavailable" -> return AceFailure.ServerError()
         }
 

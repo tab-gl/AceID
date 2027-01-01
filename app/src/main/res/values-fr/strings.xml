@@ -296,6 +296,17 @@
     <string name="notification_title">Nouvelle connexion : %1$s</string>
     <string name="notification_more">%1$d de plus depuis votre dernière vérification</string>
     <string name="notification_body_fallback">Ouvrez Ace ID pour voir les détails</string>
+    <string name="sign_in_with_code">Se connecter avec un code</string>
+    <string name="device_code_title">Se connecter avec un code</string>
+    <string name="device_code_body">Ouvrez identity.ace-base.cc/device sur n’importe quel appareil et saisissez ce code.</string>
+    <string name="device_code_copy">Copier le code</string>
+    <string name="device_code_waiting">En attente de votre approbation…</string>
+    <string name="device_code_expires_in">Le code expire dans %1$s</string>
+    <string name="device_code_open_browser">Ouvrir dans le navigateur</string>
+    <string name="device_code_cancel">Annuler</string>
+    <string name="device_code_expired">Ce code a expiré. Demandez-en un nouveau.</string>
+    <string name="device_code_new_code">Nouveau code</string>
+    <string name="failure_code_expired">Ce code a expiré. Demandez-en un nouveau.</string>
     <plurals name="home_apps_all">
         <item quantity="one">Les %1$d applications</item>
         <item quantity="many">Les %1$d applications</item>

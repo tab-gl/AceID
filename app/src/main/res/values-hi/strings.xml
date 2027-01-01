@@ -296,6 +296,17 @@
     <string name="notification_title">नया साइन-इन: %1$s</string>
     <string name="notification_more">आपकी पिछली जाँच के बाद %1$d और</string>
     <string name="notification_body_fallback">विवरण देखने के लिए Ace ID खोलें</string>
+    <string name="sign_in_with_code">कोड से साइन इन करें</string>
+    <string name="device_code_title">कोड से साइन इन करें</string>
+    <string name="device_code_body">किसी भी डिवाइस पर identity.ace-base.cc/device खोलें और यह कोड डालें।</string>
+    <string name="device_code_copy">कोड कॉपी करें</string>
+    <string name="device_code_waiting">आपके मंज़ूर करने का इंतज़ार है…</string>
+    <string name="device_code_expires_in">कोड %1$s में खत्म होगा</string>
+    <string name="device_code_open_browser">ब्राउज़र में खोलें</string>
+    <string name="device_code_cancel">रद्द करें</string>
+    <string name="device_code_expired">वह कोड खत्म हो गया है। नया कोड लें।</string>
+    <string name="device_code_new_code">नया कोड लें</string>
+    <string name="failure_code_expired">वह कोड खत्म हो गया है। नया कोड लें।</string>
     <plurals name="home_apps_all">
         <item quantity="one">सभी %1$d ऐप</item>
         <item quantity="other">सभी %1$d ऐप्स</item>

@@ -11,6 +11,8 @@ import tab.aid.core.ActivityEntry
 import tab.aid.core.ActivityPage
 import tab.aid.core.AccountDevice
 import tab.aid.core.ConnectedApp
+import tab.aid.core.DeviceApprovalState
+import tab.aid.core.DeviceAuthorization
 import tab.aid.core.LoginApprovalOutcome
 import tab.aid.core.AceFailure
 import tab.aid.core.AceIdConfig
@@ -102,6 +104,42 @@ class FakeSessionRepository(
     }
 
     override suspend fun accessToken(): String = "test-access-token"
+
+    /** Device-flow knobs for the code sign-in tests. */
+    var deviceAuthorization: DeviceAuthorization = DeviceAuthorization(
+        userCode = "ABCD1234",
+        formattedUserCode = "ABCD-1234",
+        verificationUri = "https://identity.ace-base.cc/device",
+        verificationUriComplete = "https://identity.ace-base.cc/device?user_code=ABCD-1234",
+        expiresAtEpochSeconds = 4_000_000_000L,
+        intervalSeconds = 5L,
+    )
+    var deviceRequestError: Throwable? = null
+    var deviceAwaitError: Throwable? = null
+    var deviceAwaitStates: List<DeviceApprovalState> = listOf(DeviceApprovalState.Pending)
+    var deviceAwaitCalls = 0
+    var cancelDeviceCalls = 0
+    var deviceAwaitGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun requestDeviceAuthorization(): DeviceAuthorization {
+        deviceRequestError?.let { throw it }
+        return deviceAuthorization
+    }
+
+    override suspend fun awaitDeviceAuthorization(
+        authorization: DeviceAuthorization,
+        onState: (DeviceApprovalState) -> Unit,
+    ): SessionStatus {
+        deviceAwaitCalls += 1
+        deviceAwaitStates.forEach { onState(it) }
+        deviceAwaitGate?.await()
+        deviceAwaitError?.let { throw it }
+        return signInResult().also { status.value = it }
+    }
+
+    override fun cancelDeviceAuthorization() {
+        cancelDeviceCalls += 1
+    }
 }
 
 /** A configurable [AccountRepository] double. */

@@ -145,6 +145,7 @@ fun AceIdApp(
                         }
 
                     else -> SignInRoute(
+                        container = container,
                         appViewModel = appViewModel,
                         appState = appState,
                         message = signInMessage,
@@ -175,6 +176,7 @@ fun AceIdApp(
 
 @Composable
 private fun SignInRoute(
+    container: AppContainer,
     appViewModel: AppViewModel,
     appState: AppViewModel.UiState,
     message: String?,
@@ -182,6 +184,16 @@ private fun SignInRoute(
 ) {
     val uriHandler = LocalUriHandler.current
     val haptics = LocalHaptics.current
+    // The device-code flow: one ViewModel for the sheet, a future full-screen surface and
+    // a background continuation alike. Dismissing the sheet leaves the poll running.
+    val deviceViewModel: DeviceCodeViewModel = viewModel(
+        factory = AppViewModel.screenFactory { DeviceCodeViewModel(container.sessionRepository) },
+    )
+    val deviceState by deviceViewModel.state.collectAsStateWithLifecycle()
+    var showDeviceSheet by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(deviceState.done) {
+        if (deviceState.done) showDeviceSheet = false
+    }
     // The message was replayed into this screen and is now state the user can dismiss,
     // so the flow's replay slot is released rather than held for the next visit.
     LaunchedEffect(message) {
@@ -199,5 +211,25 @@ private fun SignInRoute(
         },
         onDismissMessage = { onMessageChange(null) },
         onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+        onSignInWithCode = {
+            onMessageChange(null)
+            haptics.tick()
+            showDeviceSheet = true
+            deviceViewModel.start()
+        },
     )
+
+    if (showDeviceSheet) {
+        DeviceCodeSheet(
+            state = deviceState,
+            onCopy = { haptics.tick() },
+            onOpenBrowser = { url -> runCatching { uriHandler.openUri(url) } },
+            onNewCode = { deviceViewModel.restart() },
+            onCancel = {
+                deviceViewModel.cancel()
+                showDeviceSheet = false
+            },
+            onDismiss = { showDeviceSheet = false },
+        )
+    }
 }

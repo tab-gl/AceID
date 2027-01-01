@@ -299,6 +299,17 @@ STRINGS = {
     "notification_title": "Neue Anmeldung: %1$s",
     "notification_more": "%1$d weitere seit deiner letzten Prüfung",
     "notification_body_fallback": "Öffne Ace ID für die Details",
+    "sign_in_with_code": "Mit einem Code anmelden",
+    "device_code_title": "Mit einem Code anmelden",
+    "device_code_body": "Öffne identity.ace-base.cc/device auf einem beliebigen Gerät und gib diesen Code ein.",
+    "device_code_copy": "Code kopieren",
+    "device_code_waiting": "Warte auf deine Bestätigung…",
+    "device_code_expires_in": "Code läuft ab in %1$s",
+    "device_code_open_browser": "Im Browser öffnen",
+    "device_code_cancel": "Abbrechen",
+    "device_code_expired": "Dieser Code ist abgelaufen. Hole dir einen neuen.",
+    "device_code_new_code": "Neuen Code holen",
+    "failure_code_expired": "Dieser Code ist abgelaufen. Hole dir einen neuen.",
 }
 
 PLURALS = {

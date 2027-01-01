@@ -41,6 +41,19 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — sign in with a code
+
+- **Sign in with a code** (device authorization grant, RFC 8628) on SDK 0.2.8: a "Sign in
+  with a code" action opens a sheet with the grouped code, a copy button, a countdown and
+  an "Open in browser" action for `verification_uri_complete`; the sheet polls
+  `pollDeviceToken` and lands on Home signed in. Dismissing the sheet leaves the poll
+  running; only Cancel calls `cancelDeviceAuthorization()`.
+- **SDK 0.2.8** pinned (`gradle/ace-id-sdk-0.2.8.sha256`); the `aid-app` client now allows
+  the `device_code` grant (`docs/backend-integration.md`).
+- **Typography**: glyphs CS Asena does not carry (digits, punctuation, non-Latin names) in
+  a heading now fall back to Geist Pixel instead of Geist Mono; Geist Mono is kept for
+  identifiers only.
+
 ## Unreleased — bug fixes
 
 - Biometric app lock was bypassed on every launch: the gate unlocked before the preference loaded.

@@ -89,6 +89,7 @@ fun SignInScreen(
     onDismissMessage: () -> Unit,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSignInWithCode: () -> Unit = {},
 ) {
     val palette = AceTheme.palette
     var showHint by rememberSaveable { mutableStateOf(false) }
@@ -170,6 +171,16 @@ fun SignInScreen(
                     enabled = !misconfigured,
                     loading = signingIn,
                     symbol = AceSymbols.Fingerprint,
+                )
+                Spacer(Modifier.height(AceTheme.spacing.step))
+                // The device grant (RFC 8628): a code typed on any device, no browser
+                // handoff on this one. Same visual weight as the primary action, a step
+                // quieter — it is an alternative, not the default.
+                AceSecondaryButton(
+                    text = stringResource(R.string.sign_in_with_code),
+                    onClick = onSignInWithCode,
+                    enabled = !signingIn,
+                    symbol = AceSymbols.Key,
                 )
                 Spacer(Modifier.height(AceTheme.spacing.step))
                 Text(

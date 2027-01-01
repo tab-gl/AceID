@@ -296,6 +296,17 @@
     <string name="notification_title">新しいサインイン: %1$s</string>
     <string name="notification_more">前回の確認からさらに %1$d 件</string>
     <string name="notification_body_fallback">詳細は Ace ID を開いて確認してください</string>
+    <string name="sign_in_with_code">コードでサインイン</string>
+    <string name="device_code_title">コードでサインイン</string>
+    <string name="device_code_body">任意の端末で identity.ace-base.cc/device を開き、このコードを入力してください。</string>
+    <string name="device_code_copy">コードをコピー</string>
+    <string name="device_code_waiting">承認をお待ちしています…</string>
+    <string name="device_code_expires_in">コードの有効期限: %1$s</string>
+    <string name="device_code_open_browser">ブラウザで開く</string>
+    <string name="device_code_cancel">キャンセル</string>
+    <string name="device_code_expired">このコードは期限切れです。新しいコードを取得してください。</string>
+    <string name="device_code_new_code">新しいコードを取得</string>
+    <string name="failure_code_expired">このコードは期限切れです。新しいコードを取得してください。</string>
     <plurals name="home_apps_all">
         <item quantity="other">%1$d 件のアプリすべて</item>
     </plurals>

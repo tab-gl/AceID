@@ -114,6 +114,20 @@ not depend on it.
 | `GET /health/live`, `GET /health/ready` | Liveness and readiness; status code only. Public. | Overview, Security |
 | `GET /api/health` | Application health object (`ok`). Public. | Overview, Security |
 
+### Sign in with a code (device authorization grant, RFC 8628)
+
+The `aid-app` client's `grant_types` in `aceid_clients` includes
+`urn:ietf:params:oauth:grant-type:device_code` (added 2027-01-01). Without it the
+provider's `POST /device/auth` answers `unauthorized_client`. The SDK does the exchange:
+`AceID.requestDeviceAuthorization(context)` → `POST /device/auth` (`device_code`,
+`user_code`, `verification_uri`, `verification_uri_complete`, `expires_in`, `interval`),
+then `AceID.pollDeviceToken(context, authorization)` → `POST /token` with
+`grant_type=urn:ietf:params:oauth:grant-type:device_code` until `access_token` arrives;
+`authorization_pending` is the normal wait, `slow_down` adds five seconds to the interval,
+`access_denied` and `expired_token` end the flow. The provider also offers GitHub-style
+mobile verification: the code entered on the web page can be approved from the signed-in
+app with a number match (the same approval the QR sign-in uses).
+
 Headers: `Authorization: Bearer <access token>`, `Accept: application/json`,
 `Cache-Control: no-store`. The token comes from the SDK's `getValidAccessTokenAsync`,
 so a refresh happens inside the call rather than in the app. Native requests send no

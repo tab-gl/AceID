@@ -105,7 +105,7 @@ okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version
 # only `name` ("Group for alias 'ace-id-sdk' wasn't set"), and the whole build fails at
 # configuration. `flatDir` resolves `group:name:version` to `<name>-<version>.aar` and
 # ignores the group, so this value only has to be stable and truthful about provenance.
-ace-id-sdk = { group = "cc.ace-base", name = "ace-id-sdk-android", version = "0.2.7" }
+ace-id-sdk = { group = "cc.ace-base", name = "ace-id-sdk-android", version = "0.2.8" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }

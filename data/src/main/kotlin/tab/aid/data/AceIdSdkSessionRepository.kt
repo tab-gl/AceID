@@ -18,12 +18,16 @@ import tab.aid.core.AceIdConfig
 import tab.aid.core.ClaimCache
 import tab.aid.core.ProfileProjector
 import tab.aid.core.SessionRepository
+import tab.aid.core.DeviceApprovalState
+import tab.aid.core.DeviceAuthorization
 import tab.aid.core.SessionStatus
 import tab.aid.core.SignInOptions
 import tab.aid.data.api.ApiFactory
 import tab.aid.data.api.AceIdApi
 import tab.aid.sdk.AceID
 import tab.aid.sdk.AidAuthorizationOptions
+import tab.aid.sdk.AidDeviceAuthorization
+import tab.aid.sdk.AidDevicePollStatus
 import tab.aid.sdk.AidSession
 import tab.aid.sdk.AidSessionState
 import tab.aid.sdk.AidUser
@@ -213,6 +217,69 @@ class AceIdSdkSessionRepository(
 
     override fun cancelSignIn() {
         runCatching { sdk.cancelLogin() }
+    }
+
+    /**
+     * The device authorization currently being polled.
+     *
+     * The SDK's poll takes the object its own request returned, while the screens only
+     * hold the domain [DeviceAuthorization]; this is the bridge between the two. One
+     * device flow at a time, which is what the sign-in screen offers anyway.
+     */
+    private val pendingDevice = java.util.concurrent.atomic.AtomicReference<AidDeviceAuthorization?>(null)
+
+    override suspend fun requestDeviceAuthorization(): DeviceAuthorization = withContext(Dispatchers.IO) {
+        try {
+            val authorization = sdk.requestDeviceAuthorization(appContext)
+            pendingDevice.set(authorization)
+            DeviceAuthorization(
+                userCode = authorization.userCode,
+                formattedUserCode = authorization.formattedUserCode,
+                verificationUri = authorization.verificationUri,
+                verificationUriComplete = authorization.verificationUriComplete,
+                expiresAtEpochSeconds = authorization.expiresAt,
+                intervalSeconds = authorization.intervalSeconds,
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            throw SdkFailureMapper.map(error)
+        }
+    }
+
+    override suspend fun awaitDeviceAuthorization(
+        authorization: DeviceAuthorization,
+        onState: (DeviceApprovalState) -> Unit,
+    ): SessionStatus = withContext(Dispatchers.IO) {
+        val pending = pendingDevice.get()?.takeIf { it.userCode == authorization.userCode }
+            ?: throw AceFailure.Configuration("Request a new code to sign in.")
+        try {
+            val session: AidSession = sdk.pollDeviceToken(appContext, pending) { update ->
+                onState(
+                    when (update.status) {
+                        AidDevicePollStatus.PENDING -> DeviceApprovalState.Pending
+                        AidDevicePollStatus.SLOW_DOWN -> DeviceApprovalState.SlowDown
+                        AidDevicePollStatus.APPROVED_ON_PHONE -> DeviceApprovalState.Approved
+                    },
+                )
+            }
+            val signedIn = SessionStatus.SignedIn(ProfileProjector.project(session.user.claims))
+            // Same ordering as the browser flow: a device approval can be for a different
+            // person than the cache holds, so the cache is replaced, not filled.
+            claims?.replace(signedIn.account)
+            status.value = signedIn
+            pendingDevice.set(null)
+            signedIn
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            throw SdkFailureMapper.map(error)
+        }
+    }
+
+    override fun cancelDeviceAuthorization() {
+        runCatching { sdk.cancelDeviceAuthorization() }
+        pendingDevice.set(null)
     }
 
     override suspend fun accessToken(): String = try {

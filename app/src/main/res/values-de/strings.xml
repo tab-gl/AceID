@@ -296,6 +296,17 @@
     <string name="notification_title">Neue Anmeldung: %1$s</string>
     <string name="notification_more">%1$d weitere seit deiner letzten Prüfung</string>
     <string name="notification_body_fallback">Öffne Ace ID für die Details</string>
+    <string name="sign_in_with_code">Mit einem Code anmelden</string>
+    <string name="device_code_title">Mit einem Code anmelden</string>
+    <string name="device_code_body">Öffne identity.ace-base.cc/device auf einem beliebigen Gerät und gib diesen Code ein.</string>
+    <string name="device_code_copy">Code kopieren</string>
+    <string name="device_code_waiting">Warte auf deine Bestätigung…</string>
+    <string name="device_code_expires_in">Code läuft ab in %1$s</string>
+    <string name="device_code_open_browser">Im Browser öffnen</string>
+    <string name="device_code_cancel">Abbrechen</string>
+    <string name="device_code_expired">Dieser Code ist abgelaufen. Hole dir einen neuen.</string>
+    <string name="device_code_new_code">Neuen Code holen</string>
+    <string name="failure_code_expired">Dieser Code ist abgelaufen. Hole dir einen neuen.</string>
     <plurals name="home_apps_all">
         <item quantity="one">Alle %1$d App</item>
         <item quantity="other">Alle %1$d Apps</item>

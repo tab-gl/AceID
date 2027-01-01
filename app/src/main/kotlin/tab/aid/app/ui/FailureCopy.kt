@@ -105,6 +105,7 @@ data class FailureCopy(
     val responseRejected: String,
     val activityCursorInvalid: String,
     val activityPageLimit: String,
+    val codeExpired: String,
     val unknown: String,
 ) {
     /** The message for [kind], or null when the kind carries its own text. */
@@ -121,6 +122,7 @@ data class FailureCopy(
         FailureKind.ResponseRejected -> responseRejected
         FailureKind.ActivityCursorInvalid -> activityCursorInvalid
         FailureKind.ActivityPageLimit -> activityPageLimit
+        FailureKind.CodeExpired -> codeExpired
         FailureKind.Unknown, FailureKind.Configuration -> null
     }
 
@@ -143,6 +145,7 @@ data class FailureCopy(
             responseRejected = stringResource(R.string.failure_response_rejected),
             activityCursorInvalid = stringResource(R.string.failure_activity_cursor_invalid),
             activityPageLimit = stringResource(R.string.failure_activity_page_limit),
+            codeExpired = stringResource(R.string.failure_code_expired),
             unknown = stringResource(R.string.failure_unknown),
         )
     }
