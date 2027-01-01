@@ -55,7 +55,9 @@ class DeviceCodeViewModelTest {
         val viewModel = DeviceCodeViewModel(sessions)
 
         viewModel.start()
-        advanceUntilIdle()
+        // runCurrent, not advanceUntilIdle: the countdown would otherwise tick the whole
+        // five minutes away before the assertions ran.
+        runCurrent()
 
         val state = viewModel.state.value
         assertEquals("ABCD-1234", state.authorization?.formattedUserCode)
@@ -63,6 +65,7 @@ class DeviceCodeViewModelTest {
         assertEquals(300L, state.remainingSeconds)
         assertEquals(1, sessions.deviceAwaitCalls)
         assertEquals(DeviceApprovalState.Pending, state.state)
+        viewModel.cancel()
     }
 
     @Test
@@ -129,6 +132,10 @@ class DeviceCodeViewModelTest {
     @Test
     fun aDeniedCodeReportsCancellation() = runTest(dispatcher) {
         val sessions = FakeSessionRepository()
+        // A short-lived code and a clock that follows virtual time: the default fixture
+        // expires in the year 2096, and the one-second ticker would run for all of it.
+        sessions.deviceAuthorization = sessions.deviceAuthorization.copy(expiresAtEpochSeconds = 1_300L)
+        DeviceCodeViewModel.clock = { 1_000L + testScheduler.currentTime / 1_000L }
         sessions.deviceAwaitError = AceFailure.SignInCancelled()
         val viewModel = DeviceCodeViewModel(sessions)
 
