@@ -56,8 +56,8 @@ class SdkGatewaySourceTest {
         // resolve; the count is converted explicitly rather than left to overload choice.
         val replacements = Regex("claims\\?\\.replace\\(signedIn\\.account\\)").findAll(text).count()
         assertEquals(
-            "Both sign-in paths (login and redirect callback) must replace the cache",
-            2L,
+            "Every sign-in path (login, redirect callback, device grant) must replace the cache",
+            3L,
             replacements.toLong(),
         )
         assertFalse(

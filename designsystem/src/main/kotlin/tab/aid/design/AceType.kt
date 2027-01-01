@@ -37,16 +37,27 @@ val CsAsenaPixelFamily = FontFamily(
     Font(R.font.cs_asena_pixel, weight = FontWeight.Normal),
 )
 
-/** Geist Mono: identifiers, and every glyph the CS Asena demo cut does not have. */
+/**
+ * Geist Mono: identifiers only — a client id, an issuer, a redirect URI — where tabular
+ * alignment earns its place ([AceTypeScale.Mono]). Nothing else in the app is set in it.
+ */
 val GeistMonoFamily = FontFamily(
     Font(R.font.geist_mono, weight = FontWeight.Normal),
 )
 
-/** CS Asena carries only A-Z, a-z and space; everything else is set in Geist Mono. */
+/**
+ * CS Asena for headings, Geist Pixel for everything else — including the glyphs the CS
+ * Asena demo cut does not have (digits, punctuation, any non-Latin name).
+ *
+ * The cut carries only A-Z, a-z and space, so a heading that falls outside that range
+ * would drop to whatever the system falls back to. It is set in Geist Pixel instead:
+ * the same face the rest of the screen uses, so a digit in a heading matches the body
+ * text around it rather than switching to a third face.
+ */
 fun aceHeading(text: String): AnnotatedString = buildAnnotatedString {
     append(text)
     Regex("[^A-Za-z ]+").findAll(text).forEach {
-        addStyle(SpanStyle(fontFamily = GeistMonoFamily), it.range.first, it.range.last + 1)
+        addStyle(SpanStyle(fontFamily = GeistPixelFamily), it.range.first, it.range.last + 1)
     }
 }
 

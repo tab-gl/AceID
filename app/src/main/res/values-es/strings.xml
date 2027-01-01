@@ -296,6 +296,17 @@
     <string name="notification_title">Nuevo inicio de sesión: %1$s</string>
     <string name="notification_more">%1$d más desde tu última comprobación</string>
     <string name="notification_body_fallback">Abre Ace ID para ver los detalles</string>
+    <string name="sign_in_with_code">Iniciar sesión con un código</string>
+    <string name="device_code_title">Iniciar sesión con un código</string>
+    <string name="device_code_body">Abre identity.ace-base.cc/device en cualquier dispositivo e introduce este código.</string>
+    <string name="device_code_copy">Copiar código</string>
+    <string name="device_code_waiting">Esperando a que lo apruebes…</string>
+    <string name="device_code_expires_in">El código caduca en %1$s</string>
+    <string name="device_code_open_browser">Abrir en el navegador</string>
+    <string name="device_code_cancel">Cancelar</string>
+    <string name="device_code_expired">Ese código ha caducado. Pide uno nuevo.</string>
+    <string name="device_code_new_code">Pedir otro código</string>
+    <string name="failure_code_expired">Ese código ha caducado. Pide uno nuevo.</string>
     <plurals name="home_apps_all">
         <item quantity="one">Las %1$d aplicaciones</item>
         <item quantity="many">Las %1$d aplicaciones</item>

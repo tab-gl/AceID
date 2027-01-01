@@ -291,6 +291,17 @@ STRINGS = {
     "notification_title": "Nuevo inicio de sesión: %1$s",
     "notification_more": "%1$d más desde tu última comprobación",
     "notification_body_fallback": "Abre Ace ID para ver los detalles",
+    "sign_in_with_code": "Iniciar sesión con un código",
+    "device_code_title": "Iniciar sesión con un código",
+    "device_code_body": "Abre identity.ace-base.cc/device en cualquier dispositivo e introduce este código.",
+    "device_code_copy": "Copiar código",
+    "device_code_waiting": "Esperando a que lo apruebes…",
+    "device_code_expires_in": "El código caduca en %1$s",
+    "device_code_open_browser": "Abrir en el navegador",
+    "device_code_cancel": "Cancelar",
+    "device_code_expired": "Ese código ha caducado. Pide uno nuevo.",
+    "device_code_new_code": "Pedir otro código",
+    "failure_code_expired": "Ese código ha caducado. Pide uno nuevo.",
 }
 
 PLURALS = {

@@ -25,12 +25,18 @@ class RestoreSessionUseCaseTest {
         override suspend fun signOut() = Unit
         override fun cancelSignIn() = Unit
         override suspend fun accessToken(): String = "token"
+        override suspend fun requestDeviceAuthorization(): DeviceAuthorization = error("not used")
+        override suspend fun awaitDeviceAuthorization(
+            authorization: DeviceAuthorization,
+            onState: (DeviceApprovalState) -> Unit,
+        ): SessionStatus = restored
+        override fun cancelDeviceAuthorization() = Unit
     }
 
     private val configured = AceIdConfig(
         issuer = "https://identity.ace-base.cc",
         clientId = "public-client",
-        redirectUri = "tab.aid.app:/oauth/callback",
+        redirectUri = "app.tab.aid:/oauth/callback",
         scopes = "openid profile email",
     )
 

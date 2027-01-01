@@ -302,6 +302,17 @@ STRINGS = {
     "notification_title": "新しいサインイン: %1$s",
     "notification_more": "前回の確認からさらに %1$d 件",
     "notification_body_fallback": "詳細は Ace ID を開いて確認してください",
+    "sign_in_with_code": "コードでサインイン",
+    "device_code_title": "コードでサインイン",
+    "device_code_body": "任意の端末で identity.ace-base.cc/device を開き、このコードを入力してください。",
+    "device_code_copy": "コードをコピー",
+    "device_code_waiting": "承認をお待ちしています…",
+    "device_code_expires_in": "コードの有効期限: %1$s",
+    "device_code_open_browser": "ブラウザで開く",
+    "device_code_cancel": "キャンセル",
+    "device_code_expired": "このコードは期限切れです。新しいコードを取得してください。",
+    "device_code_new_code": "新しいコードを取得",
+    "failure_code_expired": "このコードは期限切れです。新しいコードを取得してください。",
 }
 
 # Japanese has exactly one plural category (`other`). Declaring `one` next to it is not

@@ -18,7 +18,7 @@ not implemented because no public contract exists.
 | Discovery | `GET <issuer>/.well-known/openid-configuration` | Ace ID product guide; SDK `OidcDiscovery` |
 | Client type | Public (no secret), PKCE `S256` | SDK `createAuthorizationRequest` requires `S256` when advertised |
 | Scopes | `openid profile email offline_access` | The guide's common scopes; `offline_access` per the CLI's authorize URL |
-| Redirect | `tab.aid.app:/oauth/callback` (debug: `tab.aid.app.debug:/oauth/callback`) | SDK `validateRedirectUri` rules; SDK example |
+| Redirect | `app.tab.aid:/oauth/callback` (debug: `app.tab.aid.debug:/oauth/callback`) | SDK `validateRedirectUri` rules; SDK example |
 | Browser handoff | Chrome Custom Tabs, falls back to a browser intent | SDK `startAuthorization` |
 | Token exchange | `POST <token_endpoint>`, `grant_type=authorization_code` | SDK `AidTokenClient` |
 | Refresh | `POST <token_endpoint>`, `grant_type=refresh_token` | SDK `AidTokenClient`, serialised by one mutex |
@@ -113,6 +113,20 @@ not depend on it.
 | `GET /api/me/logs` | Activity log, newest first, **keyset cursor** pagination. The response envelope uses the key **`log`** (not `logs`) for the rows, alongside `total`, `limit`, `page`, `has_more`, `next_cursor`. Query `limit` (default 25, maximum 100), `page` (default 0, depth capped at 500) and `cursor` (opaque, returned verbatim as `nextCursor`). Each row: `id`, `category`, `event_type`, `name`, `icon`, `ip_address`, `browser`, `os`, `device_type`, `location`, `description`, `metadata` (object), `created_at`. The app derives the title from `name` and the detail from `description`; the camelCase aliases (`action`/`event`/`type`/`title`/`detail`) are tolerated for older shapes. The server strips sensitive metadata before returning a row. | Activity |
 | `GET /health/live`, `GET /health/ready` | Liveness and readiness; status code only. Public. | Overview, Security |
 | `GET /api/health` | Application health object (`ok`). Public. | Overview, Security |
+
+### Sign in with a code (device authorization grant, RFC 8628)
+
+The `aid-app` client's `grant_types` in `aceid_clients` includes
+`urn:ietf:params:oauth:grant-type:device_code` (added 2027-01-01). Without it the
+provider's `POST /device/auth` answers `unauthorized_client`. The SDK does the exchange:
+`AceID.requestDeviceAuthorization(context)` → `POST /device/auth` (`device_code`,
+`user_code`, `verification_uri`, `verification_uri_complete`, `expires_in`, `interval`),
+then `AceID.pollDeviceToken(context, authorization)` → `POST /token` with
+`grant_type=urn:ietf:params:oauth:grant-type:device_code` until `access_token` arrives;
+`authorization_pending` is the normal wait, `slow_down` adds five seconds to the interval,
+`access_denied` and `expired_token` end the flow. The provider also offers GitHub-style
+mobile verification: the code entered on the web page can be approved from the signed-in
+app with a number match (the same approval the QR sign-in uses).
 
 Headers: `Authorization: Bearer <access token>`, `Accept: application/json`,
 `Cache-Control: no-store`. The token comes from the SDK's `getValidAccessTokenAsync`,

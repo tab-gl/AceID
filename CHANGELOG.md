@@ -6,11 +6,7 @@ All notable changes to Ace ID for Android. The format follows
 
 ## Unreleased — pull to refresh, alerts open Activity
 
-- Smaller app font: Geist Pixel is subset to the characters the app uses (843 KB → 664 KB).
 - Debug builds log main-thread I/O and leaked objects (StrictMode); release is unchanged.
-- Performance budgets are written down in `docs/performance-budgets.md`.
-- The sign-in alert check only runs when a network is available, and reads its cursor without
-  blocking the worker thread.
 - Pull to refresh on Overview, Identity, Security, Applications and Activity.
 - Tapping a sign-in alert opens Activity instead of Overview.
 
@@ -45,6 +41,39 @@ All notable changes to Ace ID for Android. The format follows
   tokens, scopes, claims or "sensitive metadata" on screen — "Working normally", "Where
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
+
+## Unreleased — checklist pass
+
+- **Fonts subset** (performance checklist 18): Geist Pixel 843 KB → 644 KB, Geist Mono
+  148 KB → 71 KB — Basic Latin, Latin-1/Extended-A, punctuation, currency and every
+  glyph the six locale string files use.
+- **Alert worker** requires a network (66/67) and its marker uses suspend reads (69/73).
+- **Performance budget** written into `docs/checklist-audit.md` (86).
+
+## Unreleased — the package is app.tab.aid
+
+- **Application id `app.tab.aid`** (was `tab.aid.app`), debug `app.tab.aid.debug`: the
+  Kotlin package of the app module, the namespace, the manifest's OAuth scheme
+  (`app.tab.aid:` / `app.tab.aid.debug:`) and the redirect URIs
+  (`app.tab.aid:/oauth/callback`) all moved with it. The library modules keep their
+  `tab.aid.core` / `.data` / `.design` packages and the SDK stays `tab.aid.sdk`.
+- **AIDC client `aid-app`** now has `redirect_uris = ["app.tab.aid:/oauth/callback",
+  "app.tab.aid.debug:/oauth/callback"]` (the Ace ID Supabase project, `aceid_clients`).
+  An installed 0.2.8-era build redirecting to the old scheme will be refused until it is
+  updated.
+
+## Unreleased — sign in with a code
+
+- **Sign in with a code** (device authorization grant, RFC 8628) on SDK 0.2.8: a "Sign in
+  with a code" action opens a sheet with the grouped code, a copy button, a countdown and
+  an "Open in browser" action for `verification_uri_complete`; the sheet polls
+  `pollDeviceToken` and lands on Home signed in. Dismissing the sheet leaves the poll
+  running; only Cancel calls `cancelDeviceAuthorization()`.
+- **SDK 0.2.8** pinned (`gradle/ace-id-sdk-0.2.8.sha256`); the `aid-app` client now allows
+  the `device_code` grant (`docs/backend-integration.md`).
+- **Typography**: glyphs CS Asena does not carry (digits, punctuation, non-Latin names) in
+  a heading now fall back to Geist Pixel instead of Geist Mono; Geist Mono is kept for
+  identifiers only.
 
 ## Unreleased — bug fixes
 
@@ -331,7 +360,7 @@ All notable changes to Ace ID for Android. The format follows
 - **The redirect guard was tested against a copy of itself.** `RedirectGuardTest` restated
   the URI rule rather than calling it, so `MainActivity` could have drifted while the test
   stayed green. The rule is now `OAuthRedirect.matches`, called by both, and it newly refuses
-  an authority form (`tab.aid.app://host/…`) and any path suffix — matches the old prefix
+  an authority form (`app.tab.aid://host/…`) and any path suffix — matches the old prefix
   logic would have made.
 - **The error mapper invented four English sentences of its own.** The 400/409/422
   fallbacks and the 425 message were app copy living in `:domain`; the app never displays
@@ -385,7 +414,7 @@ All notable changes to Ace ID for Android. The format follows
 
 ### Configured
 
-- **OAuth client id `aid-app`** (redirect `tab.aid.app:/oauth/callback`), so a fresh
+- **OAuth client id `aid-app`** (redirect `app.tab.aid:/oauth/callback`), so a fresh
   checkout no longer starts in the configuration-error state. This is the client id the
   build **uses**; whether the deployed issuer has it registered with that redirect is a
   server fact the APK cannot check, and `tools/check-environment.sh` reports it as

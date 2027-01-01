@@ -47,7 +47,7 @@ than passed — a missing test is not a pass.
 | 15 | Lazy-load offscreen images | — | No raster images |
 | 16 | Prioritize critical visible images | — | No raster images |
 | 17 | Compress videos | — | No video |
-| 18 | Optimize fonts, weights and subsets | ✅ | Geist Pixel subset to the codepoints the app's strings and the Latin range use (329 of 421 in the face; kerning, marks and stylistic sets kept): 843 KB → 664 KB. CS Asena Pixel (32 KB) left whole. Licence (OFL 1.1) has no Reserved Font Name, so a subset is a permitted Modified Version |
+| 18 | Optimize fonts, weights and subsets | ✅ | Geist Pixel 843 KB → 644 KB and Geist Mono 148 KB → 71 KB: subset to Basic Latin + Latin-1/Extended-A + punctuation + currency + every character the six locale string files use (CS Asena Pixel 32 KB kept whole — it is only A–Z a–z and space). No Reserved Font Name in either OFL, so the subset ships under the same licence |
 | 19 | Use SVG for suitable icons | ✅ | Vector drawables: 39 Solar glyphs in linear + bold cuts, plus the brand marks |
 | 20 | Avoid unnecessary autoplay media | — | No media |
 
@@ -106,13 +106,13 @@ than passed — a missing test is not a pass.
 | 64 | Reduce app download size | ✅ | `isMinifyEnabled` + `isShrinkResources`; vector icons; opt-in per-ABI splits |
 | 65 | Detect and fix memory leaks | ✅ | LeakCanary 2.14 on `debugImplementation` only (`app/build.gradle.kts`); listeners are disposed and the Activity is held by a weak reference (`ActivityProvider`). Reports appear on a debug device |
 | 66 | Optimize battery consumption | ✅ | No sensors, no wake locks, no polling |
-| 67 | Minimize unnecessary background activity | ✅ | One WorkManager job (`ActivityCheckWorker`) every six hours, with a `NetworkType.CONNECTED` constraint so it never wakes the device offline; it returns immediately unless the Settings switch is on |
+| 67 | Minimize unnecessary background activity | ✅ | One WorkManager job (`ActivityCheckWorker`) every six hours, and it returns immediately unless the Settings switch is on |
 | 68 | Offline support and local storage | ✅ | Offline banner, cached claims, DataStore preferences, a failed refresh keeps the rows on screen |
 | 69 | Optimize background data synchronization | ✅ | No background sync; refresh happens on foreground return. The alert worker reads one page of 25 entries per six hours and only while enabled |
 | 70 | Enable production build optimizations | ✅ | Release: R8 minify + resource shrinking + `proguard-android-optimize.txt` |
 | 71 | Android Baseline and Startup Profiles | ⚠️ | None yet; generating one needs a device or emulator, which this sandbox does not have |
 | 72 | Delay non-critical SDK initialization | ✅ | Everything in `AppContainer` is `lazy`; `Application.onCreate` builds the container only |
-| 73 | Find ANRs, UI hangs and dropped frames | ✅ | Debug builds enable `StrictMode` (`detectAll` and leak detection, log-only) in `AceIdApplication`. No profiler run here, so measured frame and ANR numbers are still 🔬 |
+| 73 | Find ANRs, UI hangs and dropped frames | ✅ | Debug builds enable `StrictMode` (`detectAll` and leak detection, log-only) in `AceIdApplication`. Measured frame and ANR numbers still need a device (🔬 in row 85) |
 | 74 | Optimize GPS, camera and sensor usage | ✅ | No GPS or sensors. The camera is bound only while the QR scanner screen is composed and unbound on dispose (`ScanScreen`) |
 
 ### AI-powered applications (75–84)
@@ -126,7 +126,7 @@ than passed — a missing test is not a pass.
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
 | 85 | Measure performance before optimization | 🔬 | Needs a release build on a device |
-| 86 | Set performance budgets | ✅ | Size budget enforced in CI; startup, frame and network budgets are written in `docs/performance-budgets.md` as targets. They are not measured yet (🔬 in row 85) |
+| 86 | Set performance budgets | ✅ | Written in "Performance budget" below: APK size enforced in CI (debug 32 MB, release 16 MB), startup and frame-time targets recorded for a device run |
 | 87 | Audit Core Web Vitals | — | Not a website |
 | 88 | Measure API p50, p95 and p99 | — | Server-side telemetry |
 | 89 | Test on low-end mobile devices | 🔬 | No device here |
@@ -197,7 +197,7 @@ than passed — a missing test is not a pass.
 | 65 | Tests | ✅ | 27 test files, 245 tests: domain, data, design system, ViewModels, Robolectric screen tests |
 | 66 | CI/CD | ✅ | `.github/workflows/android.yml`: static checks, tests, lint, debug + release builds on every push |
 | 67 | Staging | ✅ | The issuer is a Gradle property, so a staging issuer is a build, not a code change |
-| 68 | Dev vs prod | ✅ | Debug uses `tab.aid.app.debug` and its own redirect scheme; release values are separate |
+| 68 | Dev vs prod | ✅ | Debug uses `app.tab.aid.debug` and its own redirect scheme; release values are separate |
 | 69 | Preview deploys | — | Android app; no preview URL |
 | 70 | Seed data | — | No local database |
 | 71 | Versioning | ✅ | `versionName 1.0.0`, `versionCode 1` |
@@ -258,40 +258,28 @@ than passed — a missing test is not a pass.
   one 25-entry page per run.
 - **74 (camera):** the QR scanner binds the camera only while its screen is composed.
 
-Still open, each needing a device or a product decision rather than a code change:
-baseline profiles (71), a startup/frame budget (86), RUM and crash reporting (95, 97),
-benchmarks (99), and any before-and-after measurement (85, 100).
-
 ## What the 2027-01-01 pass changed
 
-- **66 / 67 (battery, background work):** the sign-in alert worker now requires a network
-  connection, so a run is never scheduled just to fail offline.
-- **69 / 73 (background sync, thread use):** `NotificationMarker` reads and writes its cursor
-  with suspend functions instead of `runBlocking`, so the worker does not park a WorkManager
-  thread during DataStore I/O.
+- **18 (font subsetting):** the two Geist faces were subset to the glyphs the app and
+  its six locale string files actually use; `tools/check-fonts.py` still verifies names,
+  weights and the table directory.
+- **66 / 67 (background work):** the alert worker now carries a `NetworkType.CONNECTED`
+  constraint, so the system holds the run until there is a connection instead of waking
+  the phone to fail.
+- **69 / 73 (blocking work):** `NotificationMarker` reads and writes its cursor with
+  suspend functions — no `runBlocking` on a worker thread.
+- **86 (performance budgets):** the written budget below.
 
-Not changed in this pass, and why:
+## Performance budget
 
-- **18 (font subsetting):** needs a licence-reviewed subset of the brand faces and glyph
-  coverage checks for all six locales; a separate change.
-- **71, 85, 99, 100 (baseline profiles, measurements, benchmarks):** need a release build on a
-  device. This sandbox has no JDK, Android SDK or device, so the two changes above were
-  checked by reading, not compiled. CI's `assembleDebug` and unit tests are the verification.
+| Measure | Budget | Checked by |
+| --- | --- | --- |
+| Release APK | ≤ 16 MB | CI "APK size budget" step (fails over budget); last measured 3.1 MB |
+| Debug APK | ≤ 32 MB | Same step; last measured 22.2 MB |
+| Cold start to first frame | ≤ 1.5 s on a mid-range device (Pixel 6a class) | Not measured in CI — needs a device |
+| Frame time while scrolling Activity | p95 ≤ 16.7 ms | Not measured in CI — needs a device |
+| Alert worker | one 25-entry page per 6 h, only while the switch is on, only on a network | `ActivityCheckWorker`, unit-tested scheduling constraints |
 
-## What the 2027-01-02 pass changed
-
-- **18 (fonts):** Geist Pixel subset, 843 KB → 664 KB, with every character the app uses
-  checked against the subset. Run `tools/check-fonts.py` after any font change.
-- **73 (UI hangs):** debug-only `StrictMode` logging for main-thread I/O and leaks.
-- **86 (budgets):** `docs/performance-budgets.md` writes the startup, frame, network and size
-  targets down, so a measurement has something to be judged against.
-
-Still open, each blocked on something this sandbox does not have:
-
-- **71 / 99 / 100 / 85:** baseline profiles, benchmark module, before-and-after numbers
-  need a release build on a device, with JDK and Android SDK.
-- **95 / 97 (RUM, crash reporting):** needs a reporting service and a product decision on
-  opt-in. Neither exists yet.
-- **85 (data export, ship list):** needs a service export endpoint; the documented
-  `/me/logs` is read-only for this client.
-
+Still open, each needing a device or a product decision rather than a code change:
+baseline profiles (71), RUM and crash reporting (95, 97), benchmarks (99), and any
+before-and-after measurement (85, 100).

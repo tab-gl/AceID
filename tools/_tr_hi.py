@@ -301,6 +301,17 @@ STRINGS = {
     "notification_title": "नया साइन-इन: %1$s",
     "notification_more": "आपकी पिछली जाँच के बाद %1$d और",
     "notification_body_fallback": "विवरण देखने के लिए Ace ID खोलें",
+    "sign_in_with_code": "कोड से साइन इन करें",
+    "device_code_title": "कोड से साइन इन करें",
+    "device_code_body": "किसी भी डिवाइस पर identity.ace-base.cc/device खोलें और यह कोड डालें।",
+    "device_code_copy": "कोड कॉपी करें",
+    "device_code_waiting": "आपके मंज़ूर करने का इंतज़ार है…",
+    "device_code_expires_in": "कोड %1$s में खत्म होगा",
+    "device_code_open_browser": "ब्राउज़र में खोलें",
+    "device_code_cancel": "रद्द करें",
+    "device_code_expired": "वह कोड खत्म हो गया है। नया कोड लें।",
+    "device_code_new_code": "नया कोड लें",
+    "failure_code_expired": "वह कोड खत्म हो गया है। नया कोड लें।",
 }
 
 # Hindi's `one` form is used for 0 and 1 (CLDR: i = 0 or n = 1), so `one` cannot be a bare

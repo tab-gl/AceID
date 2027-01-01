@@ -34,7 +34,7 @@ val aceIdIssuer = aceIdProperty("aceid.issuer", "https://identity.ace-base.cc")
 val aceIdClientId = aceIdProperty("aceid.clientId", "")
 
 android {
-    namespace = "tab.aid.app"
+    namespace = "app.tab.aid"
     compileSdk = 37
     // Compose 1.13.1 and backdrop 2.0.2 are compiled against android-37.2; the AAR
     // metadata check refuses them against 37.0 (the platform name is the same API level
@@ -42,7 +42,7 @@ android {
     compileSdkMinor = 2
 
     defaultConfig {
-        applicationId = "tab.aid.app"
+        applicationId = "app.tab.aid"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -56,8 +56,8 @@ android {
         // The redirect scheme is a private-use scheme owned by this app. It is kept
         // stable per build type so a debug build can coexist with a release build
         // and each has its own URI registered in AIDC.
-        manifestPlaceholders["oauthScheme"] = "tab.aid.app"
-        buildConfigField("String", "ACE_ID_REDIRECT_URI", "\"tab.aid.app:/oauth/callback\"")
+        manifestPlaceholders["oauthScheme"] = "app.tab.aid"
+        buildConfigField("String", "ACE_ID_REDIRECT_URI", "\"app.tab.aid:/oauth/callback\"")
     }
 
     /*
@@ -88,8 +88,8 @@ android {
             versionNameSuffix = "-debug"
             buildConfigField("boolean", "VERBOSE_HTTP_LOGS", "true")
             // Separate scheme so a debug build never steals the release redirect.
-            manifestPlaceholders["oauthScheme"] = "tab.aid.app.debug"
-            buildConfigField("String", "ACE_ID_REDIRECT_URI", "\"tab.aid.app.debug:/oauth/callback\"")
+            manifestPlaceholders["oauthScheme"] = "app.tab.aid.debug"
+            buildConfigField("String", "ACE_ID_REDIRECT_URI", "\"app.tab.aid.debug:/oauth/callback\"")
         }
         release {
             // Only when a keystore was supplied: an empty signing config fails the build
@@ -171,14 +171,14 @@ android {
  * release artifact that is not acceptable: it would ship an app that cannot sign anyone in,
  * and the failure would be discovered by a user rather than by CI.
  *
- * The redirect is checked for *shape* as well as presence. `tab.aid.app:/oauth/callback` is a
- * private-use URI with no authority; `tab.aid.app://callback` and an `https` URL both parse
+ * The redirect is checked for *shape* as well as presence. `app.tab.aid:/oauth/callback` is a
+ * private-use URI with no authority; `app.tab.aid://callback` and an `https` URL both parse
  * perfectly and are still not what the identity provider registered for this client, so they
  * would fail at the token exchange instead of here. This duplicates one rule from
  * `AceIdConfig.isUsableRedirect` because a Gradle script cannot call Kotlin in `:domain`;
  * `EnvironmentTest` is what keeps the two agreeing, and the shared cases are listed there.
  */
-val releaseRedirectUri = "tab.aid.app:/oauth/callback"
+val releaseRedirectUri = "app.tab.aid:/oauth/callback"
 
 fun redirectShapeProblem(uri: String): String? {
     val scheme = uri.substringBefore(":", missingDelimiterValue = "")

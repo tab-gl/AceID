@@ -298,6 +298,17 @@ STRINGS = {
     "notification_title": "Nouvelle connexion : %1$s",
     "notification_more": "%1$d de plus depuis votre dernière vérification",
     "notification_body_fallback": "Ouvrez Ace ID pour voir les détails",
+    "sign_in_with_code": "Se connecter avec un code",
+    "device_code_title": "Se connecter avec un code",
+    "device_code_body": "Ouvrez identity.ace-base.cc/device sur n’importe quel appareil et saisissez ce code.",
+    "device_code_copy": "Copier le code",
+    "device_code_waiting": "En attente de votre approbation…",
+    "device_code_expires_in": "Le code expire dans %1$s",
+    "device_code_open_browser": "Ouvrir dans le navigateur",
+    "device_code_cancel": "Annuler",
+    "device_code_expired": "Ce code a expiré. Demandez-en un nouveau.",
+    "device_code_new_code": "Nouveau code",
+    "failure_code_expired": "Ce code a expiré. Demandez-en un nouveau.",
 }
 
 PLURALS = {

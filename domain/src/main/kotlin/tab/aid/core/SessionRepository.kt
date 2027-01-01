@@ -28,8 +28,8 @@ data class AceIdConfig(
          * A private-use redirect: `scheme:/path`, no authority, a scheme that is not `http`
          * or `https`.
          *
-         * The shape matters because it is what the server has registered. `tab.aid.app:/oauth/callback`
-         * parses with an empty host; `tab.aid.app://callback` does not, and the token
+         * The shape matters because it is what the server has registered. `app.tab.aid:/oauth/callback`
+         * parses with an empty host; `app.tab.aid://callback` does not, and the token
          * exchange expects the registered string, so a hosted form is a misconfiguration that
          * would otherwise be discovered by the identity provider rejecting it.
          */
@@ -94,7 +94,46 @@ interface SessionRepository {
 
     /** Short-lived access token for account API calls, refreshing when needed. */
     suspend fun accessToken(): String
+
+    /**
+     * Requests a device code (RFC 8628): the short code a person types on any device
+     * to approve this one's sign-in. Returns what to show — the grouped code, where to
+     * type it, and when it dies.
+     */
+    suspend fun requestDeviceAuthorization(): DeviceAuthorization
+
+    /**
+     * Polls until the device code is approved, denied or expired, reporting the wait
+     * state through [onState]. Returns [SessionStatus.SignedIn] once the service has
+     * issued the session — the same landing as the browser flow.
+     */
+    suspend fun awaitDeviceAuthorization(
+        authorization: DeviceAuthorization,
+        onState: (DeviceApprovalState) -> Unit = {},
+    ): SessionStatus
+
+    /** Stops an in-flight device poll; a late answer must not create a session. */
+    fun cancelDeviceAuthorization()
 }
+
+/**
+ * A device authorization as the app shows it (RFC 8628 §3.2).
+ *
+ * [userCode] is the raw value; [formattedUserCode] is the grouped form (`ABCD-1234`) the
+ * provider's page shows. [expiresAtEpochSeconds] is epoch seconds, so a countdown needs
+ * no clock math of its own.
+ */
+data class DeviceAuthorization(
+    val userCode: String,
+    val formattedUserCode: String,
+    val verificationUri: String,
+    val verificationUriComplete: String,
+    val expiresAtEpochSeconds: Long,
+    val intervalSeconds: Long,
+)
+
+/** How a device poll is going: waiting, told to slow down, or approved. */
+enum class DeviceApprovalState { Pending, SlowDown, Approved }
 
 /** Optional OIDC hints for a sign-in attempt. */
 data class SignInOptions(

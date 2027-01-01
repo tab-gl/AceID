@@ -111,6 +111,13 @@ sealed class AceFailure(override val message: String) : Exception(message) {
         override val kind: FailureKind get() = FailureKind.ActivityCursorInvalid
     }
 
+    /** The device code expired before it was approved; a new code is the only fix. */
+    class CodeExpired(
+        message: String = "That code has expired. Get a new one.",
+    ) : AceFailure(message) {
+        override val kind: FailureKind get() = FailureKind.CodeExpired
+    }
+
     /**
      * The activity log has been read to its depth cap. Older entries exist but only on the
      * web account; informational, not an error to retry.
@@ -155,5 +162,10 @@ enum class FailureKind {
      * web account; informational, not an error to retry.
      */
     ActivityPageLimit,
+    /**
+     * The device code (RFC 8628) expired or was refused before it was approved. Not an
+     * error to retry — the screen offers a fresh code.
+     */
+    CodeExpired,
     Unknown,
 }

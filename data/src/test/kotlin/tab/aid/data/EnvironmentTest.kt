@@ -16,7 +16,7 @@ class EnvironmentTest {
     private val environment = Environment(
         issuer = "https://identity.ace-base.cc",
         clientId = "public-client",
-        redirectUri = "tab.aid.app:/oauth/callback",
+        redirectUri = "app.tab.aid:/oauth/callback",
     )
 
     @Test
@@ -27,27 +27,27 @@ class EnvironmentTest {
         val release = Environment(
             issuer = "https://identity.ace-base.cc",
             clientId = "public-client",
-            redirectUri = "tab.aid.app:/oauth/callback",
-            applicationId = "tab.aid.app",
+            redirectUri = "app.tab.aid:/oauth/callback",
+            applicationId = "app.tab.aid",
         )
-        assertEquals("tab.aid.app:/oauth/callback", release.redirectUri)
+        assertEquals("app.tab.aid:/oauth/callback", release.redirectUri)
 
         val debug = Environment(
             issuer = "https://identity.ace-base.cc",
             clientId = "public-client",
-            redirectUri = "tab.aid.app.debug:/oauth/callback",
-            applicationId = "tab.aid.app",
+            redirectUri = "app.tab.aid.debug:/oauth/callback",
+            applicationId = "app.tab.aid",
         )
-        assertEquals("tab.aid.app.debug:/oauth/callback", debug.redirectUri)
+        assertEquals("app.tab.aid.debug:/oauth/callback", debug.redirectUri)
         // A release package name must not leak into the debug redirect.
-        assertNotEquals("tab.aid.app:/oauth/callback", debug.redirectUri)
+        assertNotEquals("app.tab.aid:/oauth/callback", debug.redirectUri)
     }
 
     @Test
     fun redirectUriUsesACustomSchemePathWithoutFragment() {
-        assertEquals("tab.aid.app:/oauth/callback", environment.redirectUri)
+        assertEquals("app.tab.aid:/oauth/callback", environment.redirectUri)
         val uri = java.net.URI(environment.redirectUri)
-        assertEquals("tab.aid.app", uri.scheme)
+        assertEquals("app.tab.aid", uri.scheme)
         assertEquals("/oauth/callback", uri.path)
         assertEquals(null, uri.fragment)
     }
@@ -83,11 +83,11 @@ class EnvironmentTest {
         // Environment only carries the URI it is given. Assert the rules against the guard.
         val rejected = listOf(
             "",
-            "tab.aid.app:/",
-            "tab.aid.app://oauth/callback",
+            "app.tab.aid:/",
+            "app.tab.aid://oauth/callback",
             "https://identity.ace-base.cc/oauth/callback",
             "oauth/callback",
-            "tab.aid.app:/oauth/callback#fragment",
+            "app.tab.aid:/oauth/callback#fragment",
         )
         rejected.forEach { uri ->
             assertFalse("$uri should be rejected", AceIdConfig.isUsableRedirect(uri))
@@ -97,8 +97,8 @@ class EnvironmentTest {
     @Test
     fun redirectShapesThatMustBeAccepted() {
         val accepted = listOf(
-            "tab.aid.app:/oauth/callback",
-            "tab.aid.app.debug:/oauth/callback",
+            "app.tab.aid:/oauth/callback",
+            "app.tab.aid.debug:/oauth/callback",
         )
         accepted.forEach { uri ->
             assertTrue("$uri should be accepted", AceIdConfig.isUsableRedirect(uri))
