@@ -38,6 +38,7 @@ import tab.aid.design.AceDivider
 import tab.aid.design.AceListRow
 import tab.aid.design.AceMark
 import tab.aid.design.AceMotion
+import tab.aid.design.AcePalette
 import tab.aid.design.AceStatusChip
 import tab.aid.design.AceSymbols
 import tab.aid.design.AceTheme
@@ -127,7 +128,7 @@ internal fun AceIdCard(
 }
 
 @Composable
-private fun CardFront(account: Account, onOpen: () -> Unit, palette: tab.aid.design.AcePalette) {
+private fun CardFront(account: Account, onOpen: () -> Unit, palette: AcePalette) {
     AceCard(modifier = Modifier.fillMaxWidth(), strong = true, contentPadding = AceTheme.spacing.card) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AceAvatar(
@@ -183,7 +184,7 @@ private fun CardFront(account: Account, onOpen: () -> Unit, palette: tab.aid.des
 }
 
 @Composable
-private fun CardBack(account: Account, palette: tab.aid.design.AcePalette) {
+private fun CardBack(account: Account, palette: AcePalette) {
     AceCard(modifier = Modifier.fillMaxWidth(), strong = true, contentPadding = AceTheme.spacing.card) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AceMark(size = 36.dp, tint = palette.ink)
