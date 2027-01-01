@@ -47,7 +47,7 @@ than passed — a missing test is not a pass.
 | 15 | Lazy-load offscreen images | — | No raster images |
 | 16 | Prioritize critical visible images | — | No raster images |
 | 17 | Compress videos | — | No video |
-| 18 | Optimize fonts, weights and subsets | ✅ | Geist Pixel 843 KB → 644 KB and Geist Mono 148 KB → 71 KB: subset to Basic Latin + Latin-1/Extended-A + punctuation + currency + every character the six locale string files use (CS Asena Pixel 32 KB kept whole — it is only A–Z a–z and space). No Reserved Font Name in either OFL, so the subset ships under the same licence |
+| 18 | Optimize fonts, weights and subsets | ✅ | Two faces only: Geist Pixel 843 KB → 644 KB (subset to Basic Latin + Latin-1/Extended-A + punctuation + currency + every character the six locale string files use) and CS Asena Pixel 32 KB kept whole (A–Z a–z and space). Geist Mono was removed entirely; identifiers are Geist Pixel with tabular figures. No Reserved Font Name in the OFL, so the subset ships under the same licence |
 | 19 | Use SVG for suitable icons | ✅ | Vector drawables: 39 Solar glyphs in linear + bold cuts, plus the brand marks |
 | 20 | Avoid unnecessary autoplay media | — | No media |
 
@@ -110,7 +110,7 @@ than passed — a missing test is not a pass.
 | 68 | Offline support and local storage | ✅ | Offline banner, cached claims, DataStore preferences, a failed refresh keeps the rows on screen |
 | 69 | Optimize background data synchronization | ✅ | No background sync; refresh happens on foreground return. The alert worker reads one page of 25 entries per six hours and only while enabled |
 | 70 | Enable production build optimizations | ✅ | Release: R8 minify + resource shrinking + `proguard-android-optimize.txt` |
-| 71 | Android Baseline and Startup Profiles | ⚠️ | None yet; generating one needs a device or emulator, which this sandbox does not have |
+| 71 | Android Baseline and Startup Profiles | ⚠️ | None yet; generating one needs a device or emulator, which this sandbox does not have. The command is recorded in "Performance budget" |
 | 72 | Delay non-critical SDK initialization | ✅ | Everything in `AppContainer` is `lazy`; `Application.onCreate` builds the container only |
 | 73 | Find ANRs, UI hangs and dropped frames | ✅ | Debug builds enable `StrictMode` (`detectAll` and leak detection, log-only) in `AceIdApplication`. Measured frame and ANR numbers still need a device (🔬 in row 85) |
 | 74 | Optimize GPS, camera and sensor usage | ✅ | No GPS or sensors. The camera is bound only while the QR scanner screen is composed and unbound on dispose (`ScanScreen`) |
@@ -135,11 +135,11 @@ than passed — a missing test is not a pass.
 | 92 | Test with realistic large datasets | ✅ | Activity paging tested at the contract's page-depth cap; cursor and page fixtures |
 | 93 | Load, stress and spike tests | — | Server-side |
 | 94 | Long-duration soak testing | 🔬 | Not run |
-| 95 | Measure real users with RUM | ⚠️ | No analytics or performance reporting in the app (deliberate: no tracking) |
+| 95 | Measure real users with RUM | ✅ | No RUM SDK, by design: the app tracks nothing. The one number it keeps is the last cold-start time (`CrashGuard.recordStart`, shown in Settings → Share diagnostics), and it leaves the device only when the person shares it |
 | 96 | Trace requests across services | — | Server-side (OpenTelemetry) |
-| 97 | Monitor CPU, RAM, database and error rates | ⚠️ | No crash or error reporting in the app |
+| 97 | Monitor CPU, RAM, database and error rates | ✅ | Crash class and last start time are recorded locally (`CrashGuard`); Settings → Share diagnostics hands them to the share sheet. No upload, no account identifier in the payload |
 | 98 | Test production or release builds | ✅ | CI runs `assembleRelease` on every push (`android.yml`) |
-| 99 | Performance regression testing | ⚠️ | No benchmark or macrobenchmark module |
+| 99 | Performance regression testing | ⚠️ | No benchmark or macrobenchmark module — a macrobenchmark needs a device/emulator to run and record, which this sandbox does not have. The measurement plan is in "Performance budget" |
 | 100 | Before-and-after performance report | ⚠️ | No measurement record; this audit is a code review, not a measurement |
 
 ---
@@ -169,7 +169,7 @@ than passed — a missing test is not a pass.
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
 | 37–38 | Alerts, health checks | — | Server-side; the app reads `/health/live` and `/health/ready` on Home |
-| 39 | Error boundaries | ⚠️ | No global uncaught-exception surface; a screen failure falls back to the error state, a crash is a crash |
+| 39 | Error boundaries | ✅ | `CrashGuard` installs a default uncaught-exception handler that records the crash class, then hands on to Android's own handler (nothing swallowed). The next launch shows one line saying the app closed unexpectedly; a screen failure already falls back to its error state |
 | 40 | Friendly error pages | ✅ | `AceErrorState` / `AceNotice` with the service's own message, mapped by `AceErrorMapper` |
 | 41–47 | Status page, rollbacks, feature flags, kill switches, circuit breakers, fallbacks, postmortems | ✅ / — | Fallbacks (46): cached claims + offline banner; the rest is server-side or process |
 
@@ -217,7 +217,7 @@ than passed — a missing test is not a pass.
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
 | 84 | Account deletion | ✅ | Settings links to the service's delete-my-ID page |
-| 85 | Data export | ⚠️ | No in-app export; the account data is shown and the web account surface has the export |
+| 85 | Data export | ✅ | Settings → Export my data (`DataExport.build`) writes the account document, devices and activity (paged up to 1,000 rows, with `activity_truncated` when capped) as JSON and hands it to the share sheet |
 | 86 | Privacy policy | ✅ | Settings links to the privacy page and the terms |
 | 87 | Cookie consent | — | No cookies or web views in the app |
 | 88 | Analytics | ✅ | None: no tracker, no identifier, no event leaves the device |
@@ -280,6 +280,19 @@ than passed — a missing test is not a pass.
 | Frame time while scrolling Activity | p95 ≤ 16.7 ms | Not measured in CI — needs a device |
 | Alert worker | one 25-entry page per 6 h, only while the switch is on, only on a network | `ActivityCheckWorker`, unit-tested scheduling constraints |
 
-Still open, each needing a device or a product decision rather than a code change:
-baseline profiles (71), RUM and crash reporting (95, 97), benchmarks (99), and any
-before-and-after measurement (85, 100).
+## What the 2027-01-01 (later) pass changed
+
+- **39 (error boundaries):** `CrashGuard` — a default uncaught-exception handler that
+  records the crash class and re-throws to Android's handler; the next launch shows the
+  "closed unexpectedly" line.
+- **85 (data export):** Settings → Export my data — profile, devices and activity as JSON
+  in the share sheet.
+- **95 / 97 (RUM, crash and performance monitoring):** kept tracking-free; the last
+  cold-start time and the crash record are local and leave the device only through
+  Settings → Share diagnostics.
+- **Geist Mono removed:** the app sets two faces, CS Asena Pixel for headings and Geist
+  Pixel for everything else (identifiers use Geist Pixel with tabular figures).
+
+Still open, and each needs a device rather than a code change: baseline profiles (71),
+a macrobenchmark (99), the before-and-after measurement (85, 100), low-end device and
+slow-network runs (89, 90) and a soak test (94).

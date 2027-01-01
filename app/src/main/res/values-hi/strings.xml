@@ -307,6 +307,14 @@
     <string name="device_code_expired">वह कोड खत्म हो गया है। नया कोड लें।</string>
     <string name="device_code_new_code">नया कोड लें</string>
     <string name="failure_code_expired">वह कोड खत्म हो गया है। नया कोड लें।</string>
+    <string name="settings_data">आपका डेटा</string>
+    <string name="settings_export">मेरा डेटा एक्सपोर्ट करें</string>
+    <string name="settings_export_supporting">आपकी प्रोफ़ाइल, डिवाइस और हाल की गतिविधि, JSON में</string>
+    <string name="settings_diagnostics">डायग्नोस्टिक्स शेयर करें</string>
+    <string name="settings_diagnostics_supporting">पिछला क्रैश और शुरुआत का समय — आपके खाते की कोई जानकारी नहीं</string>
+    <string name="export_chooser_title">अपना Ace ID डेटा शेयर करें</string>
+    <string name="diagnostics_chooser_title">Ace ID डायग्नोस्टिक्स शेयर करें</string>
+    <string name="crash_recovered">पिछली बार Ace ID अचानक बंद हो गया था।</string>
     <plurals name="home_apps_all">
         <item quantity="one">सभी %1$d ऐप</item>
         <item quantity="other">सभी %1$d ऐप्स</item>

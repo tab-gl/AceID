@@ -73,6 +73,8 @@ fun SettingsScreen(
     onSetDeveloperMode: (Boolean) -> Unit = {},
     onOpenPage: (AccountPage) -> Unit = {},
     onSetNotifications: (Boolean) -> Unit = {},
+    onExportData: () -> Unit = {},
+    onShareDiagnostics: () -> Unit = {},
 ) {
     val developer = LocalDeveloperMode.current
     val palette = AceTheme.palette
@@ -222,6 +224,28 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(AceTheme.spacing.tight))
         }
+
+        AceCard(Modifier.fillMaxWidth()) {
+            AceSectionLabel(stringResource(R.string.settings_data))
+            Spacer(Modifier.height(AceTheme.spacing.half))
+            AceActionTile(
+                title = stringResource(R.string.settings_export),
+                supporting = stringResource(R.string.settings_export_supporting),
+                symbol = AceSymbols.Download,
+                onClick = onExportData,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            AceDivider()
+            AceActionTile(
+                title = stringResource(R.string.settings_diagnostics),
+                supporting = stringResource(R.string.settings_diagnostics_supporting),
+                symbol = AceSymbols.Clipboard,
+                onClick = onShareDiagnostics,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Spacer(Modifier.height(AceTheme.spacing.tight))
 
         AceCard(Modifier.fillMaxWidth()) {
             AceSectionLabel(stringResource(R.string.settings_session))

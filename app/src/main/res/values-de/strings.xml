@@ -307,6 +307,14 @@
     <string name="device_code_expired">Dieser Code ist abgelaufen. Hole dir einen neuen.</string>
     <string name="device_code_new_code">Neuen Code holen</string>
     <string name="failure_code_expired">Dieser Code ist abgelaufen. Hole dir einen neuen.</string>
+    <string name="settings_data">Deine Daten</string>
+    <string name="settings_export">Meine Daten exportieren</string>
+    <string name="settings_export_supporting">Profil, Geräte und letzte Aktivität als JSON</string>
+    <string name="settings_diagnostics">Diagnose teilen</string>
+    <string name="settings_diagnostics_supporting">Letzter Absturz und Startzeit – nichts zu deinem Konto</string>
+    <string name="export_chooser_title">Deine Ace-ID-Daten teilen</string>
+    <string name="diagnostics_chooser_title">Ace-ID-Diagnose teilen</string>
+    <string name="crash_recovered">Ace ID wurde letztes Mal unerwartet beendet.</string>
     <plurals name="home_apps_all">
         <item quantity="one">Alle %1$d App</item>
         <item quantity="other">Alle %1$d Apps</item>

@@ -9,15 +9,12 @@ Upstream: <https://github.com/vercel/geist-font> · Copyright 2023 Vercel, in
 collaboration with basement.studio · **SIL Open Font License 1.1**.
 
 Bundled as one face in `designsystem/src/main/res/font/geist_pixel.ttf`, converted
-from the product's own `public/fonts/GeistPixelVF.woff2` and instanced at the font's
-default ELSH axis value. The full licence text ships with the binaries at
+from the product's own `public/fonts/GeistPixelVF.woff2`, instanced at the font's
+default ELSH axis value and subset to Basic Latin, Latin-1/Extended-A, punctuation,
+currency and the characters the six locale string files use. The app sets two faces
+only — CS Asena Pixel for headings and Geist Pixel for everything else; Geist Mono is
+no longer bundled. The full licence text ships with the binaries at
 `designsystem/src/main/assets/font-licences/GEIST-PIXEL-OFL.txt`.
-
-## Geist Mono
-
-Upstream: <https://github.com/vercel/geist-font> · Copyright Vercel, SIL Open Font License 1.1.
-Bundled as `designsystem/src/main/res/font/geist_mono.ttf` (from npm `geist@1.10.0`). Licence at
-`designsystem/src/main/assets/font-licences/GEIST-MONO-OFL.txt`.
 
 ## CS Asena Pixel
 

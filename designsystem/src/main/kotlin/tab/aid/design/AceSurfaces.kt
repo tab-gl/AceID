@@ -268,10 +268,11 @@ fun AceKeyValue(
         Text(
             text = value,
             // [mono] is for identifiers and URLs, which are read character by character
-            // (a client id, an issuer, a redirect URI) rather than as prose. It is also
-            // the branch that wraps: the proportional bold style truncated long values.
+            // (a client id, an issuer, a redirect URI) rather than as prose; the tabular
+            // Geist Pixel style keeps their digits aligned. It is also the branch that
+            // wraps: the proportional bold style truncated long values.
             style = if (mono) {
-                AceTypeScale.Mono.copy(fontSize = 12.sp)
+                AceTypeScale.Identifier.copy(fontSize = 12.sp)
             } else {
                 AceTypeScale.Small.copy(fontWeight = FontWeight.SemiBold)
             },

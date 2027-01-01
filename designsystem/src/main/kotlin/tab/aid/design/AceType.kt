@@ -38,14 +38,6 @@ val CsAsenaPixelFamily = FontFamily(
 )
 
 /**
- * Geist Mono: identifiers only — a client id, an issuer, a redirect URI — where tabular
- * alignment earns its place ([AceTypeScale.Mono]). Nothing else in the app is set in it.
- */
-val GeistMonoFamily = FontFamily(
-    Font(R.font.geist_mono, weight = FontWeight.Normal),
-)
-
-/**
  * CS Asena for headings, Geist Pixel for everything else — including the glyphs the CS
  * Asena demo cut does not have (digits, punctuation, any non-Latin name).
  *
@@ -167,10 +159,17 @@ object AceTypeScale {
         lineHeight = 30.sp,
         letterSpacing = (-0.03).em,
     )
-    val Mono = TextStyle(
-        fontFamily = GeistMonoFamily,
+    /**
+     * Identifiers and URLs — a client id, an issuer, a redirect URI — read character by
+     * character, so tabular figures keep the digits aligned. Geist Pixel, not a third
+     * face: the app sets two faces only, CS Asena for headings and Geist Pixel for the
+     * rest.
+     */
+    val Identifier = TextStyle(
+        fontFamily = GeistPixelFamily,
         fontSize = 13.sp,
         lineHeight = 18.sp,
+        fontFeatureSettings = "tnum",
     )
 }
 

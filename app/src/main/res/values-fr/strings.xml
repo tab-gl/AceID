@@ -307,6 +307,14 @@
     <string name="device_code_expired">Ce code a expiré. Demandez-en un nouveau.</string>
     <string name="device_code_new_code">Nouveau code</string>
     <string name="failure_code_expired">Ce code a expiré. Demandez-en un nouveau.</string>
+    <string name="settings_data">Vos données</string>
+    <string name="settings_export">Exporter mes données</string>
+    <string name="settings_export_supporting">Votre profil, vos appareils et l’activité récente en JSON</string>
+    <string name="settings_diagnostics">Partager le diagnostic</string>
+    <string name="settings_diagnostics_supporting">Le dernier plantage et le temps de démarrage — rien sur votre compte</string>
+    <string name="export_chooser_title">Partager vos données Ace ID</string>
+    <string name="diagnostics_chooser_title">Partager le diagnostic Ace ID</string>
+    <string name="crash_recovered">Ace ID s’est fermé de façon inattendue la dernière fois.</string>
     <plurals name="home_apps_all">
         <item quantity="one">Les %1$d applications</item>
         <item quantity="many">Les %1$d applications</item>

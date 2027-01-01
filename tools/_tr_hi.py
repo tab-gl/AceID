@@ -312,6 +312,14 @@ STRINGS = {
     "device_code_expired": "वह कोड खत्म हो गया है। नया कोड लें।",
     "device_code_new_code": "नया कोड लें",
     "failure_code_expired": "वह कोड खत्म हो गया है। नया कोड लें।",
+    "settings_data": "आपका डेटा",
+    "settings_export": "मेरा डेटा एक्सपोर्ट करें",
+    "settings_export_supporting": "आपकी प्रोफ़ाइल, डिवाइस और हाल की गतिविधि, JSON में",
+    "settings_diagnostics": "डायग्नोस्टिक्स शेयर करें",
+    "settings_diagnostics_supporting": "पिछला क्रैश और शुरुआत का समय — आपके खाते की कोई जानकारी नहीं",
+    "export_chooser_title": "अपना Ace ID डेटा शेयर करें",
+    "diagnostics_chooser_title": "Ace ID डायग्नोस्टिक्स शेयर करें",
+    "crash_recovered": "पिछली बार Ace ID अचानक बंद हो गया था।",
 }
 
 # Hindi's `one` form is used for 0 and 1 (CLDR: i = 0 or n = 1), so `one` cannot be a bare

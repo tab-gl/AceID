@@ -33,6 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +52,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.tab.aid.R
+import app.tab.aid.CrashGuard
+import app.tab.aid.DataExport
 import app.tab.aid.di.AppContainer
 import app.tab.aid.ui.activity.ActivityScreen
 import app.tab.aid.ui.activity.ActivityViewModel
@@ -373,6 +378,8 @@ fun SignedInShell(
                                 .getOrDefault(false)
                         } ?: false
                     }
+                    val context = LocalContext.current
+                    val scope = rememberCoroutineScope()
                     val viewModel: SettingsViewModel = viewModel(
                         factory = AppViewModel.screenFactory {
                             SettingsViewModel(
@@ -400,6 +407,25 @@ fun SignedInShell(
                             onSignOut = {
                                 navController.popBackStack(Routes.HOME, inclusive = false)
                                 appViewModel.signOut()
+                            },
+                            onExportData = {
+                                scope.launch {
+                                    runCatching { DataExport.build(container.accountRepository) }
+                                        .onSuccess { json ->
+                                            shareText(
+                                                context,
+                                                context.getString(R.string.export_chooser_title),
+                                                json,
+                                            )
+                                        }
+                                }
+                            },
+                            onShareDiagnostics = {
+                                shareText(
+                                    context,
+                                    context.getString(R.string.diagnostics_chooser_title),
+                                    CrashGuard.diagnostics(context),
+                                )
                             },
                             onOpenPrivacy = { uriHandler.openUri(PRIVACY_URL) },
                             onOpenTerms = { uriHandler.openUri(TERMS_URL) },

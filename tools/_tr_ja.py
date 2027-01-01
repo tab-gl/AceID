@@ -313,6 +313,14 @@ STRINGS = {
     "device_code_expired": "このコードは期限切れです。新しいコードを取得してください。",
     "device_code_new_code": "新しいコードを取得",
     "failure_code_expired": "このコードは期限切れです。新しいコードを取得してください。",
+    "settings_data": "あなたのデータ",
+    "settings_export": "データをエクスポート",
+    "settings_export_supporting": "プロフィール、デバイス、最近のアクティビティを JSON で",
+    "settings_diagnostics": "診断情報を共有",
+    "settings_diagnostics_supporting": "前回のクラッシュと起動時間 — アカウントの情報は含みません",
+    "export_chooser_title": "Ace ID のデータを共有",
+    "diagnostics_chooser_title": "Ace ID の診断情報を共有",
+    "crash_recovered": "前回 Ace ID が予期せず終了しました。",
 }
 
 # Japanese has exactly one plural category (`other`). Declaring `one` next to it is not

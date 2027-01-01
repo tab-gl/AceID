@@ -42,6 +42,19 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — error boundary, data export, two faces
+
+- **Geist Mono removed.** The app sets two faces only: CS Asena Pixel for headings and
+  Geist Pixel for everything else (identifiers are Geist Pixel with tabular figures).
+  `geist_mono.ttf` and its licence are gone; `AceTypeScale.Mono` is now
+  `AceTypeScale.Identifier`.
+- **Error boundary (39):** `CrashGuard` records a crash the previous run did not survive
+  and the next launch says so once.
+- **Export my data (85):** Settings → Export my data writes profile, devices and activity
+  as JSON to the share sheet.
+- **Diagnostics (95, 97):** Settings → Share diagnostics sends the last crash class and
+  last cold-start time; nothing is uploaded and nothing identifies the account.
+
 ## Unreleased — checklist pass
 
 - **Fonts subset** (performance checklist 18): Geist Pixel 843 KB → 644 KB, Geist Mono

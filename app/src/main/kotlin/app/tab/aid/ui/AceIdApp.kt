@@ -20,6 +20,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import android.os.Process
+import android.os.SystemClock
+import androidx.compose.ui.platform.LocalContext
+import app.tab.aid.CrashGuard
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,6 +78,23 @@ fun AceIdApp(
                 wasSignedIn = signedIn
             }
             val snackbarHostState = remember { SnackbarHostState() }
+            val context = LocalContext.current
+            // Error boundary (production checklist 39): the last run died, so say so once
+            // instead of pretending nothing happened. The crash record is local only.
+            LaunchedEffect(Unit) {
+                runCatching {
+                    val elapsed = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()
+                    CrashGuard.recordStart(context, elapsed)
+                }
+                val crash = CrashGuard.lastCrash(context)
+                if (crash != null) {
+                    CrashGuard.clearCrash(context)
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.crash_recovered),
+                        duration = SnackbarDuration.Long,
+                    )
+                }
+            }
             // One collector, routed by surface. Before this, the sign-in screen also
             // collected the same flow, so a rejected sign-in appeared twice: once inline
             // and once as a snackbar. Messages now land where the user is looking.

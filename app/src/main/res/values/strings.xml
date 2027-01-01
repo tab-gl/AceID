@@ -337,6 +337,16 @@
     <!-- %1$s is the claim's label; used as an accessibility label. -->
     <string name="identity_copy_claim">Copy %1$s</string>
     <string name="identity_manage_note">Passkeys, sign-in providers and deleting your ID are handled on the Ace ID website.</string>
+    <!-- Data export, diagnostics and the crash notice (DataExport.kt, CrashGuard.kt, SettingsScreen.kt). -->
+    <string name="settings_data">Your data</string>
+    <string name="settings_export">Export my data</string>
+    <string name="settings_export_supporting">Your profile, devices and recent activity as JSON</string>
+    <string name="settings_diagnostics">Share diagnostics</string>
+    <string name="settings_diagnostics_supporting">The last crash and start time — nothing about your account</string>
+    <string name="export_chooser_title">Share your Ace ID data</string>
+    <string name="diagnostics_chooser_title">Share Ace ID diagnostics</string>
+    <string name="crash_recovered">Ace ID closed unexpectedly last time.</string>
+
     <!-- Sign in with a code (RFC 8628 device grant: DeviceCodeSheet.kt, DeviceCodeViewModel.kt). -->
     <string name="sign_in_with_code">Sign in with a code</string>
     <string name="device_code_title">Sign in with a code</string>

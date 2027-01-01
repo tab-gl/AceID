@@ -309,6 +309,14 @@ STRINGS = {
     "device_code_expired": "Ce code a expiré. Demandez-en un nouveau.",
     "device_code_new_code": "Nouveau code",
     "failure_code_expired": "Ce code a expiré. Demandez-en un nouveau.",
+    "settings_data": "Vos données",
+    "settings_export": "Exporter mes données",
+    "settings_export_supporting": "Votre profil, vos appareils et l’activité récente en JSON",
+    "settings_diagnostics": "Partager le diagnostic",
+    "settings_diagnostics_supporting": "Le dernier plantage et le temps de démarrage — rien sur votre compte",
+    "export_chooser_title": "Partager vos données Ace ID",
+    "diagnostics_chooser_title": "Partager le diagnostic Ace ID",
+    "crash_recovered": "Ace ID s’est fermé de façon inattendue la dernière fois.",
 }
 
 PLURALS = {

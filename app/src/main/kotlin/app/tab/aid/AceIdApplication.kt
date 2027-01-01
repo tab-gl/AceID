@@ -37,6 +37,9 @@ class AceIdApplication : Application() {
             )
         }
         container = DefaultAppContainer(this)
+        // The error boundary: records a crash the previous run did not survive so the next
+        // launch can say so (production checklist 39). It never swallows the exception.
+        CrashGuard.install(this)
         // The periodic sign-in check is scheduled once; the worker itself does nothing
         // while the preference is off, so there is no need to schedule and cancel it as
         // the switch moves. Guarded: on a device WorkManager's initializer has already run

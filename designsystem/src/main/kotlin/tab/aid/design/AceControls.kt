@@ -671,7 +671,7 @@ fun AceCopyableValue(
             AceSectionLabel(label)
             Text(
                 text = value,
-                style = AceTypeScale.Mono.copy(fontSize = 13.sp),
+                style = AceTypeScale.Identifier.copy(fontSize = 13.sp),
                 color = palette.ink,
             )
         }
@@ -719,7 +719,7 @@ fun AceCopyId(
     ) {
         Text(
             text = value,
-            style = AceTypeScale.Mono.copy(fontSize = 11.sp),
+            style = AceTypeScale.Identifier.copy(fontSize = 11.sp),
             color = palette.muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
