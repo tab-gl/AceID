@@ -20,6 +20,7 @@ import tab.aid.app.ui.signin.DeviceCodeViewModel
 import tab.aid.core.AceFailure
 import tab.aid.core.DeviceApprovalState
 import tab.aid.core.FailureKind
+import tab.aid.core.SessionStatus
 
 /**
  * The "sign in with a code" state machine (RFC 8628).
