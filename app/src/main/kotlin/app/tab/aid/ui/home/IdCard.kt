@@ -214,10 +214,11 @@ private fun CardBack(account: Account, palette: AcePalette) {
                 copiedDescription = stringResource(R.string.identity_id_copied),
             )
         }
-        if (account.email != null) {
+        val email = account.email
+        if (email != null) {
             Spacer(Modifier.height(AceTheme.spacing.half))
             Text(
-                text = account.email,
+                text = email,
                 style = AceTypeScale.Small,
                 color = palette.muted,
                 maxLines = 1,
