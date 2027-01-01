@@ -43,7 +43,10 @@ data class AcePalette(
     val scrim: Color,
 
     // The tint drawn over a liquid-glass surface (AceGlass.kt), on top of the blurred
-    // and refracted content behind it. Translucent paper, so the palette stays monochrome.
+    // and refracted content behind it. A whisper of paper, not a fill: at the earlier
+    // 40% white the capsule read as a solid white bar lying on the page. The surface is
+    // carried by the refraction, the rim highlight and the shadow; the tint only keeps
+    // the glass from being invisible on a flat patch of background.
     val glass: Color,
 
     val isLight: Boolean,
@@ -70,7 +73,7 @@ val AceLightPalette = AcePalette(
     success = Color(0xFF176B3A),
     successBackground = Color(0xFFEEF8F1),
     scrim = Color(0x6B111111),
-    glass = Color(0x66FFFFFF),
+    glass = Color(0x14FFFFFF),
     isLight = true,
 )
 
@@ -89,7 +92,7 @@ val AceDarkPalette = AcePalette(
     success = Color(0xFF4FD180),
     successBackground = Color(0xFF14281C),
     scrim = Color(0x99000000),
-    glass = Color(0x801B1B18),
+    glass = Color(0x2E1B1B18),
     isLight = false,
 )
 

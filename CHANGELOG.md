@@ -42,6 +42,13 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — the glass stops looking like a bar
+
+- The liquid-glass tint dropped from 40% white to 8% (`AceColors.glass`, light) and from
+  50% to 18% (dark): the navigation capsule and the Settings disc are carried by the
+  refraction, rim highlight and shadow now, so they float over the page instead of
+  reading as a white bar lying on it.
+
 ## Unreleased — the old redirect scheme stays registered
 
 - The `aid-app` client keeps **both** redirect schemes: `app.tab.aid:/oauth/callback` +
