@@ -8,8 +8,10 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -83,7 +85,15 @@ class ActivityCheckWorker(
 
         /** Schedules the periodic check, replacing any earlier schedule with the same name. */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<ActivityCheckWorker>(6, TimeUnit.HOURS).build()
+            // A connection is required: without one the worker would only wake the phone to
+            // fail its request and burn a little battery (performance checklist 66/67). The
+            // system holds the run until the network is back rather than dropping it.
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val request = PeriodicWorkRequestBuilder<ActivityCheckWorker>(6, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
                 ExistingPeriodicWorkPolicy.UPDATE,

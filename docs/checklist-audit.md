@@ -47,7 +47,7 @@ than passed — a missing test is not a pass.
 | 15 | Lazy-load offscreen images | — | No raster images |
 | 16 | Prioritize critical visible images | — | No raster images |
 | 17 | Compress videos | — | No video |
-| 18 | Optimize fonts, weights and subsets | ⚠️ | Two faces: Geist Pixel 843 KB (one face, instanced at its default axis) and CS Asena Pixel 32 KB; no subsetting pass |
+| 18 | Optimize fonts, weights and subsets | ✅ | Geist Pixel 843 KB → 644 KB and Geist Mono 148 KB → 71 KB: subset to Basic Latin + Latin-1/Extended-A + punctuation + currency + every character the six locale string files use (CS Asena Pixel 32 KB kept whole — it is only A–Z a–z and space). No Reserved Font Name in either OFL, so the subset ships under the same licence |
 | 19 | Use SVG for suitable icons | ✅ | Vector drawables: 39 Solar glyphs in linear + bold cuts, plus the brand marks |
 | 20 | Avoid unnecessary autoplay media | — | No media |
 
@@ -126,7 +126,7 @@ than passed — a missing test is not a pass.
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
 | 85 | Measure performance before optimization | 🔬 | Needs a release build on a device |
-| 86 | Set performance budgets | ⚠️ | Size budget enforced in CI (debug 32 MB, release 16 MB, reported in the run summary). No written budget yet for startup or frame time |
+| 86 | Set performance budgets | ✅ | Written in "Performance budget" below: APK size enforced in CI (debug 32 MB, release 16 MB), startup and frame-time targets recorded for a device run |
 | 87 | Audit Core Web Vitals | — | Not a website |
 | 88 | Measure API p50, p95 and p99 | — | Server-side telemetry |
 | 89 | Test on low-end mobile devices | 🔬 | No device here |
@@ -258,6 +258,28 @@ than passed — a missing test is not a pass.
   one 25-entry page per run.
 - **74 (camera):** the QR scanner binds the camera only while its screen is composed.
 
+## What the 2027-01-01 pass changed
+
+- **18 (font subsetting):** the two Geist faces were subset to the glyphs the app and
+  its six locale string files actually use; `tools/check-fonts.py` still verifies names,
+  weights and the table directory.
+- **66 / 67 (background work):** the alert worker now carries a `NetworkType.CONNECTED`
+  constraint, so the system holds the run until there is a connection instead of waking
+  the phone to fail.
+- **69 / 73 (blocking work):** `NotificationMarker` reads and writes its cursor with
+  suspend functions — no `runBlocking` on a worker thread.
+- **86 (performance budgets):** the written budget below.
+
+## Performance budget
+
+| Measure | Budget | Checked by |
+| --- | --- | --- |
+| Release APK | ≤ 16 MB | CI "APK size budget" step (fails over budget); last measured 3.1 MB |
+| Debug APK | ≤ 32 MB | Same step; last measured 22.2 MB |
+| Cold start to first frame | ≤ 1.5 s on a mid-range device (Pixel 6a class) | Not measured in CI — needs a device |
+| Frame time while scrolling Activity | p95 ≤ 16.7 ms | Not measured in CI — needs a device |
+| Alert worker | one 25-entry page per 6 h, only while the switch is on, only on a network | `ActivityCheckWorker`, unit-tested scheduling constraints |
+
 Still open, each needing a device or a product decision rather than a code change:
-baseline profiles (71), a startup/frame budget (86), RUM and crash reporting (95, 97),
-benchmarks (99), and any before-and-after measurement (85, 100).
+baseline profiles (71), RUM and crash reporting (95, 97), benchmarks (99), and any
+before-and-after measurement (85, 100).

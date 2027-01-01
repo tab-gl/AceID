@@ -41,6 +41,14 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — checklist pass
+
+- **Fonts subset** (performance checklist 18): Geist Pixel 843 KB → 644 KB, Geist Mono
+  148 KB → 71 KB — Basic Latin, Latin-1/Extended-A, punctuation, currency and every
+  glyph the six locale string files use.
+- **Alert worker** requires a network (66/67) and its marker uses suspend reads (69/73).
+- **Performance budget** written into `docs/checklist-audit.md` (86).
+
 ## Unreleased — the package is app.tab.aid
 
 - **Application id `app.tab.aid`** (was `tab.aid.app`), debug `app.tab.aid.debug`: the
