@@ -44,7 +44,7 @@ class RedirectGuardTest {
 
     @Test
     fun theMatchingIsCaseInsensitiveOnTheSchemeOnly() {
-        assertTrue(accepted("TAB.AID.APP:/oauth/callback?code=abc"))
+        assertTrue(accepted("APP.TAB.AID:/oauth/callback?code=abc"))
     }
 
     @Test
