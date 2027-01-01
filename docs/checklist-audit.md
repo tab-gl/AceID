@@ -106,7 +106,7 @@ than passed — a missing test is not a pass.
 | 64 | Reduce app download size | ✅ | `isMinifyEnabled` + `isShrinkResources`; vector icons; opt-in per-ABI splits |
 | 65 | Detect and fix memory leaks | ✅ | LeakCanary 2.14 on `debugImplementation` only (`app/build.gradle.kts`); listeners are disposed and the Activity is held by a weak reference (`ActivityProvider`). Reports appear on a debug device |
 | 66 | Optimize battery consumption | ✅ | No sensors, no wake locks, no polling |
-| 67 | Minimize unnecessary background activity | ✅ | One WorkManager job (`ActivityCheckWorker`) every six hours, and it returns immediately unless the Settings switch is on |
+| 67 | Minimize unnecessary background activity | ✅ | One WorkManager job (`ActivityCheckWorker`) every six hours, with a `NetworkType.CONNECTED` constraint so it never wakes the device offline; it returns immediately unless the Settings switch is on |
 | 68 | Offline support and local storage | ✅ | Offline banner, cached claims, DataStore preferences, a failed refresh keeps the rows on screen |
 | 69 | Optimize background data synchronization | ✅ | No background sync; refresh happens on foreground return. The alert worker reads one page of 25 entries per six hours and only while enabled |
 | 70 | Enable production build optimizations | ✅ | Release: R8 minify + resource shrinking + `proguard-android-optimize.txt` |
@@ -261,3 +261,20 @@ than passed — a missing test is not a pass.
 Still open, each needing a device or a product decision rather than a code change:
 baseline profiles (71), a startup/frame budget (86), RUM and crash reporting (95, 97),
 benchmarks (99), and any before-and-after measurement (85, 100).
+
+## What the 2027-01-01 pass changed
+
+- **66 / 67 (battery, background work):** the sign-in alert worker now requires a network
+  connection, so a run is never scheduled just to fail offline.
+- **69 / 73 (background sync, thread use):** `NotificationMarker` reads and writes its cursor
+  with suspend functions instead of `runBlocking`, so the worker does not park a WorkManager
+  thread during DataStore I/O.
+
+Not changed in this pass, and why:
+
+- **18 (font subsetting):** needs a licence-reviewed subset of the brand faces and glyph
+  coverage checks for all six locales; a separate change.
+- **71, 85, 99, 100 (baseline profiles, measurements, benchmarks):** need a release build on a
+  device. This sandbox has no JDK, Android SDK or device, so the two changes above were
+  checked by reading, not compiled. CI's `assembleDebug` and unit tests are the verification.
+

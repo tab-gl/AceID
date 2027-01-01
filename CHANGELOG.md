@@ -6,6 +6,8 @@ All notable changes to Ace ID for Android. The format follows
 
 ## Unreleased — pull to refresh, alerts open Activity
 
+- The sign-in alert check only runs when a network is available, and reads its cursor without
+  blocking the worker thread.
 - Pull to refresh on Overview, Identity, Security, Applications and Activity.
 - Tapping a sign-in alert opens Activity instead of Overview.
 
