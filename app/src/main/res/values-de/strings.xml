@@ -6,6 +6,8 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="id_card_issued_by">Ausgestellt von Ace ID</string>
+    <string name="id_card_flip_back_hint">Tippen zum Zurückdrehen</string>
     <string name="scan_fab_label">Scannen</string>
     <string name="identity_copy_id">Deine ID kopieren</string>
     <string name="identity_id_copied">ID kopiert</string>
@@ -344,6 +346,4 @@
         <item quantity="one">%1$d Claim</item>
         <item quantity="other">%1$d Claims</item>
     </plurals>
-    <string name="id_card_issued_by">Ausgestellt von Ace ID</string>
-    <string name="id_card_flip_back_hint">Tippen zum Zurückdrehen</string>
 </resources>

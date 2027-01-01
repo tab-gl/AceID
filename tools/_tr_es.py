@@ -1,6 +1,8 @@
 """Spanish (es) translations for app/src/main/res/values/strings.xml."""
 
 STRINGS = {
+    "id_card_issued_by": "Emitido por Ace ID",
+    "id_card_flip_back_hint": "Toca para girar de nuevo",
     "scan_fab_label": "Escanear",
     "identity_copy_id": "Copiar tu ID",
     "identity_id_copied": "ID copiado",

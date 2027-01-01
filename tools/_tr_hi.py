@@ -11,6 +11,8 @@ transliteration makes them harder, not easier, to recognise.
 """
 
 STRINGS = {
+    "id_card_issued_by": "Ace ID द्वारा जारी",
+    "id_card_flip_back_hint": "वापस पलटने के लिए टैप करें",
     "scan_fab_label": "स्कैन करें",
     "identity_copy_id": "अपनी ID कॉपी करें",
     "identity_id_copied": "ID कॉपी हो गई",

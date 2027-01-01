@@ -8,6 +8,8 @@ used for the no-match string.
 """
 
 STRINGS = {
+    "id_card_issued_by": "Émis par Ace ID",
+    "id_card_flip_back_hint": "Appuyez pour retourner",
     "scan_fab_label": "Scanner",
     "identity_copy_id": "Copier votre ID",
     "identity_id_copied": "ID copié",

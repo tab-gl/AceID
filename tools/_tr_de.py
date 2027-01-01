@@ -9,6 +9,8 @@ German, not the English “…”.
 """
 
 STRINGS = {
+    "id_card_issued_by": "Ausgestellt von Ace ID",
+    "id_card_flip_back_hint": "Tippen zum Zurückdrehen",
     "scan_fab_label": "Scannen",
     "identity_copy_id": "Deine ID kopieren",
     "identity_id_copied": "ID kopiert",

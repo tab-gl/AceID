@@ -6,6 +6,8 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="id_card_issued_by">Ace ID が発行</string>
+    <string name="id_card_flip_back_hint">タップで元に戻す</string>
     <string name="scan_fab_label">スキャン</string>
     <string name="identity_copy_id">IDをコピー</string>
     <string name="identity_id_copied">IDをコピーしました</string>
@@ -337,6 +339,4 @@
     <plurals name="identity_claim_count">
         <item quantity="other">%1$d 件のクレーム</item>
     </plurals>
-    <string name="id_card_issued_by">Ace ID が発行</string>
-    <string name="id_card_flip_back_hint">タップで元に戻す</string>
 </resources>

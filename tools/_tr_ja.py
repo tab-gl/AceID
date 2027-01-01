@@ -12,6 +12,8 @@ width （） as is conventional in Japanese UI text.
 """
 
 STRINGS = {
+    "id_card_issued_by": "Ace ID が発行",
+    "id_card_flip_back_hint": "タップで元に戻す",
     "scan_fab_label": "スキャン",
     "identity_copy_id": "IDをコピー",
     "identity_id_copied": "IDをコピーしました",
