@@ -93,6 +93,22 @@ class AppViewModel(
             }
         }
         launch()
+        resumeDeviceSignIn()
+    }
+
+    /**
+     * A device sign-in that outlived the process.
+     *
+     * The person approves the code in a browser; on a phone with little memory the app is
+     * killed while they are there, and the poll that collects the tokens dies with it.
+     * The pending authorization is kept on disk, so the launch resumes the poll here and
+     * the session lands the moment the provider has the approval.
+     */
+    private fun resumeDeviceSignIn() {
+        viewModelScope.launch {
+            val pending = runCatching { sessions.pendingDeviceAuthorization() }.getOrNull() ?: return@launch
+            runCatching { sessions.awaitDeviceAuthorization(pending) }
+        }
     }
 
     /**

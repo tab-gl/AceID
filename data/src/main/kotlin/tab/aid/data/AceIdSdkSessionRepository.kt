@@ -250,10 +250,14 @@ class AceIdSdkSessionRepository(
      */
     private val pendingDevice = java.util.concurrent.atomic.AtomicReference<AidDeviceAuthorization?>(null)
 
+    /** The same authorization on disk, so a process death does not lose it. */
+    private val deviceStore = DeviceAuthorizationStore(appContext)
+
     override suspend fun requestDeviceAuthorization(): DeviceAuthorization = withContext(Dispatchers.IO) {
         try {
             val authorization = sdk.requestDeviceAuthorization(appContext)
             pendingDevice.set(authorization)
+            deviceStore.save(authorization.toPending())
             DeviceAuthorization(
                 userCode = authorization.userCode,
                 formattedUserCode = authorization.formattedUserCode,
@@ -273,8 +277,12 @@ class AceIdSdkSessionRepository(
         authorization: DeviceAuthorization,
         onState: (DeviceApprovalState) -> Unit,
     ): SessionStatus = withContext(Dispatchers.IO) {
+        // After a process death the in-memory copy is gone; the stored one is the same
+        // authorization, so the poll carries on from it.
         val pending = pendingDevice.get()?.takeIf { it.userCode == authorization.userCode }
+            ?: deviceStore.read()?.takeIf { it.userCode == authorization.userCode }?.toSdk()
             ?: throw AceFailure.Configuration("Request a new code to sign in.")
+        pendingDevice.set(pending)
         try {
             val session: AidSession = sdk.pollDeviceToken(
                 context = appContext,
@@ -295,10 +303,14 @@ class AceIdSdkSessionRepository(
             claims?.replace(signedIn.account)
             status.value = signedIn
             pendingDevice.set(null)
+            deviceStore.clear()
             signedIn
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Throwable) {
+            // The code is done with — approved elsewhere, denied, or expired. Asking again
+            // would offer a code the provider no longer honours.
+            runCatching { deviceStore.clear() }
             throw SdkFailureMapper.map(error)
         }
     }
@@ -306,6 +318,16 @@ class AceIdSdkSessionRepository(
     override fun cancelDeviceAuthorization() {
         runCatching { sdk.cancelDeviceAuthorization() }
         pendingDevice.set(null)
+        scope.launch { runCatching { deviceStore.clear() } }
+    }
+
+    override suspend fun pendingDeviceAuthorization(): DeviceAuthorization? {
+        val stored = deviceStore.read() ?: return null
+        if (stored.expiresAtEpochSeconds <= System.currentTimeMillis() / 1000L) {
+            deviceStore.clear()
+            return null
+        }
+        return stored.toDomain()
     }
 
     override suspend fun accessToken(): String = try {
@@ -357,3 +379,30 @@ fun createSessionRepository(
     config = config,
     api = ApiFactory.create(config.issuer, ApiFactory.okHttpClient(debug)),
 )
+
+
+/** The SDK's device authorization as the store keeps it. */
+private fun AidDeviceAuthorization.toPending(): DeviceAuthorizationStore.Pending =
+    DeviceAuthorizationStore.Pending(
+        deviceCode = deviceCode,
+        userCode = userCode,
+        formattedUserCode = formattedUserCode,
+        verificationUri = verificationUri,
+        verificationUriComplete = verificationUriComplete,
+        expiresInSeconds = expiresInSeconds,
+        expiresAtEpochSeconds = expiresAt,
+        intervalSeconds = intervalSeconds,
+    )
+
+/** The stored authorization back in the shape the SDK polls with. */
+private fun DeviceAuthorizationStore.Pending.toSdk(): AidDeviceAuthorization =
+    AidDeviceAuthorization(
+        deviceCode = deviceCode,
+        userCode = userCode,
+        formattedUserCode = formattedUserCode,
+        verificationUri = verificationUri,
+        verificationUriComplete = verificationUriComplete,
+        expiresInSeconds = expiresInSeconds,
+        expiresAt = expiresAtEpochSeconds,
+        intervalSeconds = intervalSeconds,
+    )

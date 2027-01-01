@@ -114,6 +114,16 @@ interface SessionRepository {
 
     /** Stops an in-flight device poll; a late answer must not create a session. */
     fun cancelDeviceAuthorization()
+
+    /**
+     * A device authorization requested earlier that is still waiting for approval, or
+     * null when there is none (or it has expired).
+     *
+     * A device sign-in outlives the screen and the process: the person approves the code
+     * in a browser, and the app may have been killed while they were there. The launch
+     * asks here so the poll can be resumed instead of showing the sign-in screen again.
+     */
+    suspend fun pendingDeviceAuthorization(): DeviceAuthorization?
 }
 
 /**

@@ -140,6 +140,10 @@ class FakeSessionRepository(
     override fun cancelDeviceAuthorization() {
         cancelDeviceCalls += 1
     }
+
+    var pendingDevice: DeviceAuthorization? = null
+
+    override suspend fun pendingDeviceAuthorization(): DeviceAuthorization? = pendingDevice
 }
 
 /** A configurable [AccountRepository] double. */

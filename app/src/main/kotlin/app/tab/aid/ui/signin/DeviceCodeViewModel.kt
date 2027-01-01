@@ -55,7 +55,10 @@ class DeviceCodeViewModel(
         stop()
         _state.value = UiState(starting = true)
         viewModelScope.launch {
-            val authorization = try {
+            // A code requested before a process death is still valid and still being
+            // awaited: resume it instead of asking the provider for a second one.
+            val resumed = runCatching { sessions.pendingDeviceAuthorization() }.getOrNull()
+            val authorization = resumed ?: try {
                 sessions.requestDeviceAuthorization()
             } catch (cancellation: CancellationException) {
                 throw cancellation

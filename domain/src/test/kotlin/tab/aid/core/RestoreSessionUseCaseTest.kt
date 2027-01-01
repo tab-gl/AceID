@@ -31,6 +31,7 @@ class RestoreSessionUseCaseTest {
             onState: (DeviceApprovalState) -> Unit,
         ): SessionStatus = restored
         override fun cancelDeviceAuthorization() = Unit
+        override suspend fun pendingDeviceAuthorization(): DeviceAuthorization? = null
     }
 
     private val configured = AceIdConfig(

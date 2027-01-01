@@ -42,6 +42,20 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — the device sign-in survives a process death; the tab beat is the real one
+
+- **A device sign-in no longer forgets the session.** The pending device authorization is
+  persisted (`DeviceAuthorizationStore`, DataStore) when it is requested and cleared when
+  the poll ends; the launch (`AppViewModel.resumeDeviceSignIn`) and the sheet
+  (`DeviceCodeViewModel.start`) resume the poll instead of starting over, so an approval
+  that lands while the app was killed still signs in. That was why a device sign-in
+  looked like it "forgot the session": the provider had approved the code (consumed) and
+  the app, restarted, showed the sign-in screen again.
+- **The tab beat is hugeicons-animated's own**: the exact keyframes and timings of
+  home-01 (0.85s hop), user (0.8s head bob), shield-02 (1s bounce) and grid-view (0.6s
+  ripple) from enesgules/hugeicons-animated, and the **filled (bold) cut lands when the
+  beat is over** — the icon animates as an outline and settles solid.
+
 ## Unreleased — sign-in no longer uses the SDK's pushed request (0.2.8 bug)
 
 - **Browser sign-in works on SDK 0.2.8 again.** `AceIdSdkSessionRepository.signIn` starts

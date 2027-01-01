@@ -28,6 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,15 +124,21 @@ private fun AceNavigationBar(
             // selected item animates; the others sit at rest.
             val beat = remember(item.symbol) { navBeat(item.symbol) }
             val progress = remember { Animatable(1f) }
+            // The filled cut is the destination's resting state; it lands when the beat is
+            // over, so the glyph animates as an outline and settles as a solid.
+            var filled by remember { mutableStateOf(false) }
             // Read in the composition: animationsEnabled() is composable, and the effect
             // below is not.
             val animate = AceMotion.animationsEnabled()
             LaunchedEffect(selected, animate) {
                 if (selected && animate) {
+                    filled = false
                     progress.snapTo(0f)
                     progress.animateTo(1f, tween(durationMillis = beat.durationMs, easing = LinearEasing))
+                    filled = true
                 } else {
                     progress.snapTo(1f)
+                    filled = selected
                 }
             }
             ShortNavigationBarItem(
@@ -140,8 +149,9 @@ private fun AceNavigationBar(
                         symbol = item.symbol,
                         size = 22.dp,
                         tint = if (selected) palette.ink else palette.muted,
-                        // Bold cut for the destination you are on, linear for the rest.
-                        filled = selected,
+                        // The filled cut for the destination you are on, once its beat is
+                        // over; the linear cut for the rest and while it animates.
+                        filled = filled,
                         modifier = Modifier.graphicsLayer {
                             val t = progress.value
                             scaleX = beat.scaleX.at(beat.times, t)
@@ -345,9 +355,16 @@ private fun List<Float>.at(times: List<Float>, progress: Float): Float {
     return last()
 }
 
-/** The beat for [symbol]; a plain pop for anything without its own gesture. */
+/**
+ * The beat for [symbol]; a plain pop for anything without its own gesture.
+ *
+ * The four tab glyphs use the exact keyframes and timings of the hugeicons-animated
+ * components (enesgules/hugeicons-animated, MIT): home-01's welcoming hop, user's head
+ * bob, shield-02's bounce and grid-view's tile ripple, with their pixel offsets divided
+ * by the 24-unit viewBox so they read as icon fractions.
+ */
 internal fun navBeat(symbol: AceSymbols): NavBeat = when (symbol) {
-    // home-01: a welcoming hop — the house crouches, springs up, lands with a squash.
+    // home-01 — 0.85s, HOME_TIMES [0, .18, .42, .6, .78, 1].
     AceSymbols.Home -> NavBeat(
         durationMs = 850,
         times = listOf(0f, 0.18f, 0.42f, 0.6f, 0.78f, 1f),
@@ -355,28 +372,28 @@ internal fun navBeat(symbol: AceSymbols): NavBeat = when (symbol) {
         scaleX = listOf(1f, 1.06f, 0.97f, 1.05f, 0.99f, 1f),
         scaleY = listOf(1f, 0.9f, 1.05f, 0.93f, 1.02f, 1f),
     )
-    // user: the head bobs and stretches as the shoulders settle.
+    // user — 0.8s, HOP_TRANSITION times [0, .14, .4, .64, .82, 1], head translateY in px.
     AceSymbols.User -> NavBeat(
-        durationMs = 700,
-        times = listOf(0f, 0.16f, 0.38f, 0.6f, 0.8f, 1f),
-        translateY = listOf(0f, -0.02f, -0.09f, -0.02f, -0.01f, 0f),
-        scaleX = listOf(1f, 1f, 0.98f, 1f, 1f, 1f),
+        durationMs = 800,
+        times = listOf(0f, 0.14f, 0.4f, 0.64f, 0.82f, 1f),
+        translateY = listOf(0f, 0.4f / 24f, -1.9f / 24f, 0.45f / 24f, -0.1f / 24f, 0f),
+        scaleX = listOf(1f, 1f, 0.99f, 1f, 1f, 1f),
         scaleY = listOf(1f, 0.95f, 1.03f, 0.93f, 1f, 1f),
     )
-    // shield-02: a bounce, the shield dips and lifts.
+    // shield-02 — 1s, y [0, .45, -1.1, -1.1, .2, 0] px at [0, .12, .3, .66, .84, 1].
     AceSymbols.Shield -> NavBeat(
-        durationMs = 750,
+        durationMs = 1000,
         times = listOf(0f, 0.12f, 0.3f, 0.66f, 0.84f, 1f),
-        translateY = listOf(0f, 0.02f, -0.06f, -0.06f, 0.01f, 0f),
-        scaleX = listOf(1f, 1.02f, 0.98f, 0.98f, 1f, 1f),
-        scaleY = listOf(1f, 0.98f, 1.03f, 1.03f, 1f, 1f),
+        translateY = listOf(0f, 0.45f / 24f, -1.1f / 24f, -1.1f / 24f, 0.2f / 24f, 0f),
+        scaleX = listOf(1f, 1f, 1f, 1f, 1f, 1f),
+        scaleY = listOf(1f, 1f, 1f, 1f, 1f, 1f),
     )
-    // grid-view: the tiles assemble with a ripple — the glyph ducks, pops past full
-    // size and settles.
+    // grid-view — 0.6s, a tile ducks to 0.74, pops to 1.1 and settles; the glyph plays
+    // the first tile's pass, since the four tiles are one path here.
     AceSymbols.Grid -> NavBeat(
         durationMs = 600,
         times = listOf(0f, 0.2f, 0.6f, 1f),
-        translateY = listOf(0f, 0.05f, -0.02f, 0f),
+        translateY = listOf(0f, 1.4f / 24f, -0.4f / 24f, 0f),
         scaleX = listOf(1f, 0.74f, 1.1f, 1f),
         scaleY = listOf(1f, 0.74f, 1.1f, 1f),
     )
