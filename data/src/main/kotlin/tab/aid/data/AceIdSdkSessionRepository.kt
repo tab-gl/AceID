@@ -254,15 +254,19 @@ class AceIdSdkSessionRepository(
         val pending = pendingDevice.get()?.takeIf { it.userCode == authorization.userCode }
             ?: throw AceFailure.Configuration("Request a new code to sign in.")
         try {
-            val session: AidSession = sdk.pollDeviceToken(appContext, pending) { update ->
-                onState(
-                    when (update.status) {
-                        AidDevicePollStatus.PENDING -> DeviceApprovalState.Pending
-                        AidDevicePollStatus.SLOW_DOWN -> DeviceApprovalState.SlowDown
-                        AidDevicePollStatus.APPROVED_ON_PHONE -> DeviceApprovalState.Approved
-                    },
-                )
-            }
+            val session: AidSession = sdk.pollDeviceToken(
+                context = appContext,
+                authorization = pending,
+                onPoll = { update ->
+                    onState(
+                        when (update.status) {
+                            AidDevicePollStatus.PENDING -> DeviceApprovalState.Pending
+                            AidDevicePollStatus.SLOW_DOWN -> DeviceApprovalState.SlowDown
+                            AidDevicePollStatus.APPROVED_ON_PHONE -> DeviceApprovalState.Approved
+                        },
+                    )
+                },
+            )
             val signedIn = SessionStatus.SignedIn(ProfileProjector.project(session.user.claims))
             // Same ordering as the browser flow: a device approval can be for a different
             // person than the cache holds, so the cache is replaced, not filled.
