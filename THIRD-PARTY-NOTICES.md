@@ -23,6 +23,13 @@ Ace Yash's own pixel display face (demo cut, A–Z / a–z / space). Bundled as
 `public/fonts/CsAsenaPixel-Regular.woff2`. Notice at
 `designsystem/src/main/assets/font-licences/CS-ASENA-PIXEL.txt`.
 
+## PrismalAGSL
+
+Upstream: <https://github.com/styropyr0/PrismalAGSL> · Copyright styropyr0 · **MIT License**.
+Liquid-glass surfaces (backdrop sampling, AGSL lens refraction, specular rim and depth
+shadow), resolved from JitPack as `com.github.styropyr0:PrismalAGSL:1.0.9` and not
+vendored into this repository.
+
 ## Solar Icon Set
 
 Upstream: <https://icon-sets.iconify.design/solar> · © 480 Design · **CC BY 4.0**

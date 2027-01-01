@@ -295,16 +295,18 @@ the ink lines inside the pointer's circle.
 ### Liquid glass
 
 `AceGlassSurface` (designsystem/AceGlass.kt) is the one effect that is not a stock
-component: it wraps [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
-(`io.github.kyant0:backdrop`) — backdrop blur, lens refraction at the edge, a vibrancy
-lift and a specular rim. It needs a *source*: the shell records the content with
-`rememberAceGlassBackdrop()` + `Modifier.aceGlassSource(...)`, and the surfaces that
-float above it (`AceBottomBar`, the Settings affordance) draw it back through the
-effects. Only floating surfaces are glass; a card on the page background has nothing
-behind it to refract.
+component: it wraps [PrismalAGSL](https://github.com/styropyr0/PrismalAGSL)
+(`com.github.styropyr0:PrismalAGSL`, JitPack) — backdrop sampling, AGSL lens refraction
+at the edge, a specular rim and a depth shadow. It needs a *source*: the shell records
+the content with `rememberAceGlassBackdrop()` + `Modifier.aceGlassSource(...)`
+(`prismalGlassLayer`), and the surfaces that float above it (`AceBottomBar`, the
+Settings affordance) sample it back through `drawPrismalGlass` and the library's
+calibrated recipe (`prismalGlassEffects`: 8dp blur, vibrancy lift, 16dp/32dp lens).
+Only floating surfaces are glass; a card on the page background has nothing behind it
+to refract.
 
-The effects degrade: `lens` needs a runtime shader (API 33+), `blur` needs RenderEffect
-(API 31+), and the library skips whichever is unavailable.
+The library picks the pipeline per device: full AGSL refraction on API 33+, RenderEffect
+blur on API 31–32, a frosted surface below that — nothing in the app branches on it.
 
 --- | --- | --- |
 | `AcePrimaryButton` | `button` | 50dp tall, square, ink fill, surface label, 14sp/700 |

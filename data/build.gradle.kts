@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "tab.aid.data"
     compileSdk = 37
-    // Compose 1.13.1 and backdrop 2.0.2 are compiled against android-37.2; the AAR
+    // Compose 1.13.1 and PrismalAGSL 1.0.9 are compiled against android-37.2; the AAR
     // metadata check refuses them against 37.0 (the platform name is the same API level
     // plus a minor version, so this is not a targetSdk or behaviour change).
     compileSdkMinor = 2

@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "tab.aid.design"
     compileSdk = 37
-    // Compose 1.13.1 and backdrop 2.0.2 are compiled against android-37.2; the AAR
+    // Compose 1.13.1 and PrismalAGSL 1.0.9 are compiled against android-37.2; the AAR
     // metadata check refuses them against 37.0 (the platform name is the same API level
     // plus a minor version, so this is not a targetSdk or behaviour change).
     compileSdkMinor = 2
@@ -59,10 +59,10 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
-    // Liquid glass surfaces (Kyant0/AndroidLiquidGlass). `api`, not `implementation`: the
-    // glass helpers in AceGlass.kt have Backdrop and LayerBackdrop in their signatures, so
-    // :app cannot call them without the types on its compile classpath.
-    api(libs.backdrop)
+    // Liquid glass surfaces (styropyr0/PrismalAGSL). `api`, not `implementation`: the
+    // glass helpers in AceGlass.kt have PrismalBackdrop and PrismalGlassLayer in their
+    // signatures, so :app cannot call them without the types on its compile classpath.
+    api(libs.prismal)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
 

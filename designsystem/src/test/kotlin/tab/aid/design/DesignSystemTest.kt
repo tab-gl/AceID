@@ -466,10 +466,10 @@ class DesignSystemTest {
     }
 
     /** A backdrop that draws nothing: enough to render the glass path in a unit test. */
-    private object NoOpBackdrop : com.kyant.backdrop.Backdrop {
+    private object NoOpBackdrop : com.styropyr0.prismal.PrismalBackdrop {
         override val isCoordinatesDependent: Boolean = false
 
-        override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBackdrop(
+        override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPrismalGlass(
             density: androidx.compose.ui.unit.Density,
             coordinates: androidx.compose.ui.layout.LayoutCoordinates?,
             layerBlock: (androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit)?,

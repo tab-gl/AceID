@@ -11,6 +11,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Liquid glass (styropyr0/PrismalAGSL) is published on JitPack only; the artifact
+        // is com.github.styropyr0:PrismalAGSL:<tag>. Scoped to that group so no other
+        // dependency can ever be resolved from jitpack.io.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.styropyr0.PrismalAGSL") }
+        }
         // The Ace ID Android SDK is published as a release artifact by tab-gl/aid-sdk.
         // A future release will also appear on Maven Central as cc.ace-base:ace-id-android;
         // see docs/build.md for how to switch.

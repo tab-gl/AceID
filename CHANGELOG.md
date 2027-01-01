@@ -42,6 +42,16 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — PrismalAGSL replaces Kyant0 for the glass
+
+- **Liquid glass is now styropyr0/PrismalAGSL** (`com.github.styropyr0.PrismalAGSL:Prismal-android`
+  1.0.9, from JitPack) instead of `io.github.kyant0:backdrop`: `AceGlassSurface` uses
+  `drawPrismalGlass` with the library's calibrated recipe (`prismalGlassEffects`: 8dp
+  blur, vibrancy lift, 16dp/32dp AGSL lens) plus a specular rim and depth shadow; the
+  backdrop half is `rememberPrismalGlassLayer` + `Modifier.prismalGlassLayer`. Same two
+  surfaces (nav capsule, Settings disc, Scan FAB) and the same `AcePalette.glass` tint.
+  JitPack is added to `settings.gradle.kts`, scoped to that group.
+
 ## Unreleased — the glass stops looking like a bar
 
 - The liquid-glass tint dropped from 40% white to 8% (`AceColors.glass`, light) and from
