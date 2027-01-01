@@ -6,6 +6,8 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="device_code_approved_title">Anmeldung bestätigt, zum Fortfahren tippen</string>
+    <string name="device_code_approved_body">Deine Ace ID ist angemeldet.</string>
     <string name="id_card_issued_by">Ausgestellt von Ace ID</string>
     <string name="id_card_flip_back_hint">Tippen zum Zurückdrehen</string>
     <string name="scan_fab_label">Scannen</string>

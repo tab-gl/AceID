@@ -8,6 +8,8 @@ used for the no-match string.
 """
 
 STRINGS = {
+    "device_code_approved_title": "Connexion approuvée, appuyez pour continuer",
+    "device_code_approved_body": "Votre Ace ID est connecté.",
     "id_card_issued_by": "Émis par Ace ID",
     "id_card_flip_back_hint": "Appuyez pour retourner",
     "scan_fab_label": "Scanner",

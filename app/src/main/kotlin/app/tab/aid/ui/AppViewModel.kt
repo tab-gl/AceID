@@ -41,6 +41,11 @@ class AppViewModel(
     private val claims: ClaimCache? = null,
     /** Injected so the sign-in patience window can be tested without waiting. */
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /**
+     * A device sign-in that landed while the app was in the background: the notification
+     * "Sign-in approved, tap to continue". Absent in tests and when there is no context.
+     */
+    private val onDeviceSignInApproved: () -> Unit = {},
 ) : ViewModel() {
 
     data class UiState(
@@ -107,7 +112,10 @@ class AppViewModel(
     private fun resumeDeviceSignIn() {
         viewModelScope.launch {
             val pending = runCatching { sessions.pendingDeviceAuthorization() }.getOrNull() ?: return@launch
-            runCatching { sessions.awaitDeviceAuthorization(pending) }
+            val signedIn = runCatching { sessions.awaitDeviceAuthorization(pending) }.isSuccess
+            // Only a code that was still valid could have signed in at all; a poll that
+            // ended otherwise leaves the notification unsaid.
+            if (signedIn) onDeviceSignInApproved()
         }
     }
 
@@ -480,13 +488,17 @@ class AppViewModel(
     }
 
     companion object {
-        fun factory(container: app.tab.aid.di.AppContainer): ViewModelProvider.Factory =
+        fun factory(
+            container: app.tab.aid.di.AppContainer,
+            notifier: app.tab.aid.notify.SignInApprovedNotifier,
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return AppViewModel(
                         sessions = container.sessionRepository,
                         claims = container.claims,
+                        onDeviceSignInApproved = { notifier.notifyApproved() },
                     ) as T
                 }
             }

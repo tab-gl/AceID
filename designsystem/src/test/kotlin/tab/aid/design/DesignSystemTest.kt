@@ -465,6 +465,25 @@ class DesignSystemTest {
         assertTrue(clicked)
     }
 
+    /**
+     * A heading sets its non-letter runs — digits, punctuation — in Geist Pixel while the
+     * words stay in CS Asena: the display serif has no figures the app can trust at
+     * heading size, and the pixel face is what the product uses for them.
+     */
+    @Test
+    fun aHeadingDigitRendersInGeistPixel() {
+        val heading = aceHeading("Your Ace ID 2")
+        assertEquals("Your Ace ID 2", heading.text)
+        val digit = heading.spanStyles.single { span -> heading.text.substring(span.start, span.end) == "2" }
+        assertEquals(GeistPixelFamily, digit.item.fontFamily)
+        // The words keep the heading face: no span covers "Your Ace ID".
+        val letters = heading.text.substring(0, heading.text.length - 2)
+        assertTrue(
+            heading.spanStyles.none { span -> span.start < letters.length },
+            "the heading's letters must stay in the heading family",
+        )
+    }
+
     /** A backdrop that draws nothing: enough to render the glass path in a unit test. */
     private object NoOpBackdrop : com.styropyr0.prismal.PrismalBackdrop {
         override val isCoordinatesDependent: Boolean = false

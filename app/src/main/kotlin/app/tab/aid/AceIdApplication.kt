@@ -1,9 +1,12 @@
 package app.tab.aid
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import android.os.StrictMode
 import app.tab.aid.BuildConfig
 import app.tab.aid.di.AppContainer
+import app.tab.aid.notify.AceForeground
 import app.tab.aid.notify.ActivityCheckWorker
 import app.tab.aid.di.DefaultAppContainer
 
@@ -47,5 +50,16 @@ class AceIdApplication : Application() {
         // Application has no initializer and getInstance() throws. Losing the schedule in
         // that case costs nothing; crashing the process would.
         runCatching { ActivityCheckWorker.schedule(this) }
+        // "Is the app in front of the person right now": a device sign-in approved while
+        // the app is in the background posts a notification, one approved in view does not.
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) = AceForeground.onActivityStarted()
+            override fun onActivityStopped(activity: Activity) = AceForeground.onActivityStopped()
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
     }
 }

@@ -42,6 +42,20 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — the code sign-in reviewed against its spec
+
+- **"Sign-in approved, tap to continue"**: a device sign-in that lands while the app is in
+  the background posts a notification (`SignInApprovedNotifier`, channel `ace-signin`,
+  opened on `MainActivity`); in front of the person it does not (`AceForeground`, tracked
+  from `AceIdApplication`'s activity callbacks). Only a poll that actually signed in raises
+  it.
+- **Tests the spec asked for**: `DeviceCodeSheetTest` (code grouped `ABCD-1234`, countdown
+  `2:05`, copy button, expired state) over the new `DeviceCodeSheetContent`, and
+  `DesignSystemTest.aHeadingDigitRendersInGeistPixel` (the digit of a heading is set in
+  Geist Pixel); `AppViewModelTest` covers a resumed device sign-in notifying once and a
+  failed one not notifying.
+- Two new strings in six locales (through the translation tables).
+
 ## Unreleased — hero at the top, a living ID card, no bar where glass cannot blur
 
 - **The Home hero sits at the top left** like every other screen's heading: the two

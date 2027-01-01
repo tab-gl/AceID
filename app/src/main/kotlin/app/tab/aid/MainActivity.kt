@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tab.aid.di.AppContainer
+import app.tab.aid.notify.SignInApprovedNotifier
 import app.tab.aid.ui.AceIdApp
 import app.tab.aid.ui.AppViewModel
 
@@ -30,7 +31,7 @@ class MainActivity : FragmentActivity() {
     private val container: AppContainer by lazy { (application as AceIdApplication).container }
 
     private val viewModel: AppViewModel by viewModels {
-        AppViewModel.factory(container)
+        AppViewModel.factory(container, SignInApprovedNotifier(applicationContext))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

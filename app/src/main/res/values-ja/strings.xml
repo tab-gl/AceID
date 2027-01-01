@@ -6,6 +6,8 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="device_code_approved_title">サインインが承認されました。タップして続行</string>
+    <string name="device_code_approved_body">Ace ID にサインインしました。</string>
     <string name="id_card_issued_by">Ace ID が発行</string>
     <string name="id_card_flip_back_hint">タップで元に戻す</string>
     <string name="scan_fab_label">スキャン</string>

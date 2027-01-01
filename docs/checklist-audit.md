@@ -296,3 +296,30 @@ than passed — a missing test is not a pass.
 Still open, and each needs a device rather than a code change: baseline profiles (71),
 a macrobenchmark (99), the before-and-after measurement (85, 100), low-end device and
 slow-network runs (89, 90) and a soak test (94).
+
+## Review against the "sign in with a code" spec (2027-01-01)
+
+Checked line by line; the gaps found and closed in this pass:
+
+- **Notification on approval (spec 4):** `SignInApprovedNotifier` posts "Sign-in approved,
+  tap to continue" (channel `ace-signin`, `ic_stat_activity`, PendingIntent to
+  `MainActivity`, auto-cancel) when a device sign-in lands and the app is not in front of
+  the person (`AceForeground`, tracked in `AceIdApplication`'s activity callbacks). It is
+  raised only when the poll actually succeeded — a code that expired, was denied or failed
+  says nothing. `AppViewModel.resumeDeviceSignIn` calls it after a resumed approval;
+  `AppViewModelTest` covers both the approved and the failed case.
+- **Screen test (spec tests):** `DeviceCodeSheetTest` renders the sheet body (split out as
+  `DeviceCodeSheetContent` so Robolectric does not need the modal sheet): the code is shown
+  grouped as `ABCD-1234`, the countdown reads `m:ss` (`2:05` for 125 s), the copy button
+  calls back, and an expired code offers "Get a new code" instead of the code.
+- **Typography test (spec 9):** `DesignSystemTest.aHeadingDigitRendersInGeistPixel` asserts
+  that `aceHeading("Your Ace ID 2")` sets the digit in `GeistPixelFamily` and leaves the
+  words unsplit in the heading face.
+- **Deviations kept, deliberately:** process death is survived through a DataStore record
+  of the pending authorization (`DeviceAuthorizationStore`) rather than a
+  `SavedStateHandle` — it also covers the case where the process is killed while the sheet
+  is closed; the expiry failure has its own `FailureKind.CodeExpired` with copy in six
+  locales rather than being folded into an existing kind, because "that code has expired"
+  is the one thing the person must be told to understand why the screen offers a new code.
+
+Still unverified: the flow on a device against the live provider — no device here.

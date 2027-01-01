@@ -1,6 +1,8 @@
 """Spanish (es) translations for app/src/main/res/values/strings.xml."""
 
 STRINGS = {
+    "device_code_approved_title": "Inicio de sesión aprobado, toca para continuar",
+    "device_code_approved_body": "Tu Ace ID ha iniciado sesión.",
     "id_card_issued_by": "Emitido por Ace ID",
     "id_card_flip_back_hint": "Toca para girar de nuevo",
     "scan_fab_label": "Escanear",

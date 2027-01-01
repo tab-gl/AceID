@@ -49,107 +49,132 @@ fun DeviceCodeSheet(
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    AceSheet(onDismissRequest = onDismiss) {
+        DeviceCodeSheetContent(
+            state = state,
+            onCopy = onCopy,
+            onOpenBrowser = onOpenBrowser,
+            onNewCode = onNewCode,
+            onCancel = onCancel,
+        )
+    }
+}
+
+/**
+ * The sheet's body, without the modal container.
+ *
+ * Split out so a screen test can render it in the JVM (Robolectric) without a window
+ * for the bottom sheet: the grouped code, the countdown and the copy button are what
+ * the person meets, and they are asserted directly.
+ */
+@Composable
+internal fun DeviceCodeSheetContent(
+    state: DeviceCodeViewModel.UiState,
+    onCopy: () -> Unit,
+    onOpenBrowser: (String) -> Unit,
+    onNewCode: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val palette = AceTheme.palette
     val clipboard = LocalClipboardManager.current
     val authorization = state.authorization
 
-    AceSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = AceTheme.spacing.card)
-                .padding(bottom = AceTheme.spacing.card),
-        ) {
-            Text(
-                text = stringResource(R.string.device_code_title),
-                style = AceTypeScale.Title,
-                color = palette.ink,
-            )
-            Spacer(Modifier.height(AceTheme.spacing.tight))
-            Text(
-                text = stringResource(R.string.device_code_body),
-                style = AceTypeScale.Small,
-                color = palette.muted,
-            )
-            Spacer(Modifier.height(AceTheme.spacing.card))
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AceTheme.spacing.card)
+            .padding(bottom = AceTheme.spacing.card),
+    ) {
+        Text(
+            text = stringResource(R.string.device_code_title),
+            style = AceTypeScale.Title,
+            color = palette.ink,
+        )
+        Spacer(Modifier.height(AceTheme.spacing.tight))
+        Text(
+            text = stringResource(R.string.device_code_body),
+            style = AceTypeScale.Small,
+            color = palette.muted,
+        )
+        Spacer(Modifier.height(AceTheme.spacing.card))
 
-            if (authorization != null && !state.expired && state.failureKind == null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = authorization.formattedUserCode,
-                        style = AceTypeScale.Display,
-                        color = palette.ink,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.width(AceTheme.spacing.tight))
-                    AceIconButton(
-                        symbol = AceSymbols.Copy,
-                        contentDescription = stringResource(R.string.device_code_copy),
-                        onClick = {
-                            clipboard.setText(AnnotatedString(authorization.formattedUserCode))
-                            onCopy()
-                        },
-                    )
-                }
-                Spacer(Modifier.height(AceTheme.spacing.step))
+        if (authorization != null && !state.expired && state.failureKind == null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
                 Text(
-                    text = stringResource(R.string.device_code_waiting),
-                    style = AceTypeScale.Small,
-                    color = palette.muted,
+                    text = authorization.formattedUserCode,
+                    style = AceTypeScale.Display,
+                    color = palette.ink,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(AceTheme.spacing.step))
-                Text(
-                    text = stringResource(R.string.device_code_expires_in, countdown(state.remainingSeconds)),
-                    style = AceTypeScale.Small,
-                    color = palette.muted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(AceTheme.spacing.card))
-                AcePrimaryButton(
-                    text = stringResource(R.string.device_code_open_browser),
-                    onClick = { onOpenBrowser(authorization.verificationUriComplete) },
-                    symbol = AceSymbols.External,
-                )
-                Spacer(Modifier.height(AceTheme.spacing.step))
-                AceTextButton(
-                    text = stringResource(R.string.device_code_cancel),
-                    onClick = onCancel,
-                )
-            } else {
-                val kind = state.failureKind
-                if (kind != null) {
-                    AceNotice(
-                        text = failureMessage(kind = kind, detail = state.failureDetail),
-                        tone = AceNoticeTone.Error,
-                    )
-                    Spacer(Modifier.height(AceTheme.spacing.step))
-                } else if (state.expired) {
-                    AceNotice(
-                        text = stringResource(R.string.device_code_expired),
-                        tone = AceNoticeTone.Info,
-                    )
-                    Spacer(Modifier.height(AceTheme.spacing.step))
-                }
-                AcePrimaryButton(
-                    text = stringResource(R.string.device_code_new_code),
-                    onClick = onNewCode,
-                    loading = state.starting,
-                    symbol = AceSymbols.Refresh,
-                )
-                Spacer(Modifier.height(AceTheme.spacing.step))
-                AceTextButton(
-                    text = stringResource(R.string.device_code_cancel),
-                    onClick = onCancel,
+                Spacer(Modifier.width(AceTheme.spacing.tight))
+                AceIconButton(
+                    symbol = AceSymbols.Copy,
+                    contentDescription = stringResource(R.string.device_code_copy),
+                    onClick = {
+                        clipboard.setText(AnnotatedString(authorization.formattedUserCode))
+                        onCopy()
+                    },
                 )
             }
+            Spacer(Modifier.height(AceTheme.spacing.step))
+            Text(
+                text = stringResource(R.string.device_code_waiting),
+                style = AceTypeScale.Small,
+                color = palette.muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(AceTheme.spacing.step))
+            Text(
+                text = stringResource(R.string.device_code_expires_in, countdown(state.remainingSeconds)),
+                style = AceTypeScale.Small,
+                color = palette.muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(AceTheme.spacing.card))
+            AcePrimaryButton(
+                text = stringResource(R.string.device_code_open_browser),
+                onClick = { onOpenBrowser(authorization.verificationUriComplete) },
+                symbol = AceSymbols.External,
+            )
+            Spacer(Modifier.height(AceTheme.spacing.step))
+            AceTextButton(
+                text = stringResource(R.string.device_code_cancel),
+                onClick = onCancel,
+            )
+        } else {
+            val kind = state.failureKind
+            if (kind != null) {
+                AceNotice(
+                    text = failureMessage(kind = kind, detail = state.failureDetail),
+                    tone = AceNoticeTone.Error,
+                )
+                Spacer(Modifier.height(AceTheme.spacing.step))
+            } else if (state.expired) {
+                AceNotice(
+                    text = stringResource(R.string.device_code_expired),
+                    tone = AceNoticeTone.Info,
+                )
+                Spacer(Modifier.height(AceTheme.spacing.step))
+            }
+            AcePrimaryButton(
+                text = stringResource(R.string.device_code_new_code),
+                onClick = onNewCode,
+                loading = state.starting,
+                symbol = AceSymbols.Refresh,
+            )
+            Spacer(Modifier.height(AceTheme.spacing.step))
+            AceTextButton(
+                text = stringResource(R.string.device_code_cancel),
+                onClick = onCancel,
+            )
         }
     }
 }

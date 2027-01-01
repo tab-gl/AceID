@@ -9,6 +9,8 @@ German, not the English “…”.
 """
 
 STRINGS = {
+    "device_code_approved_title": "Anmeldung bestätigt, zum Fortfahren tippen",
+    "device_code_approved_body": "Deine Ace ID ist angemeldet.",
     "id_card_issued_by": "Ausgestellt von Ace ID",
     "id_card_flip_back_hint": "Tippen zum Zurückdrehen",
     "scan_fab_label": "Scannen",

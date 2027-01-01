@@ -6,6 +6,8 @@
   absent here on purpose.
 -->
 <resources>
+    <string name="device_code_approved_title">Inicio de sesión aprobado, toca para continuar</string>
+    <string name="device_code_approved_body">Tu Ace ID ha iniciado sesión.</string>
     <string name="id_card_issued_by">Emitido por Ace ID</string>
     <string name="id_card_flip_back_hint">Toca para girar de nuevo</string>
     <string name="scan_fab_label">Escanear</string>

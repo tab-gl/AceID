@@ -74,6 +74,34 @@ class AppViewModelTest {
     }
 
     @Test
+    fun aPendingDeviceSignInResumesAtLaunchAndSaysSo() = runTest(dispatcher) {
+        // The app was killed while the person approved the code in a browser: the launch
+        // resumes the poll, the session lands, and the notification is raised once.
+        val sessions = FakeSessionRepository()
+        sessions.pendingDevice = FakeSessionRepository().deviceAuthorization
+        var approved = 0
+        val viewModel = AppViewModel(sessions, onDeviceSignInApproved = { approved += 1 })
+        advanceUntilIdle()
+
+        assertEquals(1, sessions.deviceAwaitCalls)
+        assertTrue(viewModel.state.value.status is SessionStatus.SignedIn)
+        assertEquals(1, approved)
+    }
+
+    @Test
+    fun aFailedResumeDoesNotRaiseTheNotification() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository()
+        sessions.pendingDevice = FakeSessionRepository().deviceAuthorization
+        sessions.deviceAwaitError = AceFailure.Offline()
+        var approved = 0
+        val viewModel = AppViewModel(sessions, onDeviceSignInApproved = { approved += 1 })
+        advanceUntilIdle()
+
+        assertEquals(0, approved)
+        assertFalse(viewModel.state.value.status is SessionStatus.SignedIn)
+    }
+
+    @Test
     fun missingClientIdShowsConfigurationInsteadOfStartingABrowser() = runTest(dispatcher) {
         val sessions = FakeSessionRepository(config = FakeSessionRepository().config.copy(clientId = ""))
         val viewModel = AppViewModel(sessions)
