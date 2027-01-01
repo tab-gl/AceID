@@ -49,7 +49,9 @@ class DeviceCodeViewModelTest {
         sessions.deviceAuthorization = sessions.deviceAuthorization.copy(
             expiresAtEpochSeconds = 1_000L + 300L,
         )
-        DeviceCodeViewModel.clock = { 1_000L }
+        // The clock follows the test's virtual time: a frozen clock would leave the
+        // one-second countdown ticking forever under advanceUntilIdle.
+        DeviceCodeViewModel.clock = { 1_000L + testScheduler.currentTime / 1_000L }
         val viewModel = DeviceCodeViewModel(sessions)
 
         viewModel.start()
@@ -71,7 +73,7 @@ class DeviceCodeViewModelTest {
             DeviceApprovalState.SlowDown,
             DeviceApprovalState.Approved,
         )
-        DeviceCodeViewModel.clock = { sessions.deviceAuthorization.expiresAtEpochSeconds - 60L }
+        DeviceCodeViewModel.clock = { sessions.deviceAuthorization.expiresAtEpochSeconds - 60L + testScheduler.currentTime / 1_000L }
         val viewModel = DeviceCodeViewModel(sessions)
 
         viewModel.start()
@@ -112,7 +114,7 @@ class DeviceCodeViewModelTest {
     fun anExpiredCodeStopsCountingAtZero() = runTest(dispatcher) {
         val sessions = FakeSessionRepository()
         sessions.deviceAuthorization = sessions.deviceAuthorization.copy(expiresAtEpochSeconds = 1_010L)
-        DeviceCodeViewModel.clock = { 1_000L }
+        DeviceCodeViewModel.clock = { 1_000L + testScheduler.currentTime / 1_000L }
         val viewModel = DeviceCodeViewModel(sessions)
 
         viewModel.start()
