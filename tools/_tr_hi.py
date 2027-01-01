@@ -320,6 +320,7 @@ STRINGS = {
     "export_chooser_title": "अपना Ace ID डेटा शेयर करें",
     "diagnostics_chooser_title": "Ace ID डायग्नोस्टिक्स शेयर करें",
     "crash_recovered": "पिछली बार Ace ID अचानक बंद हो गया था।",
+    "diagnostics_header": "Ace ID डायग्नोस्टिक्स",
 }
 
 # Hindi's `one` form is used for 0 and 1 (CLDR: i = 0 or n = 1), so `one` cannot be a bare

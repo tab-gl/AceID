@@ -42,6 +42,15 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — the old redirect scheme stays registered
+
+- The `aid-app` client keeps **both** redirect schemes: `app.tab.aid:/oauth/callback` +
+  `app.tab.aid.debug:/oauth/callback` (the new package) and `tab.aid.app:/oauth/callback` +
+  `tab.aid.app.debug:/oauth/callback` (a build installed before the rename). Without the
+  old pair, a pre-rename build fails the authorize step with `invalid_request` — in the
+  PAR flow oidc-provider reports an unregistered redirect URI as `invalid_request`, not
+  `invalid_redirect_uri`.
+
 ## Unreleased — error boundary, data export, two faces
 
 - **Geist Mono removed.** The app sets two faces only: CS Asena Pixel for headings and

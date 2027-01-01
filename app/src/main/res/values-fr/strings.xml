@@ -315,6 +315,7 @@
     <string name="export_chooser_title">Partager vos données Ace ID</string>
     <string name="diagnostics_chooser_title">Partager le diagnostic Ace ID</string>
     <string name="crash_recovered">Ace ID s’est fermé de façon inattendue la dernière fois.</string>
+    <string name="diagnostics_header">Diagnostic Ace ID</string>
     <plurals name="home_apps_all">
         <item quantity="one">Les %1$d applications</item>
         <item quantity="many">Les %1$d applications</item>

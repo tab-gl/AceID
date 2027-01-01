@@ -321,6 +321,7 @@ STRINGS = {
     "export_chooser_title": "Ace ID のデータを共有",
     "diagnostics_chooser_title": "Ace ID の診断情報を共有",
     "crash_recovered": "前回 Ace ID が予期せず終了しました。",
+    "diagnostics_header": "Ace ID の診断情報",
 }
 
 # Japanese has exactly one plural category (`other`). Declaring `one` next to it is not

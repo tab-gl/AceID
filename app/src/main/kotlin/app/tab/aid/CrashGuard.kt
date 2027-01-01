@@ -82,7 +82,7 @@ object CrashGuard {
         val crash = lastCrash(context)
         val start = lastStartMillis(context)
         return buildString {
-            appendLine("Ace ID diagnostics")
+            appendLine(context.getString(R.string.diagnostics_header))
             appendLine("last_crash: " + (crash?.let { "${it.kind} at ${it.atMillis}" } ?: "none"))
             appendLine("last_start_ms: " + (start?.toString() ?: "not measured"))
         }

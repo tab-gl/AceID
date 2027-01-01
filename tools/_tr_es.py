@@ -310,6 +310,7 @@ STRINGS = {
     "export_chooser_title": "Compartir tus datos de Ace ID",
     "diagnostics_chooser_title": "Compartir el diagnóstico de Ace ID",
     "crash_recovered": "Ace ID se cerró de forma inesperada la última vez.",
+    "diagnostics_header": "Diagnóstico de Ace ID",
 }
 
 PLURALS = {

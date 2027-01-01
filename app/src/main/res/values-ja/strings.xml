@@ -315,6 +315,7 @@
     <string name="export_chooser_title">Ace ID のデータを共有</string>
     <string name="diagnostics_chooser_title">Ace ID の診断情報を共有</string>
     <string name="crash_recovered">前回 Ace ID が予期せず終了しました。</string>
+    <string name="diagnostics_header">Ace ID の診断情報</string>
     <plurals name="home_apps_all">
         <item quantity="other">%1$d 件のアプリすべて</item>
     </plurals>

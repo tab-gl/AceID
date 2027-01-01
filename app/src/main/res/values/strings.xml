@@ -338,6 +338,7 @@
     <string name="identity_copy_claim">Copy %1$s</string>
     <string name="identity_manage_note">Passkeys, sign-in providers and deleting your ID are handled on the Ace ID website.</string>
     <!-- Data export, diagnostics and the crash notice (DataExport.kt, CrashGuard.kt, SettingsScreen.kt). -->
+    <string name="diagnostics_header">Ace ID diagnostics</string>
     <string name="settings_data">Your data</string>
     <string name="settings_export">Export my data</string>
     <string name="settings_export_supporting">Your profile, devices and recent activity as JSON</string>
