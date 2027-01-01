@@ -66,8 +66,11 @@ class SignInApprovedNotifier(private val context: Context) {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        runCatching {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        val manager = NotificationManagerCompat.from(context)
+        // The notification permission is asked for on the notifications switch; without it
+        // this is a no-op rather than a crash.
+        if (manager.areNotificationsEnabled()) {
+            runCatching { manager.notify(NOTIFICATION_ID, notification) }
         }
     }
 
