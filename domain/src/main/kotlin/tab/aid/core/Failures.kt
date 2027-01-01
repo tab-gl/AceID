@@ -162,5 +162,10 @@ enum class FailureKind {
      * web account; informational, not an error to retry.
      */
     ActivityPageLimit,
+    /**
+     * The device code (RFC 8628) expired or was refused before it was approved. Not an
+     * error to retry — the screen offers a fresh code.
+     */
+    CodeExpired,
     Unknown,
 }
