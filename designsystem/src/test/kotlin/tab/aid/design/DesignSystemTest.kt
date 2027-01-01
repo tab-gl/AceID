@@ -479,8 +479,8 @@ class DesignSystemTest {
         // The words keep the heading face: no span covers "Your Ace ID".
         val letters = heading.text.substring(0, heading.text.length - 2)
         assertTrue(
-            heading.spanStyles.none { span -> span.start < letters.length },
             "the heading's letters must stay in the heading family",
+            heading.spanStyles.none { span -> span.start < letters.length },
         )
     }
 
