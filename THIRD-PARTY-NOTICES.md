@@ -10,7 +10,9 @@ collaboration with basement.studio · **SIL Open Font License 1.1**.
 
 Bundled as one face in `designsystem/src/main/res/font/geist_pixel.ttf`, converted
 from the product's own `public/fonts/GeistPixelVF.woff2` and instanced at the font's
-default ELSH axis value. The full licence text ships with the binaries at
+default ELSH axis value.
+The bundled file is a subset (Latin, Latin-1 and Latin Extended-A, and the codepoints the
+app's copy uses), a Modified Version under OFL 1.1; the face's name table is unchanged. The full licence text ships with the binaries at
 `designsystem/src/main/assets/font-licences/GEIST-PIXEL-OFL.txt`.
 
 ## Geist Mono

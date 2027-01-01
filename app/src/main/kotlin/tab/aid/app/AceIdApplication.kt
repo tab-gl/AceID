@@ -1,6 +1,8 @@
 package tab.aid.app
 
 import android.app.Application
+import android.os.StrictMode
+import tab.aid.app.BuildConfig
 import tab.aid.app.di.AppContainer
 import tab.aid.app.notify.ActivityCheckWorker
 import tab.aid.app.di.DefaultAppContainer
@@ -19,6 +21,17 @@ class AceIdApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            // Debug builds log (never crash) when the main thread does disk or network I/O,
+            // or when a closable leaks: the cheapest way to find the hangs and leaks that
+            // show up as ANRs and jank in release (checklist 65, 73).
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build(),
+            )
+            StrictMode.setVmPolicy(
+                StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedSqlLiteObjects().penaltyLog().build(),
+            )
+        }
         container = DefaultAppContainer(this)
         // The periodic sign-in check is scheduled once; the worker itself does nothing
         // while the preference is off, so there is no need to schedule and cancel it as

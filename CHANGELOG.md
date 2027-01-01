@@ -6,6 +6,9 @@ All notable changes to Ace ID for Android. The format follows
 
 ## Unreleased — pull to refresh, alerts open Activity
 
+- Smaller app font: Geist Pixel is subset to the characters the app uses (843 KB → 664 KB).
+- Debug builds log main-thread I/O and leaked objects (StrictMode); release is unchanged.
+- Performance budgets are written down in `docs/performance-budgets.md`.
 - The sign-in alert check only runs when a network is available, and reads its cursor without
   blocking the worker thread.
 - Pull to refresh on Overview, Identity, Security, Applications and Activity.

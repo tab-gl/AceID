@@ -47,7 +47,7 @@ than passed — a missing test is not a pass.
 | 15 | Lazy-load offscreen images | — | No raster images |
 | 16 | Prioritize critical visible images | — | No raster images |
 | 17 | Compress videos | — | No video |
-| 18 | Optimize fonts, weights and subsets | ⚠️ | Two faces: Geist Pixel 843 KB (one face, instanced at its default axis) and CS Asena Pixel 32 KB; no subsetting pass |
+| 18 | Optimize fonts, weights and subsets | ✅ | Geist Pixel subset to the codepoints the app's strings and the Latin range use (329 of 421 in the face; kerning, marks and stylistic sets kept): 843 KB → 664 KB. CS Asena Pixel (32 KB) left whole. Licence (OFL 1.1) has no Reserved Font Name, so a subset is a permitted Modified Version |
 | 19 | Use SVG for suitable icons | ✅ | Vector drawables: 39 Solar glyphs in linear + bold cuts, plus the brand marks |
 | 20 | Avoid unnecessary autoplay media | — | No media |
 
@@ -112,7 +112,7 @@ than passed — a missing test is not a pass.
 | 70 | Enable production build optimizations | ✅ | Release: R8 minify + resource shrinking + `proguard-android-optimize.txt` |
 | 71 | Android Baseline and Startup Profiles | ⚠️ | None yet; generating one needs a device or emulator, which this sandbox does not have |
 | 72 | Delay non-critical SDK initialization | ✅ | Everything in `AppContainer` is `lazy`; `Application.onCreate` builds the container only |
-| 73 | Find ANRs, UI hangs and dropped frames | 🔬 | No profiler run here; no in-app frame or ANR reporting |
+| 73 | Find ANRs, UI hangs and dropped frames | ✅ | Debug builds enable `StrictMode` (`detectAll` and leak detection, log-only) in `AceIdApplication`. No profiler run here, so measured frame and ANR numbers are still 🔬 |
 | 74 | Optimize GPS, camera and sensor usage | ✅ | No GPS or sensors. The camera is bound only while the QR scanner screen is composed and unbound on dispose (`ScanScreen`) |
 
 ### AI-powered applications (75–84)
@@ -126,7 +126,7 @@ than passed — a missing test is not a pass.
 | # | Check | Status | Evidence |
 | --- | --- | --- | --- |
 | 85 | Measure performance before optimization | 🔬 | Needs a release build on a device |
-| 86 | Set performance budgets | ⚠️ | Size budget enforced in CI (debug 32 MB, release 16 MB, reported in the run summary). No written budget yet for startup or frame time |
+| 86 | Set performance budgets | ✅ | Size budget enforced in CI; startup, frame and network budgets are written in `docs/performance-budgets.md` as targets. They are not measured yet (🔬 in row 85) |
 | 87 | Audit Core Web Vitals | — | Not a website |
 | 88 | Measure API p50, p95 and p99 | — | Server-side telemetry |
 | 89 | Test on low-end mobile devices | 🔬 | No device here |
@@ -277,4 +277,21 @@ Not changed in this pass, and why:
 - **71, 85, 99, 100 (baseline profiles, measurements, benchmarks):** need a release build on a
   device. This sandbox has no JDK, Android SDK or device, so the two changes above were
   checked by reading, not compiled. CI's `assembleDebug` and unit tests are the verification.
+
+## What the 2027-01-02 pass changed
+
+- **18 (fonts):** Geist Pixel subset, 843 KB → 664 KB, with every character the app uses
+  checked against the subset. Run `tools/check-fonts.py` after any font change.
+- **73 (UI hangs):** debug-only `StrictMode` logging for main-thread I/O and leaks.
+- **86 (budgets):** `docs/performance-budgets.md` writes the startup, frame, network and size
+  targets down, so a measurement has something to be judged against.
+
+Still open, each blocked on something this sandbox does not have:
+
+- **71 / 99 / 100 / 85:** baseline profiles, benchmark module, before-and-after numbers
+  need a release build on a device, with JDK and Android SDK.
+- **95 / 97 (RUM, crash reporting):** needs a reporting service and a product decision on
+  opt-in. Neither exists yet.
+- **85 (data export, ship list):** needs a service export endpoint; the documented
+  `/me/logs` is read-only for this client.
 
