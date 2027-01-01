@@ -448,4 +448,6 @@
     <string name="page_on">On</string>
     <string name="page_off">Off</string>
     <string name="page_current">Current</string>
+    <string name="id_card_issued_by">Issued by Ace ID</string>
+    <string name="id_card_flip_back_hint">Tap to flip back</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.styropyr0.prismal.PrismalBackdrop
 import com.styropyr0.prismal.depth.PrismalDepthShadow
 import com.styropyr0.prismal.drawPrismalGlass
+import com.styropyr0.prismal.isRenderEffectSupported
 import com.styropyr0.prismal.prismalGlassEffects
 import com.styropyr0.prismal.sources.PrismalGlassLayer
 import com.styropyr0.prismal.sources.prismalGlassLayer
@@ -68,6 +69,15 @@ fun AceGlassSurface(
     shape: Shape = AcePillShape,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (!isRenderEffectSupported()) {
+        // API < 31: Prismal has no blur here, so its glass degrades to a flat white frost
+        // (legacyFrostStrength) — the opaque pill that read as a bar behind the navigation,
+        // the Settings disc and the Scan button. With nothing to refract, the surface draws
+        // nothing at all and its content floats directly over the page.
+        Box(modifier = modifier, content = content)
+        return
+    }
+
     val palette = AceTheme.palette
     val density = LocalDensity.current
     val outline: () -> Shape = remember(shape) { { shape } }

@@ -344,4 +344,6 @@
         <item quantity="one">%1$d दावा</item>
         <item quantity="other">%1$d दावे</item>
     </plurals>
+    <string name="id_card_issued_by">Ace ID द्वारा जारी</string>
+    <string name="id_card_flip_back_hint">वापस पलटने के लिए टैप करें</string>
 </resources>

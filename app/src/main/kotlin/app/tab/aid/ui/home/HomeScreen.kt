@@ -87,13 +87,15 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = AceTheme.spacing.screenGutter),
     ) {
-        Spacer(Modifier.height(AceTheme.spacing.step))
-        // The shell overlays its Settings affordance here; keep the heading clear of it.
-        Spacer(Modifier.height(AceTheme.spacing.minTouchTarget))
+        Spacer(Modifier.height(AceTheme.spacing.tight))
+        // The hero sits at the top left, like every other screen's heading. The shell
+        // floats its Settings disc over the top-right corner, so the heading keeps to
+        // the left and wraps before the disc instead of being pushed down the page.
         AcePageHeading(
             eyebrow = stringResource(R.string.home_eyebrow),
             title = stringResource(R.string.home_title),
             supporting = stringResource(R.string.home_supporting),
+            modifier = Modifier.padding(end = AceTheme.spacing.minTouchTarget + AceTheme.spacing.tight),
         )
         Spacer(Modifier.height(AceTheme.spacing.step))
         if (developer) {
@@ -164,7 +166,7 @@ fun HomeScreen(
                 // page assembles instead of appearing all at once. The modifier is on the
                 // wrapper, not the card, so the card itself keeps its own surface.
                 Box(Modifier.aceStagger(0)) {
-                    AccountCard(account = account, onOpen = onOpenIdentity)
+                    AceIdCard(account = account, onOpen = onOpenIdentity)
                 }
                 Spacer(Modifier.height(AceTheme.spacing.card))
                 // Status is noise while everything works; it returns when something does not.
@@ -196,63 +198,6 @@ fun HomeScreen(
         }
         }
         Spacer(Modifier.height(AceTheme.spacing.display))
-    }
-}
-
-@Composable
-private fun AccountCard(account: Account, onOpen: () -> Unit) {
-    val palette = AceTheme.palette
-    AceCard(modifier = Modifier.fillMaxWidth(), strong = true, contentPadding = AceTheme.spacing.card) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AceAvatar(
-                initials = account.initials,
-                size = 52.dp,
-                background = palette.ink,
-                foreground = palette.background,
-                imageUrl = account.pictureUrl,
-            )
-            Spacer(Modifier.width(AceTheme.spacing.tight))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = aceHeading(account.handle),
-                    style = AceTypeScale.Section.copy(fontSize = 20.sp, lineHeight = 24.sp),
-                    color = palette.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val secondary = account.displayName?.takeIf { it != account.handle }
-                    ?: account.email?.takeIf { it != account.handle }
-                if (secondary != null) {
-                    Text(
-                        text = secondary,
-                        style = AceTypeScale.Small,
-                        color = palette.muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (account.subject.isNotBlank()) {
-                    AceCopyId(
-                        value = account.subject,
-                        copyDescription = stringResource(R.string.identity_copy_id),
-                        copiedDescription = stringResource(R.string.identity_id_copied),
-                    )
-                }
-            }
-            AceStatusChip(
-                label = stringResource(R.string.home_signed_in),
-                tone = palette.success,
-            )
-        }
-        Spacer(Modifier.height(AceTheme.spacing.tight))
-        AceDivider()
-        Spacer(Modifier.height(AceTheme.spacing.half))
-        AceListRow(
-            title = stringResource(R.string.home_view_profile),
-            supporting = stringResource(R.string.home_view_profile_supporting),
-            leading = AceSymbols.User,
-            onClick = onOpen,
-        )
     }
 }
 

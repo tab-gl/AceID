@@ -351,4 +351,6 @@
         <item quantity="many">%1$d revendications</item>
         <item quantity="other">%1$d revendications</item>
     </plurals>
+    <string name="id_card_issued_by">Émis par Ace ID</string>
+    <string name="id_card_flip_back_hint">Appuyez pour retourner</string>
 </resources>

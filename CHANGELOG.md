@@ -42,6 +42,20 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — hero at the top, a living ID card, no bar where glass cannot blur
+
+- **The Home hero sits at the top left** like every other screen's heading: the two
+  clearance spacers are gone and the heading pads its end by the Settings disc's width
+  instead, so it wraps before the disc rather than being pushed down the page.
+- **The ID card is reactive**: `AceIdCard` tilts towards the pointer on its X/Y axes
+  (3D layer, no recomposition), springs flat on exit, and flips on tap to a back face
+  (mark, handle, Ace ID number, email, "Issued by Ace ID"); the face swaps at 90° so the
+  back is never mirrored. Reduced motion flips instantly and does not tilt.
+- **No bar where the glass cannot blur**: on API < 31 Prismal degrades to a flat white
+  frost, which was the opaque pill behind the navigation, the Settings disc and the Scan
+  button. `AceGlassSurface` now draws nothing there — the controls float on the page.
+- The old `AccountCard` is replaced by `AceIdCard`; two new strings in six locales.
+
 ## Unreleased — the device sign-in survives a process death; the tab beat is the real one
 
 - **A device sign-in no longer forgets the session.** The pending device authorization is
