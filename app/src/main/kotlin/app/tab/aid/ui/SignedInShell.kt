@@ -380,6 +380,10 @@ fun SignedInShell(
                     }
                     val context = LocalContext.current
                     val scope = rememberCoroutineScope()
+                    // Read in composition: LocalContext.current is not configuration-aware,
+                    // so a string read from it inside a lambda can be stale (lint).
+                    val exportTitle = stringResource(R.string.export_chooser_title)
+                    val diagnosticsTitle = stringResource(R.string.diagnostics_chooser_title)
                     val viewModel: SettingsViewModel = viewModel(
                         factory = AppViewModel.screenFactory {
                             SettingsViewModel(
@@ -412,20 +416,12 @@ fun SignedInShell(
                                 scope.launch {
                                     runCatching { DataExport.build(container.accountRepository) }
                                         .onSuccess { json ->
-                                            shareText(
-                                                context,
-                                                context.getString(R.string.export_chooser_title),
-                                                json,
-                                            )
+                                            shareText(context, exportTitle, json)
                                         }
                                 }
                             },
                             onShareDiagnostics = {
-                                shareText(
-                                    context,
-                                    context.getString(R.string.diagnostics_chooser_title),
-                                    CrashGuard.diagnostics(context),
-                                )
+                                shareText(context, diagnosticsTitle, CrashGuard.diagnostics(context))
                             },
                             onOpenPrivacy = { uriHandler.openUri(PRIVACY_URL) },
                             onOpenTerms = { uriHandler.openUri(TERMS_URL) },

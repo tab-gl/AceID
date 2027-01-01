@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import android.os.Process
 import android.os.SystemClock
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import app.tab.aid.CrashGuard
 import app.tab.aid.R
 import androidx.compose.ui.unit.dp
@@ -80,6 +81,9 @@ fun AceIdApp(
             }
             val snackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
+            // Read in composition, not inside the effect: LocalContext.current is not
+            // configuration-aware, so a string read from it there can go stale (lint).
+            val crashRecovered = stringResource(R.string.crash_recovered)
             // Error boundary (production checklist 39): the last run died, so say so once
             // instead of pretending nothing happened. The crash record is local only.
             LaunchedEffect(Unit) {
@@ -91,7 +95,7 @@ fun AceIdApp(
                 if (crash != null) {
                     CrashGuard.clearCrash(context)
                     snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.crash_recovered),
+                        message = crashRecovered,
                         duration = SnackbarDuration.Long,
                     )
                 }
