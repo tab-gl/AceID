@@ -44,8 +44,9 @@ All notable changes to Ace ID for Android. The format follows
 
 ## Unreleased — PrismalAGSL replaces Kyant0 for the glass
 
-- **Liquid glass is now styropyr0/PrismalAGSL** (`com.github.styropyr0.PrismalAGSL:Prismal-android`
-  1.0.9, from JitPack) instead of `io.github.kyant0:backdrop`: `AceGlassSurface` uses
+- **Liquid glass is now styropyr0/PrismalAGSL** (`com.github.styropyr0:PrismalAGSL` 1.0.7,
+  from JitPack — the last Android-only build; 1.0.8+ is Compose Multiplatform compiled for
+  Java 25, which this JDK 17 toolchain cannot load) instead of `io.github.kyant0:backdrop`: `AceGlassSurface` uses
   `drawPrismalGlass` with the library's calibrated recipe (`prismalGlassEffects`: 8dp
   blur, vibrancy lift, 16dp/32dp AGSL lens) plus a specular rim and depth shadow; the
   backdrop half is `rememberPrismalGlassLayer` + `Modifier.prismalGlassLayer`. Same two

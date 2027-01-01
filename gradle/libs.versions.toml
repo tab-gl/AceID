@@ -20,10 +20,10 @@ browser = "1.10.0"
 # until the session state is restored instead of a blank window.
 splashscreen = "1.2.0"
 # Liquid glass (styropyr0/PrismalAGSL): backdrop sampling, AGSL lens refraction, specular
-# rim and depth shadow, with automatic degradation on older Android versions. The JitPack
-# artifact published for this platform is Prismal-android (group com.github.styropyr0.PrismalAGSL);
-# the root com.github.styropyr0:PrismalAGSL pom pulls every platform (iOS, desktop, web).
-prismal = "1.0.9"
+# rim and depth shadow, with automatic degradation on older Android versions. 1.0.7 is the
+# last Android-only build: from 1.0.8 the library is Compose Multiplatform and is compiled
+# for Java 25 (class file 69), which this build's JDK 17 toolchain cannot load.
+prismal = "1.0.7"
 
 # The QR scanner: CameraX for the preview and the frame stream, ZXing core to decode a
 # QR code out of the luminance plane. ZXing is a plain Java library (no Play Services
@@ -80,7 +80,7 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
-prismal = { module = "com.github.styropyr0.PrismalAGSL:Prismal-android", version.ref = "prismal" }
+prismal = { module = "com.github.styropyr0:PrismalAGSL", version.ref = "prismal" }
 
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
