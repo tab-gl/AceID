@@ -42,6 +42,16 @@ All notable changes to Ace ID for Android. The format follows
   you're signed in", "Apps that use your Ace ID", "Your details". All five translations
   regenerated.
 
+## Unreleased — sign-in no longer uses the SDK's pushed request (0.2.8 bug)
+
+- **Browser sign-in works on SDK 0.2.8 again.** `AceIdSdkSessionRepository.signIn` starts
+  the authorization with `pushedAuthorizationRequestEndpoint` cleared from the discovery
+  configuration, so the request travels in the URL instead of a PAR push: the SDK's PAR
+  URL omits `client_id`, which oidc-provider answers with `invalid_request` (the page
+  says "missing something… such as PKCE"). The wait for the redirect is a deferred
+  completed by `handleRedirect`, and `cancelSignIn` releases it. Revert to
+  `sdk.login(activity, options)` once the pinned SDK carries the fix.
+
 ## Unreleased — Hugeicons, an animated tab, pills everywhere
 
 - **Icons are Hugeicons now** (MIT) instead of the Solar Icon Set: all 40 `AceSymbols`

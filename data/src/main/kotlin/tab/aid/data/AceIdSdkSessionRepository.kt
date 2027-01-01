@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -134,22 +135,38 @@ class AceIdSdkSessionRepository(
             loginHint = options.loginHint,
             prompt = options.prompt,
         )
+        val deferred = CompletableDeferred<SessionStatus>()
+        pendingSignIn.set(deferred)
         return try {
-            val session = sdk.login(activity, authorization)
-            val signedIn = SessionStatus.SignedIn(ProfileProjector.project(session.user.claims))
-            // A sign-in can return a different person (the browser has its own session).
-            // Replace, not invalidate-then-put: a sign-in can return a different person
-            // (the browser has its own session), and anything already in flight for the
-            // previous account must not be able to land after this one.
-            claims?.replace(signedIn.account)
-            status.value = signedIn
-            signedIn
+            // SDK 0.2.8 workaround: its pushed-authorization URL carries `request_uri`
+            // without `client_id`, which oidc-provider refuses with invalid_request ("the
+            // request is missing something Ace ID requires, such as PKCE"). Starting the
+            // same authorization request with PAR switched off sends every parameter in
+            // the URL, which the provider accepts. Remove this block — go back to
+            // `sdk.login(activity, authorization)` — when the pinned SDK carries the fix.
+            val configuration = sdk.discover(appContext).copy(pushedAuthorizationRequestEndpoint = null)
+            sdk.startAuthorization(activity, configuration, authorization)
+            // The redirect arrives through handleRedirect() (MainActivity's onNewIntent),
+            // which completes this deferred with the signed-in session.
+            deferred.await()
         } catch (cancellation: CancellationException) {
+            pendingSignIn.compareAndSet(deferred, null)
             throw cancellation
         } catch (error: Throwable) {
+            pendingSignIn.compareAndSet(deferred, null)
             throw SdkFailureMapper.map(error)
         }
     }
+
+    /**
+     * The sign-in started by [signIn] and waiting for its redirect, if any.
+     *
+     * The SDK's own login() suspends until the callback; [signIn] starts the
+     * authorization directly (see the PAR workaround there), so the wait is this
+     * deferred, completed by [handleRedirect].
+     */
+    private val pendingSignIn =
+        java.util.concurrent.atomic.AtomicReference<CompletableDeferred<SessionStatus>?>(null)
 
     override fun hasPendingAuthorization(): Boolean =
         runCatching { sdk.hasPendingAuthorization(appContext) }.getOrDefault(false)
@@ -167,6 +184,7 @@ class AceIdSdkSessionRepository(
             // than the one the cache holds, so the cache is replaced atomically.
             claims?.replace(signedIn.account)
             status.value = signedIn
+            pendingSignIn.getAndSet(null)?.complete(signedIn)
             signedIn
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -175,6 +193,7 @@ class AceIdSdkSessionRepository(
             if (failure is AceFailure.SessionExpired) {
                 status.value = SessionStatus.SignedOut
             }
+            pendingSignIn.getAndSet(null)?.completeExceptionally(failure)
             throw failure
         }
     }
@@ -217,6 +236,9 @@ class AceIdSdkSessionRepository(
 
     override fun cancelSignIn() {
         runCatching { sdk.cancelLogin() }
+        // The wait in signIn() is ours, not the SDK's: release it so the caller stops
+        // waiting on a browser the person walked away from.
+        pendingSignIn.getAndSet(null)?.completeExceptionally(AceFailure.SignInCancelled())
     }
 
     /**
