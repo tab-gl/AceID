@@ -144,9 +144,9 @@ private fun AceNavigationBar(
                         filled = selected,
                         modifier = Modifier.graphicsLayer {
                             val t = progress.value
-                            scaleX = beat.scaleX.at(t)
-                            scaleY = beat.scaleY.at(t)
-                            translationY = beat.translateY.at(t) * size.height
+                            scaleX = beat.scaleX.at(beat.times, t)
+                            scaleY = beat.scaleY.at(beat.times, t)
+                            translationY = beat.translateY.at(beat.times, t) * size.height
                         },
                     )
                 },
@@ -330,19 +330,19 @@ internal class NavBeat(
     val translateY: List<Float>,
     val scaleX: List<Float>,
     val scaleY: List<Float>,
-) {
-    /** The value of [values] at [progress], piecewise linear over [times]. */
-    fun List<Float>.at(progress: Float): Float {
-        if (progress <= times.first()) return first()
-        for (i in 1 until times.size) {
-            if (progress <= times[i]) {
-                val span = times[i] - times[i - 1]
-                val f = if (span <= 0f) 1f else (progress - times[i - 1]) / span
-                return this[i - 1] + (this[i] - this[i - 1]) * f
-            }
+)
+
+/** The value of this keyframe list at [progress], piecewise linear over [times]. */
+private fun List<Float>.at(times: List<Float>, progress: Float): Float {
+    if (progress <= times.first()) return first()
+    for (i in 1 until times.size) {
+        if (progress <= times[i]) {
+            val span = times[i] - times[i - 1]
+            val f = if (span <= 0f) 1f else (progress - times[i - 1]) / span
+            return this[i - 1] + (this[i] - this[i - 1]) * f
         }
-        return last()
     }
+    return last()
 }
 
 /** The beat for [symbol]; a plain pop for anything without its own gesture. */
