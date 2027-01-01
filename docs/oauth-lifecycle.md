@@ -59,9 +59,9 @@ proves it) — plus a registered `aid-app` client and a device.
 3. **Denied consent.** Cancel at the provider. The app must show the "wasn't completed"
    notice and stay signed out — not a spinner, not a generic error.
 4. **Forged callback.** From a shell, fire
-   `adb shell am start -a android.intent.action.VIEW -d "tab.aid.app:/oauth/callback?code=forged&state=forged"`.
+   `adb shell am start -a android.intent.action.VIEW -d "app.tab.aid:/oauth/callback?code=forged&state=forged"`.
    The app must reject it (state mismatch) and say so.
-5. **Wrong-app callback.** Repeat with `tab.aid.app://evil.example/oauth/callback`; must be
+5. **Wrong-app callback.** Repeat with `app.tab.aid://evil.example/oauth/callback`; must be
    ignored entirely.
 6. **Expired access token.** Wait out the token lifetime, then use a screen. The SDK must
    refresh silently; the user must not be returned to sign-in.

@@ -1101,7 +1101,7 @@ def check_string_extraction(files: list[Path]) -> list[str]:
     """
     problems: list[str] = []
     for path in files:
-        relative = path.as_posix().split("app/src/main/kotlin/tab/aid/app/", 1)
+        relative = path.as_posix().split("app/src/main/kotlin/app/tab/aid/", 1)
         if len(relative) != 2:
             continue
         short = relative[1]

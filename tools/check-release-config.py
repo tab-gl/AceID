@@ -107,7 +107,7 @@ def pagination_progress_problems() -> list[str]:
     for page 1 forever: two pages look correct, and only a third reveals it. That is a bug
     this repository shipped, so it is pinned here rather than left to review.
     """
-    view_model = ROOT / "app/src/main/kotlin/tab/aid/app/ui/activity/ActivityViewModel.kt"
+    view_model = ROOT / "app/src/main/kotlin/app/tab/aid/ui/activity/ActivityViewModel.kt"
     if not view_model.exists():
         return [f"{view_model.relative_to(ROOT)} is missing"]
     text = view_model.read_text()

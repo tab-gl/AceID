@@ -197,7 +197,7 @@ than passed — a missing test is not a pass.
 | 65 | Tests | ✅ | 27 test files, 245 tests: domain, data, design system, ViewModels, Robolectric screen tests |
 | 66 | CI/CD | ✅ | `.github/workflows/android.yml`: static checks, tests, lint, debug + release builds on every push |
 | 67 | Staging | ✅ | The issuer is a Gradle property, so a staging issuer is a build, not a code change |
-| 68 | Dev vs prod | ✅ | Debug uses `tab.aid.app.debug` and its own redirect scheme; release values are separate |
+| 68 | Dev vs prod | ✅ | Debug uses `app.tab.aid.debug` and its own redirect scheme; release values are separate |
 | 69 | Preview deploys | — | Android app; no preview URL |
 | 70 | Seed data | — | No local database |
 | 71 | Versioning | ✅ | `versionName 1.0.0`, `versionCode 1` |

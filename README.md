@@ -48,7 +48,7 @@ static lane fails the build if the system drifts.
 
 # 3. Point the build at your registered public client id.
 #    Create/see it in AIDC (https://console.ace-base.cc) for an application whose
-#    redirect URI is tab.aid.app:/oauth/callback
+#    redirect URI is app.tab.aid:/oauth/callback
 echo "aceid.clientId=your-public-client-id" >> local.properties
 
 # 4. Run the checks that need no JVM, then the build.

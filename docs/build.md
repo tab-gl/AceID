@@ -37,7 +37,7 @@ Or without editing files:
 | --- | --- | --- |
 | `aceid.issuer` | `https://identity.ace-base.cc` | OIDC issuer; discovery, `/api/me` and the health probes all resolve against it |
 | `aceid.clientId` | *(empty)* | Public OAuth client registered in AIDC. Empty → the app opens in a configuration state with instructions |
-| redirect URI | `tab.aid.app:/oauth/callback` (release), `tab.aid.app.debug:/oauth/callback` (debug) | Must be registered for the client in AIDC |
+| redirect URI | `app.tab.aid:/oauth/callback` (release), `app.tab.aid.debug:/oauth/callback` (debug) | Must be registered for the client in AIDC |
 
 **Registering the client.** In [AIDC](https://console.ace-base.cc), create (or
 open) the application for this mobile client, add the redirect URI above, and
@@ -354,7 +354,7 @@ So Kotlin compilation, `testDebugUnitTest`, `lintDebug` and both `assemble` task
 **not proven in this environment**; they are what `android.yml` runs on every push.
 The same script checks the one client-id fact an APK cannot prove about itself:
 `aceid.clientId=aid-app` is *configured* here, but whether the deployed issuer has
-`aid-app` registered with the redirect `tab.aid.app:/oauth/callback` is a deployment
+`aid-app` registered with the redirect `app.tab.aid:/oauth/callback` is a deployment
 fact. It cannot be settled from this sandbox — the issuer's discovery endpoint does
 not answer this egress list — so it must be confirmed against the server, or by one
 real sign-in from a device build. Configuration is not registration.
@@ -390,7 +390,7 @@ dispatch. It is green: see §5 for what that does and does not cover.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Sign-in screen shows "Configuration needed" | `aceid.clientId` is empty | Set it in `local.properties` or pass `-Paceid.clientId=…` |
-| Browser returns `redirect_uri_mismatch` | The AIDC client lacks this build's redirect URI | Register `tab.aid.app:/oauth/callback` (release) and `tab.aid.app.debug:/oauth/callback` (debug) |
+| Browser returns `redirect_uri_mismatch` | The AIDC client lacks this build's redirect URI | Register `app.tab.aid:/oauth/callback` (release) and `app.tab.aid.debug:/oauth/callback` (debug) |
 | Sign-in completes but the app stays on sign-in | The callback did not match the configured scheme/path | Check `ACE_ID_REDIRECT_URI` in BuildConfig against the manifest and the AIDC registration |
 | `Could not resolve ace-id-sdk-android-0.2.8` | The AAR was not fetched | `./tools/fetch-ace-id-sdk.sh` |
 | `SSL_ERROR_SYSCALL`, `EOF`, or a hang on `release-assets.githubusercontent.com` | The release **asset CDN** is blocked while `github.com` and `api.github.com` are not — a common sandbox and corporate-proxy split. The script retries directly, then through `gh release download` (API host). If both fail, download the AAR from the release page in a browser and place it in `libs/`; the script's SHA-256 check still applies when you run it afterwards. |

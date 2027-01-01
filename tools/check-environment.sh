@@ -58,7 +58,7 @@ else
   if [ -z "$discovery" ]; then
     echo "  UNREACHABLE: ${ISSUER} did not answer discovery from this environment"
     echo "  -> the deployed registration of '${CLIENT_ID}' with redirect"
-    echo "     'tab.aid.app:/oauth/callback' must be confirmed against the server, or by"
+    echo "     'app.tab.aid:/oauth/callback' must be confirmed against the server, or by"
     echo "     completing one sign-in from a device build. Neither can happen here."
   else
     # A conforming provider may publish the clients it supports; if it does not, say so

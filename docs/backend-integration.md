@@ -18,7 +18,7 @@ not implemented because no public contract exists.
 | Discovery | `GET <issuer>/.well-known/openid-configuration` | Ace ID product guide; SDK `OidcDiscovery` |
 | Client type | Public (no secret), PKCE `S256` | SDK `createAuthorizationRequest` requires `S256` when advertised |
 | Scopes | `openid profile email offline_access` | The guide's common scopes; `offline_access` per the CLI's authorize URL |
-| Redirect | `tab.aid.app:/oauth/callback` (debug: `tab.aid.app.debug:/oauth/callback`) | SDK `validateRedirectUri` rules; SDK example |
+| Redirect | `app.tab.aid:/oauth/callback` (debug: `app.tab.aid.debug:/oauth/callback`) | SDK `validateRedirectUri` rules; SDK example |
 | Browser handoff | Chrome Custom Tabs, falls back to a browser intent | SDK `startAuthorization` |
 | Token exchange | `POST <token_endpoint>`, `grant_type=authorization_code` | SDK `AidTokenClient` |
 | Refresh | `POST <token_endpoint>`, `grant_type=refresh_token` | SDK `AidTokenClient`, serialised by one mutex |

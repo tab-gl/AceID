@@ -28,8 +28,8 @@ data class AceIdConfig(
          * A private-use redirect: `scheme:/path`, no authority, a scheme that is not `http`
          * or `https`.
          *
-         * The shape matters because it is what the server has registered. `tab.aid.app:/oauth/callback`
-         * parses with an empty host; `tab.aid.app://callback` does not, and the token
+         * The shape matters because it is what the server has registered. `app.tab.aid:/oauth/callback`
+         * parses with an empty host; `app.tab.aid://callback` does not, and the token
          * exchange expects the registered string, so a hosted form is a misconfiguration that
          * would otherwise be discovered by the identity provider rejecting it.
          */

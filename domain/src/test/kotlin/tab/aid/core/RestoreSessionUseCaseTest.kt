@@ -36,7 +36,7 @@ class RestoreSessionUseCaseTest {
     private val configured = AceIdConfig(
         issuer = "https://identity.ace-base.cc",
         clientId = "public-client",
-        redirectUri = "tab.aid.app:/oauth/callback",
+        redirectUri = "app.tab.aid:/oauth/callback",
         scopes = "openid profile email",
     )
 
