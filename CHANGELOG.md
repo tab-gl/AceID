@@ -70,6 +70,16 @@ All notable changes to Ace ID for Android. The format follows
   button. `AceGlassSurface` now draws nothing there — the controls float on the page.
 - The old `AccountCard` is replaced by `AceIdCard`; two new strings in six locales.
 
+## Unreleased — silent sign-in from the browser's session
+
+- **Launch signs in without a tap when the browser already has an Ace ID session.**
+  `AppViewModel.signInSilently()` sends an authorization request with `prompt=none`; the
+  provider answers in one redirect (a code with a session, `login_required` without), so
+  the person lands signed in. A failed silent attempt says nothing — the sign-in screen
+  is the answer — and `SilentSignInGate` (DataStore) rate-limits it to once per 12 hours
+  and switches it off after an explicit sign-out, so signing out is not undone by the
+  next launch finding the web session still open.
+
 ## Unreleased — the device sign-in survives a process death; the tab beat is the real one
 
 - **A device sign-in no longer forgets the session.** The pending device authorization is

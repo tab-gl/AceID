@@ -46,6 +46,12 @@ class AppViewModel(
      * "Sign-in approved, tap to continue". Absent in tests and when there is no context.
      */
     private val onDeviceSignInApproved: () -> Unit = {},
+    /**
+     * Whether a launch may try the silent sign-in (prompt=none): it signs the person in
+     * without a tap when the browser already has an Ace ID session. Defaults to never, so
+     * a test without it stays offline.
+     */
+    private val silentSignInGate: SilentSignInGate = SilentSignInGate.Never,
 ) : ViewModel() {
 
     data class UiState(
@@ -58,6 +64,12 @@ class AppViewModel(
 
     /** When the current authorization handoff began, for [onReturnedToForeground]. */
     private var signInStartedAt: Long? = null
+
+    /**
+     * True while the attempt in flight is the silent one. Its answer is a hint: "no web
+     * session" (login_required) is the ordinary outcome and must not raise a message.
+     */
+    private var silentAttempt: Boolean = false
 
     /**
      * The SDK reports a callback result both from handleRedirect() and through the
@@ -209,6 +221,7 @@ class AppViewModel(
                         launching = false,
                         status = status,
                     )
+                    if (status !is SessionStatus.SignedIn) signInSilently()
                 }
             }
         }
@@ -220,20 +233,50 @@ class AppViewModel(
             _state.value = _state.value.copy(misconfigured = true)
             return
         }
+        startSignIn(loginHint = loginHint, prompt = null, silent = false)
+    }
+
+    /**
+     * Sign in with no interaction when the browser already holds an Ace ID session.
+     *
+     * `prompt=none` makes the provider answer in a single redirect: a code when the
+     * browser's session is there, `login_required` when it is not. The browser is still
+     * opened for that moment, so the gate rate-limits the attempt and an explicit sign-out
+     * turns it off. A failure here is never shown: the sign-in screen is the answer.
+     */
+    private fun signInSilently() {
+        if (_state.value.signingIn || _state.value.misconfigured || !config.isConfigured) return
+        viewModelScope.launch {
+            val now = clock()
+            val allowed = runCatching { silentSignInGate.shouldAttempt(now) }.getOrDefault(false)
+            if (!allowed) return@launch
+            // Another path (a callback, a tap) may have taken the state while the gate was
+            // reading its store.
+            if (_state.value.signingIn || _state.value.status is SessionStatus.SignedIn) return@launch
+            runCatching { silentSignInGate.recordAttempt(now) }
+            startSignIn(loginHint = null, prompt = "none", silent = true)
+        }
+    }
+
+    private fun startSignIn(loginHint: String?, prompt: String?, silent: Boolean) {
         val redirectAtStart = redirectRevision
+        silentAttempt = silent
         viewModelScope.launch {
             signInStartedAt = clock()
             _state.value = _state.value.copy(signingIn = true)
             try {
-                val status = sessions.signIn(SignInOptions(loginHint = loginHint))
+                val status = sessions.signIn(SignInOptions(loginHint = loginHint, prompt = prompt))
                 // A real SDK callback also resumes this suspended login. Once
                 // handleRedirect() has claimed that result, it is the sole state owner.
                 if (redirectAtStart == redirectRevision) {
+                    silentAttempt = false
                     _state.value = _state.value.copy(launching = false, signingIn = false, status = status)
                     signInStartedAt = null
+                    runCatching { silentSignInGate.onSignedIn() }
                 }
             } catch (cancellation: CancellationException) {
                 if (redirectAtStart == redirectRevision) {
+                    silentAttempt = false
                     _state.value = _state.value.copy(signingIn = false)
                     signInStartedAt = null
                 }
@@ -243,15 +286,19 @@ class AppViewModel(
                 // Once that path has started it owns the result, including its more
                 // useful callback-specific explanation.
                 if (redirectAtStart == redirectRevision) {
+                    val wasSilent = silentAttempt
+                    silentAttempt = false
                     _state.value = _state.value.copy(signingIn = false)
                     signInStartedAt = null
-                    _messages.tryEmit(eventFor(failure))
+                    if (!wasSilent) _messages.tryEmit(eventFor(failure))
                 }
             } catch (error: Throwable) {
                 if (redirectAtStart == redirectRevision) {
+                    val wasSilent = silentAttempt
+                    silentAttempt = false
                     _state.value = _state.value.copy(signingIn = false)
                     signInStartedAt = null
-                    _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
+                    if (!wasSilent) _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
                 }
             }
         }
@@ -275,8 +322,10 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 val status = sessions.handleRedirect(uri)
+                silentAttempt = false
                 _state.value = _state.value.copy(launching = false, signingIn = false, status = status)
                 signInStartedAt = null
+                runCatching { silentSignInGate.onSignedIn() }
                 _messages.tryEmit(AppEvent.Done.SignedIn)
             } catch (cancellation: CancellationException) {
                 if (callbackRevision == redirectRevision) {
@@ -296,6 +345,14 @@ class AppViewModel(
 
     /** One callback owner emits one safe, appropriately classified outcome. */
     private fun recordRedirectFailure(failure: AceFailure?, launchWasInProgress: Boolean) {
+        if (silentAttempt) {
+            // The silent attempt asked "is there a web session?" and the answer is no.
+            // Nothing to report, and the sign-in screen is already showing.
+            silentAttempt = false
+            _state.value = _state.value.copy(launching = false, signingIn = false)
+            signInStartedAt = null
+            return
+        }
         val pending = runCatching { sessions.hasPendingAuthorization() }.getOrDefault(false)
         val keepWaiting = _state.value.signingIn && pending
         _state.value = _state.value.copy(launching = false, signingIn = keepWaiting)
@@ -416,6 +473,9 @@ class AppViewModel(
                 _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
                 return@launch
             }
+            // Signing out on purpose must not be undone by the next launch finding the
+            // web session still open.
+            runCatching { silentSignInGate.onSignedOut() }
             _state.value = UiState(launching = false, status = SessionStatus.SignedOut)
             _messages.tryEmit(AppEvent.Done.SignedOut)
         }
@@ -445,6 +505,7 @@ class AppViewModel(
         viewModelScope.launch {
             claims?.invalidate()
             runCatching { sessions.signOut() }
+            runCatching { silentSignInGate.onSignedOut() }
             _state.value = UiState(launching = false, status = SessionStatus.SignedOut)
         }
     }
@@ -499,6 +560,7 @@ class AppViewModel(
                         sessions = container.sessionRepository,
                         claims = container.claims,
                         onDeviceSignInApproved = { notifier.notifyApproved() },
+                        silentSignInGate = container.silentSignInGate,
                     ) as T
                 }
             }

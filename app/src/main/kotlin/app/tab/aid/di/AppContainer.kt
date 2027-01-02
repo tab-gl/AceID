@@ -3,6 +3,8 @@ package app.tab.aid.di
 import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import app.tab.aid.BuildConfig
+import app.tab.aid.ui.DataStoreSilentSignInGate
+import app.tab.aid.ui.SilentSignInGate
 import tab.aid.core.AccountRepository
 import tab.aid.core.AceIdConfig
 import tab.aid.core.ClaimCache
@@ -37,6 +39,9 @@ interface AppContainer {
 
     /** The SDK needs an Activity to present the Custom Tab for sign-in. */
     val activityProvider: ActivityProvider
+
+    /** Rate-limits the launch-time silent sign-in that reuses the browser's session. */
+    val silentSignInGate: SilentSignInGate
 }
 
 /**
@@ -62,6 +67,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
     )
 
     override val activityProvider = ActivityProvider()
+
+    override val silentSignInGate: SilentSignInGate by lazy {
+        DataStoreSilentSignInGate(appContext)
+    }
 
     override val claims = ClaimCache()
 

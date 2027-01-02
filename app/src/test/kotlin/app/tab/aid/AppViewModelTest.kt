@@ -20,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import app.tab.aid.ui.AppViewModel
+import app.tab.aid.ui.SilentSignInGate
 import tab.aid.core.AceFailure
 import tab.aid.core.ClaimCache
 import tab.aid.core.FailureKind
@@ -604,5 +605,79 @@ class AppViewModelTest {
         // the code the user is about to return with.
         assertTrue(viewModel.state.value.signingIn)
         assertEquals(0, sessions.cancelSignInCalls)
+    }
+
+    @Test
+    fun aLaunchWithAWebSessionSignsInWithoutATap() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
+        val gate = FakeSilentGate(allow = true)
+        val viewModel = AppViewModel(sessions, silentSignInGate = gate)
+        advanceUntilIdle()
+
+        // prompt=none is the whole mechanism: the provider answers from the browser's
+        // session in one redirect.
+        assertEquals("none", sessions.signInOptions?.prompt)
+        assertTrue(viewModel.state.value.status is SessionStatus.SignedIn)
+        assertEquals(1, gate.recorded)
+        assertEquals(1, gate.signedIn)
+    }
+
+    @Test
+    fun theSilentAttemptWaitsForItsGate() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
+        val gate = FakeSilentGate(allow = false)
+        val viewModel = AppViewModel(sessions, silentSignInGate = gate)
+        advanceUntilIdle()
+
+        // No browser tab on every launch: the gate says no, nothing opens.
+        assertEquals(null, sessions.signInOptions)
+        assertFalse(viewModel.state.value.signingIn)
+        assertTrue(viewModel.state.value.status !is SessionStatus.SignedIn)
+    }
+
+    @Test
+    fun aSilentAttemptWithNoWebSessionSaysNothing() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
+        sessions.signInError = AceFailure.SignInCancelled()
+        val gate = FakeSilentGate(allow = true)
+        val viewModel = AppViewModel(sessions, silentSignInGate = gate)
+        advanceUntilIdle()
+
+        // login_required is the ordinary answer, not an error to show.
+        assertFalse(viewModel.state.value.signingIn)
+        assertTrue(viewModel.state.value.status !is SessionStatus.SignedIn)
+        assertTrue(replayed(viewModel, 1).isEmpty())
+    }
+
+    @Test
+    fun signingOutTurnsTheSilentAttemptOff() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedIn(TestAccounts.yash))
+        val gate = FakeSilentGate(allow = true)
+        val viewModel = AppViewModel(sessions, silentSignInGate = gate)
+        advanceUntilIdle()
+
+        viewModel.signOut()
+        advanceUntilIdle()
+
+        // Otherwise the next launch would find the web session and sign straight back in.
+        assertEquals(1, gate.signedOut)
+        assertTrue(viewModel.state.value.status is SessionStatus.SignedOut)
+    }
+
+    private class FakeSilentGate(var allow: Boolean) : SilentSignInGate {
+        var recorded = 0
+        var signedOut = 0
+        var signedIn = 0
+
+        override suspend fun shouldAttempt(nowMillis: Long): Boolean = allow
+        override suspend fun recordAttempt(nowMillis: Long) {
+            recorded += 1
+        }
+        override suspend fun onSignedOut() {
+            signedOut += 1
+        }
+        override suspend fun onSignedIn() {
+            signedIn += 1
+        }
     }
 }
