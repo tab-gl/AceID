@@ -60,6 +60,12 @@ class AppViewModel(
         val signingIn: Boolean = false,
         val misconfigured: Boolean = false,
         val signingOut: Boolean = false,
+        /**
+         * The automatic sign-in did not land (no browser session, no browser, or the gate
+         * held it back), so the sheet of ways to sign in is offered — the Credential
+         * Manager shape: one sheet, a few choices, no form.
+         */
+        val offerSignInSheet: Boolean = false,
     )
 
     /** When the current authorization handoff began, for [onReturnedToForeground]. */
@@ -249,7 +255,13 @@ class AppViewModel(
         viewModelScope.launch {
             val now = clock()
             val allowed = runCatching { silentSignInGate.shouldAttempt(now) }.getOrDefault(false)
-            if (!allowed) return@launch
+            if (!allowed) {
+                // Nothing will be opened this time, so the sheet is the way forward.
+                if (!_state.value.signingIn && _state.value.status !is SessionStatus.SignedIn) {
+                    _state.value = _state.value.copy(offerSignInSheet = true)
+                }
+                return@launch
+            }
             // Another path (a callback, a tap) may have taken the state while the gate was
             // reading its store.
             if (_state.value.signingIn || _state.value.status is SessionStatus.SignedIn) return@launch
@@ -263,7 +275,7 @@ class AppViewModel(
         silentAttempt = silent
         viewModelScope.launch {
             signInStartedAt = clock()
-            _state.value = _state.value.copy(signingIn = true)
+            _state.value = _state.value.copy(signingIn = true, offerSignInSheet = false)
             try {
                 val status = sessions.signIn(SignInOptions(loginHint = loginHint, prompt = prompt))
                 // A real SDK callback also resumes this suspended login. Once
@@ -288,7 +300,7 @@ class AppViewModel(
                 if (redirectAtStart == redirectRevision) {
                     val wasSilent = silentAttempt
                     silentAttempt = false
-                    _state.value = _state.value.copy(signingIn = false)
+                    _state.value = _state.value.copy(signingIn = false, offerSignInSheet = wasSilent)
                     signInStartedAt = null
                     if (!wasSilent) _messages.tryEmit(eventFor(failure))
                 }
@@ -296,7 +308,7 @@ class AppViewModel(
                 if (redirectAtStart == redirectRevision) {
                     val wasSilent = silentAttempt
                     silentAttempt = false
-                    _state.value = _state.value.copy(signingIn = false)
+                    _state.value = _state.value.copy(signingIn = false, offerSignInSheet = wasSilent)
                     signInStartedAt = null
                     if (!wasSilent) _messages.tryEmit(AppEvent.Failed(FailureKind.Unknown))
                 }
@@ -347,9 +359,9 @@ class AppViewModel(
     private fun recordRedirectFailure(failure: AceFailure?, launchWasInProgress: Boolean) {
         if (silentAttempt) {
             // The silent attempt asked "is there a web session?" and the answer is no.
-            // Nothing to report, and the sign-in screen is already showing.
+            // Nothing to report: the sheet of ways to sign in is offered instead.
             silentAttempt = false
-            _state.value = _state.value.copy(launching = false, signingIn = false)
+            _state.value = _state.value.copy(launching = false, signingIn = false, offerSignInSheet = true)
             signInStartedAt = null
             return
         }
@@ -386,6 +398,11 @@ class AppViewModel(
             _state.value = _state.value.copy(launching = true, status = SessionStatus.Loading)
             launch()
         }
+    }
+
+    /** The sheet was dismissed or a choice was taken; the full sign-in screen stays. */
+    fun dismissSignInSheet() {
+        _state.value = _state.value.copy(offerSignInSheet = false)
     }
 
     /** Abandon an authorization the user walked away from. */

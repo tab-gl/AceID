@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.tab.aid.ui.onboarding.OnboardingGate
 import app.tab.aid.ui.signin.DeviceCodeSheet
 import app.tab.aid.ui.signin.DeviceCodeViewModel
 import app.tab.aid.di.AppContainer
@@ -166,11 +167,13 @@ fun AceIdApp(
                             // its cached name — until the next refresh. Changing the key
                             // clears that store, so a switch starts every screen empty.
                             key(signedInSubject) {
-                                SignedInShell(
-                                    container = container,
-                                    appViewModel = appViewModel,
-                                    appState = appState,
-                                )
+                                OnboardingGate(store = container.onboardingStore) {
+                                    SignedInShell(
+                                        container = container,
+                                        appViewModel = appViewModel,
+                                        appState = appState,
+                                    )
+                                }
                             }
                         }
 
@@ -248,6 +251,31 @@ private fun SignInRoute(
             deviceViewModel.start()
         },
     )
+
+    if (appState.offerSignInSheet && !appState.signingIn && !showDeviceSheet) {
+        val base = appViewModel.config.issuer.trimEnd('/')
+        app.tab.aid.ui.signin.SignInSheet(
+            onBrowser = {
+                onMessageChange(null)
+                haptics.tick()
+                appViewModel.dismissSignInSheet()
+                appViewModel.signIn(null)
+            },
+            onCode = {
+                onMessageChange(null)
+                haptics.tick()
+                appViewModel.dismissSignInSheet()
+                showDeviceSheet = true
+                deviceViewModel.start()
+            },
+            onCreate = {
+                appViewModel.dismissSignInSheet()
+                runCatching { uriHandler.openUri("$base/register") }
+            },
+            onMore = { appViewModel.dismissSignInSheet() },
+            onDismiss = { appViewModel.dismissSignInSheet() },
+        )
+    }
 
     if (showDeviceSheet) {
         DeviceCodeSheet(

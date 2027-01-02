@@ -40,6 +40,15 @@
     <string name="sign_in_email_label">Email or username</string>
     <string name="sign_in_email_placeholder">you@example.com</string>
     <string name="sign_in_waiting">Waiting for Ace ID…</string>
+
+    <!-- The sign-in sheet: the ways to sign in, offered when the automatic sign-in does not land. -->
+    <string name="sign_in_sheet_title">Sign in to Ace ID</string>
+    <string name="sign_in_sheet_body">Choose how you want to continue.</string>
+    <string name="sign_in_sheet_browser_body">Uses the session in your browser</string>
+    <string name="sign_in_sheet_code_body">Type a code on another device</string>
+    <string name="sign_in_sheet_create_body">Takes a minute in your browser</string>
+    <string name="sign_in_sheet_more">More ways to sign in</string>
+    <string name="sign_in_sheet_not_now">Not now</string>
     <string name="sign_in_continue">Continue with Ace ID</string>
     <string name="sign_in_methods">Passkey, code or password — whichever your account uses.</string>
     <string name="sign_in_next_screen">On the next screen</string>
@@ -452,4 +461,36 @@
     <string name="id_card_flip_back_hint">Tap to flip back</string>
     <string name="device_code_approved_title">Sign-in approved, tap to continue</string>
     <string name="device_code_approved_body">Your Ace ID is signed in.</string>
+
+    <!-- The welcome tour, shown once after the first sign-in; the same four steps as the web account. -->
+    <string name="onboarding_step1_eyebrow">Welcome · 1 of 4</string>
+    <string name="onboarding_step1_title">Welcome to Ace ID</string>
+    <string name="onboarding_step1_body">Ace ID is the control center for your identity, security, devices, and connected services.</string>
+    <string name="onboarding_step1_bullet1">Your name, username, email and avatar live in Identity.</string>
+    <string name="onboarding_step1_bullet2">Sign-in protection and devices live in Security.</string>
+    <string name="onboarding_step1_bullet3">Review access whenever you sign in somewhere new.</string>
+    <string name="onboarding_step2_eyebrow">Protect · 2 of 4</string>
+    <string name="onboarding_step2_title">Protect your Ace ID</string>
+    <string name="onboarding_step2_body">Use a passkey for fast, phishing-resistant sign-in and add an authenticator for another layer of protection.</string>
+    <string name="onboarding_step2_bullet1">Passkeys and authenticator codes are set up on the Ace ID website.</string>
+    <string name="onboarding_step2_bullet2">Keep recovery codes private and stored somewhere you can reach.</string>
+    <string name="onboarding_step2_bullet3">Sign in again here to confirm it’s you on this phone.</string>
+    <string name="onboarding_step3_eyebrow">Review · 3 of 4</string>
+    <string name="onboarding_step3_title">Know what has access</string>
+    <string name="onboarding_step3_body">Ace ID gives you a single place to review active devices, sign-in history, and connected services.</string>
+    <string name="onboarding_step3_bullet1">Use Security to sign out sessions you no longer recognize.</string>
+    <string name="onboarding_step3_bullet2">Use Activity to review sign-ins and security changes.</string>
+    <string name="onboarding_step3_bullet3">Use Apps to see and manage connected services.</string>
+    <string name="onboarding_step4_eyebrow">Ready · 4 of 4</string>
+    <string name="onboarding_step4_title">You’re ready</string>
+    <string name="onboarding_step4_body">Keep your email verified, use a unique password, and treat unexpected security activity as a reason to investigate.</string>
+    <string name="onboarding_step4_bullet1">Only enter credentials on the official Ace ID origin.</string>
+    <string name="onboarding_step4_bullet2">You can return to Identity and Security whenever you need them.</string>
+    <string name="onboarding_step4_bullet3">This tour changes no authentication settings by itself.</string>
+    <string name="onboarding_note">You can reopen the relevant sections at any time. The welcome tour is shown only once.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_done">Get started</string>
+    <string name="onboarding_step_of">Step %1$d of %2$d</string>
 </resources>

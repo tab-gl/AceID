@@ -664,6 +664,57 @@ class AppViewModelTest {
         assertTrue(viewModel.state.value.status is SessionStatus.SignedOut)
     }
 
+    @Test
+    fun theSheetIsOfferedWhenTheSilentAttemptFails() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
+        sessions.signInError = AceFailure.SignInCancelled()
+        val viewModel = AppViewModel(sessions, silentSignInGate = FakeSilentGate(allow = true))
+        advanceUntilIdle()
+
+        // No web session: nothing to say, but the ways to sign in are offered.
+        assertTrue(viewModel.state.value.offerSignInSheet)
+        assertTrue(replayed(viewModel, 1).isEmpty())
+
+        viewModel.dismissSignInSheet()
+        assertFalse(viewModel.state.value.offerSignInSheet)
+    }
+
+    @Test
+    fun theSheetIsOfferedWhenTheGateHoldsTheAttemptBack() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
+        val viewModel = AppViewModel(sessions, silentSignInGate = FakeSilentGate(allow = false))
+        advanceUntilIdle()
+
+        assertEquals(null, sessions.signInOptions)
+        assertTrue(viewModel.state.value.offerSignInSheet)
+    }
+
+    @Test
+    fun aSuccessfulSilentSignInOffersNoSheet() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
+        val viewModel = AppViewModel(sessions, silentSignInGate = FakeSilentGate(allow = true))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.status is SessionStatus.SignedIn)
+        assertFalse(viewModel.state.value.offerSignInSheet)
+    }
+
+    @Test
+    fun takingASignInFromTheSheetClosesIt() = runTest(dispatcher) {
+        val sessions = FakeSessionRepository(initial = SessionStatus.SignedOut)
+        val viewModel = AppViewModel(sessions, silentSignInGate = FakeSilentGate(allow = false))
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.offerSignInSheet)
+
+        viewModel.signIn()
+        runCurrent()
+
+        // The sheet is gone the moment a choice starts a sign-in; the sign-in screen's
+        // own state takes over from there.
+        assertFalse(viewModel.state.value.offerSignInSheet)
+        assertTrue(viewModel.state.value.status is SessionStatus.SignedIn)
+    }
+
     private class FakeSilentGate(var allow: Boolean) : SilentSignInGate {
         var recorded = 0
         var signedOut = 0

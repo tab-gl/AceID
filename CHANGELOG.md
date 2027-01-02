@@ -70,6 +70,21 @@ All notable changes to Ace ID for Android. The format follows
   button. `AceGlassSurface` now draws nothing there — the controls float on the page.
 - The old `AccountCard` is replaced by `AceIdCard`; two new strings in six locales.
 
+## Unreleased — the sign-in sheet, and the welcome tour
+
+- **The ways to sign in, as a sheet** (`ui/signin/SignInSheet.kt`), the Credential
+  Manager shape: when the automatic browser sign-in does not land — no session there, no
+  browser, or the gate held it back — a bottom sheet offers Continue with Ace ID, Sign in
+  with a code and Create an Ace ID, with the full sign-in screen still underneath. The
+  app state carries it as `UiState.offerSignInSheet`, so the sheet appears only after the
+  silent attempt has finished and never while one is running.
+- **The welcome tour** (`ui/onboarding/`): the web account's four steps (welcome,
+  protect, review, ready), swipeable, with page dots, Back, Next and Skip, written for
+  the app's own sections (Identity, Security, Apps, Activity). `OnboardingStore` keeps
+  the one-time flag; `OnboardingGate` wraps the signed-in shell and never flashes the
+  tour for someone who has seen it.
+- 37 new strings, translated in all five locales.
+
 ## Unreleased — silent sign-in from the browser's session
 
 - **Launch signs in without a tap when the browser already has an Ace ID session.**

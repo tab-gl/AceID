@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import app.tab.aid.BuildConfig
 import app.tab.aid.ui.DataStoreSilentSignInGate
+import app.tab.aid.ui.onboarding.OnboardingStore
 import app.tab.aid.ui.SilentSignInGate
 import tab.aid.core.AccountRepository
 import tab.aid.core.AceIdConfig
@@ -42,6 +43,9 @@ interface AppContainer {
 
     /** Rate-limits the launch-time silent sign-in that reuses the browser's session. */
     val silentSignInGate: SilentSignInGate
+
+    /** Whether the welcome tour has been seen once. */
+    val onboardingStore: OnboardingStore
 }
 
 /**
@@ -71,6 +75,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val silentSignInGate: SilentSignInGate by lazy {
         DataStoreSilentSignInGate(appContext)
     }
+
+    override val onboardingStore: OnboardingStore by lazy { OnboardingStore(appContext) }
 
     override val claims = ClaimCache()
 
